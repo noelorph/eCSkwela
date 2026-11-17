@@ -1,8 +1,8 @@
 # eCSkwela data model
 
-**Status:** Initial design baseline ready for review; professor-supplied policy/content values, physical implementation, operational configuration, and runtime verification remain open.
+**Status:** Approved data-model baseline. Delivery status and human inputs are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
-**Document version:** 1.2
+**Document version:** 1.3
 
 **Last updated:** 2026-11-17
 
@@ -12,7 +12,7 @@ The data model preserves the distinction between student claims and assessed evi
 
 [GOALS.md](GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
 
-The logical relationships and record catalogue below describe the approved decisions. The catalogue identifies principal fields and integrity requirements; it is not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. Executable schemas, operational configuration, and professor-supplied values remain pending. No SQL schema or migrations have been created by this documentation task.
+The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
 
 Entity diagrams show logical relationships. Derived badges and the evidence-snapshot component do not imply additional mutable award tables or a second graph store; the principal record catalogue defines their approved representation.
 
@@ -35,7 +35,7 @@ Entity diagrams show logical relationships. Derived badges and the evidence-snap
 
 An application profile has one identity and can have application-history records. A requested role is not an approved role. Administrator provisioning remains restricted to trusted setup or an authorised administrator, and role changes preserve historical learning records. See FR-AUTH-01–04 and FR-ROLE-01–04.
 
-A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access policies still require implementation and verification.
+A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 ### Registration fields
 
@@ -183,7 +183,7 @@ The $5 allocation covers OpenAI testing and demonstration combined. Separate dat
 
 IDs and references are UUIDs unless a provider owns their representation. Event times use `timestamptz`; lifecycle states are constrained text. Integers represent orders, version numbers, and question counts. `?` below means a value may be absent until the applicable workflow supplies it. Mutable records include update tracking; historical content and events retain their applicable version and event time.
 
-The `private` schema below is server-only and excluded from direct Data API exposure. Protected operations require deliberately scoped backend access; placing a table in a private schema does not itself authorise a caller. Client-exposed application tables require explicit grants and RLS. Narrow database operations provide the needed access and atomic writes without exposing protected tables wholesale. Function privileges and role checks belong in the implementation of `SYSTEM_DESIGN.md`.
+The `private` schema below is server-only and excluded from direct Data API exposure. Protected operations require deliberately scoped backend access; placing a table in a private schema does not itself authorise a caller. Client-exposed application tables require explicit grants and RLS. Narrow database operations provide the needed access and atomic writes without exposing protected tables wholesale. Database grants, RLS, and function privileges follow this model; operation-level authorisation follows [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#protected-operation-boundary). Implementation is tracked in OPEN_ITEMS.md.
 
 ### Identity and personalisation
 
@@ -246,7 +246,7 @@ The same source counts support result displays and grading. Display rounding mus
 | `source_segments` | `id`, `extraction_run_id`, `position`, `text`, `page_number?`, `slide_number?`, extraction method and warnings | Ordered within the extraction. Available page/slide references are positive and correspond to the source format. Unreadable portions remain identifiable. |
 | `lesson_source_refs` | `lesson_id`, `source_segment_id` | Unique association, with source access checked independently of lesson access. |
 | `processing_jobs` | `id`, `owner_id`, `kind`, `request_key`, `retry_of_job_id?`, source/target references, input draft revision, state, queue reference, result/failure metadata, non-AI retry count, execution token and claim expiry, acceptance/deadline/execution times, cumulative active time | Owns application processing status. SYSTEM_DESIGN.md defines states, polling, deadlines, claim renewal, and retry rules. Only a current claim can commit; internal claim metadata remains restricted to the backend. Explicit paid retries link to their prior job. Request keys prevent duplicate job creation within the owner's operation scope. Native queue identifiers retain their provider type. Version/revision checks prevent stale results from replacing newer saved work. |
-| `private.ai_budgets` | `id`, allocation scope, USD limit, demonstration reserve and spending-phase settings | One governing allocation for the prototype's real paid work. The approved total is $5; SYSTEM_DESIGN.md owns phase ceilings, held amounts, release rules, and the real-ledger environment. Implementation remains pending. |
+| `private.ai_budgets` | `id`, allocation scope, USD limit, demonstration reserve and spending-phase settings | One governing allocation for the prototype's real paid work. The approved total is $5; SYSTEM_DESIGN.md owns phase ceilings, held amounts, release rules, and the real-ledger environment. Delivery status is tracked in OPEN_ITEMS.md. |
 | `private.ai_calls` | `id`, `job_id`, `budget_id`, `spending_phase`, paid-attempt reference, model, provider request reference, usage and pricing snapshots, reserved/actual USD amounts, outcome and times | Retains a reservation for each proposed paid call and records its actual or unresolved outcome. The phase binds the call to its applicable released ceiling. Costs and token counts are nonnegative. At most one paid attempt per job; a user-requested paid retry uses a new job linked to the prior operation and the same governing budget. Queue redelivery does not authorise another paid attempt. |
 | `private.audit_events` | `id`, `actor_id`, `action`, target type/identifier, required reason, safe metadata, `created_at` | Append-only administrative history. Retains identifiers and reasons even when a permitted draft deletion removes its target. No unnecessary personal content or credentials. |
 
@@ -267,7 +267,7 @@ Version-scoped foreign keys, including composite foreign keys where needed, must
 - A previously verified prerequisite completion remains valid when a newer version of that prerequisite course is published.
 - Archive and unpublish actions follow the distinct availability rules above and retain their reasons and history.
 
-These are model constraints and preservation requirements. Executable constraints, access policies, and transactional operations still require implementation and verification.
+These are approved model constraints and preservation requirements. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks their executable implementation and verification.
 
 ## Deletion and retention during the prototype
 
@@ -279,7 +279,7 @@ These are model constraints and preservation requirements. Executable constraint
 | Learning evidence | Preserve submitted attempts, answers, results, completion records, and badges. |
 | Unpublished draft versions | May be permanently deleted when unreferenced, without deleting a published version or related learning history. |
 
-There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures remain separate open decisions. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
+There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
 
 ## Database conventions and standards
 
@@ -293,7 +293,7 @@ There is no automatic purge during the prototype. Post-evaluation retention dura
 | Core relationships | Relational records and foreign keys for identities, enrollments, versions, attempts, course references, and canonical path nodes and edges. Use uniqueness and other applicable constraints to enforce the approved record relationships. |
 | Flexible structured content | `jsonb` for flexible payloads and historical context snapshots. These payloads require their own validation and version identification; valid JSON alone does not establish a valid business record. |
 
-UUIDs identify records; role and ownership rules govern access. Indexes for foreign-key and access-policy lookups will be reviewed with the physical schema and its queries. Executable constraints, exact numeric precision, and workflow payload schemas still require implementation or the relevant system-design decision.
+UUIDs identify records; role and ownership rules govern access. Indexes, executable constraints, and exact numeric precision are physical implementation under the approved conventions, tracked in [OI-014](OPEN_ITEMS.md#oi-014). They are not automatically missing human decisions. SYSTEM_DESIGN.md owns the corresponding workflow contracts.
 
 ## Migrations and version history
 
@@ -314,18 +314,8 @@ Verify migrations, constraints, role and ownership restrictions, and reproducibl
 | 1.0 | 2026-11-16 | Approved one-point single-answer scoring, operational and protected record groups, isolated migration/seed verification, and badges derived from completion. Added the principal field and integrity catalogue. |
 | 1.1 | 2026-11-16 | Selected the existing hosted eCSkwela-test project for isolated database tests; excluded a local Supabase/Docker stack and clarified test-fixture evidence labels. |
 | 1.2 | 2026-11-16 | Integrated approved system contracts: live-session access, recommendation snapshots and graph fields, processing claims/deadlines/retry history, extraction confirmation, review invalidation, completion policies, and private video metadata. Detailed behaviour remains owned by SYSTEM_DESIGN.md. |
+| 1.3 | 2026-11-17 | Reconciled decision status and moved outstanding work to OPEN_ITEMS.md. Approved entities, record fields, constraints, and prototype preservation policies remain unchanged. |
 
-## Open decisions
+## Open items
 
-| Topic | Decision still required |
-| --- | --- |
-| Account operations | Email-delivery provider/sender, callback configuration, factor recovery/reset, and implementation evidence. Minimum fields, protected access records, deactivation/retention, Supabase email confirmation/recovery, administrator TOTP, and current access/session checks are approved. SYSTEM_DESIGN.md owns the interaction rules. |
-| Assessments | Professor-supplied passing, attempt, and feedback values and the interpretation of topic readiness. Supported types, one-point scoring, retained evidence, protected keys, and selection of recent completed attempts for recommendation context are approved. |
-| Paths | Implementation and evidence for the approved relational storage, graph contract, snapshot references, catalogue revalidation, version confirmation, and prototype path hiding. SYSTEM_DESIGN.md owns the interaction rules. |
-| Workflow implementation | Executable payload schemas, feedback-rule values, upload bookkeeping, and verification of the approved media, scoring, review, and completion contracts. SYSTEM_DESIGN.md owns interaction rules; display rounding cannot change authoritative grading. |
-| Physical implementation | Executable migrations, precise numeric scales, constraints, indexes, policies, and verification against the selected Postgres version. |
-| AI spending implementation | Exact database numeric precision, conservative rounding, and provider usage reconciliation. The global $5 allocation, request token caps, phase ceilings, held amounts, one authoritative ledger, and one paid attempt per job are approved in SYSTEM_DESIGN.md. |
-| Test verification | Application connectivity, schema readiness, migration and seed verification, and access-test evidence for the approved hosted eCSkwela-test target. |
-| After the prototype | Post-evaluation retention duration and permanent-erasure procedures. No automatic purge is approved for the prototype. |
-
-Course-specific passing scores, attempt rules, lesson conditions, and feedback timing still require professor-supplied policies. The topic catalogue, lesson inventory, and scoring interpretation require reviewed content; defining storage does not establish academic validation.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. This model's approved definitions remain here. Supplying academic values and proving the implemented model are separate from defining storage; storage alone does not establish academic validation.

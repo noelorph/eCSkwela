@@ -8,16 +8,16 @@
 
 eCSkwela uses a modular backend, a presentation layer, and a background worker within a single repository. The backend is responsible for enforcing authoritative business rules. A relational database stores structured records, while private object storage holds uploaded files.
 
-This architecture provides the technical foundation for the prototype defined in `docs/GOALS.md` and `docs/REQUIREMENTS.md`. These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
+This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](GOALS.md) and [docs/REQUIREMENTS.md](REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
 
 The supporting technical documents provide more detailed specifications:
 
-- `docs/TECH_STACK.md` documents technology selections and their rationale.
-- `docs/DATA_MODEL.md` defines entities, relationships, constraints, and database migrations.
-- `docs/SYSTEM_DESIGN.md` describes detailed workflows, interfaces, contracts, and failure handling.
-- The ADR index links individual architectural decisions and documents their context and consequences.
+- [TECH_STACK.md](TECH_STACK.md) documents technology selections and their rationale.
+- [DATA_MODEL.md](DATA_MODEL.md) defines entities, relationships, constraints, and database migrations.
+- [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) describes detailed workflows, interfaces, contracts, and failure handling.
+- The [ADR index](#architectural-decision-records) links individual architectural decisions and documents their context and consequences.
 
-The original decision lists in `docs/GOALS.md` and `docs/REQUIREMENTS.md` are preserved. Approved technical decisions that address implementation-related questions are documented in the relevant supporting documents. Any unresolved technical questions remain explicitly identified in this document or their respective owning documents.
+Approved technical definitions are recorded in their owning documents. [OPEN_ITEMS.md](OPEN_ITEMS.md) is the single register for outstanding decisions, human inputs, implementation, verification, and deferred work; each entry identifies its affected milestone.
 
 These technical decisions clarify how the prototype will be implemented without changing the original product goals, requirements, or acceptance criteria.
 
@@ -25,7 +25,7 @@ These technical decisions clarify how the prototype will be implemented without 
 
 The backend is a modular monolith: its business components form one application with shared rule implementations. The presentation layer handles user interaction and displays backend results. Lengthy imports, OCR, and AI generation run through a separate worker from the same repository.
 
-Next.js hosts the presentation layer and modular TypeScript backend in one application. React and Tailwind CSS support the presentation layer. Supabase provides Postgres, Auth, private Storage, and Queues. The separate Node.js/TypeScript worker remains in the same repository and imports shared backend rule implementations. Supabase Queues supplies job delivery. 
+Next.js hosts the presentation layer and modular TypeScript backend in one application. React and Tailwind CSS support the presentation layer. Supabase provides Postgres, Auth, private Storage, and Queues. The separate Node.js/TypeScript worker remains in the same repository and imports shared backend rule implementations. Supabase Queues supplies job delivery.
 
 ```mermaid
 flowchart TD
@@ -47,12 +47,12 @@ flowchart TD
     Worker -->|Minimum task context| OpenAI[OpenAI API]
 ```
 
-The diagram shows logical responsibilities with the approved application and data products. The initial demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.   
+The diagram shows logical responsibilities with the approved application and data products. The initial demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
 
-- `docs/SYSTEM_DESIGN.md` records the approved identity, current-session, private-file, and job-recovery interactions.
-- Email-delivery and factor-recovery arrangements and the exact verification environment still require definition.
+- [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
+- Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
-Isolated database tests use the separate hosted `eCSkwela-test` project. Development and demonstration use `eCSkwela`; target references and observed versions are owned by TECH_STACK.md. 
+Isolated database tests use the separate hosted `eCSkwela-test` project. Development and demonstration use `eCSkwela`; target references and observed versions are owned by TECH_STACK.md.
 
 - A local Supabase/Docker stack is excluded for the development machine. Separate database environments do not create separate OpenAI spending allocations.
 
@@ -85,30 +85,21 @@ OpenAI provides draft content and recommendations. Backend validation and the re
 
 ## Persistence and historical records
 
-The relational database stores accounts and application records, course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, administrative audit records, and AI usage. 
-Approved record definitions, constraints, and retention policies are recorded in `docs/DATA_MODEL.md`. Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
+The relational database stores accounts and application records, course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, administrative audit records, and AI usage.
+Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
 
-Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. `docs/SYSTEM_DESIGN.md` defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
+Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
 
-Course progress and achievements belong to the student and course, independently of saved paths. Recommendations read that shared learning evidence. Enrollments remain attached to the course version the student started; new enrollments use the current published version. 
+Course progress and achievements belong to the student and course, independently of saved paths. Recommendations read that shared learning evidence. Enrollments remain attached to the course version the student started; new enrollments use the current published version.
 Course revisions preserve the versions associated with existing results; diagnostic retakes preserve prior attempts and use the latest completed result for new recommendations. Path revisions, deletion, and moderation preserve the history required by FR-COURSE-07, FR-DIAG-03, FR-LEARN-03–06, and FR-PATH-06–08.
 
 ## Background processing and recovery
 
-The backend persists application job records and delivers work through Supabase Queues so that processing can continue independently of the requesting page. The application job record owns user-visible progress and results; queue metadata governs message delivery. The presentation layer retrieves status through authorised backend operations. Worker results remain reviewable drafts or validated recommendation previews until the required professor or student action occurs.
+The backend persists application job records and delivers work through Supabase Queues so processing can continue independently of the requesting page. Application records own user-visible status and results; queue metadata governs delivery. The interface retrieves status through authorised backend operations. Results remain reviewable drafts or validated previews until the required professor or student action.
 
-Imports, OCR, and AI generation expose processing, success, or failure status. Processing failures and retries preserve existing drafts, accepted paths, and learning records. The worker uses the same validation and business-rule owners as other callers. Separate recommendation and authoring lanes use one recommendation slot and one authoring slot, limiting CPU-heavy authoring/OCR to one job at a time. 
+Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
 
-- Approved write, delivery, deadline, and recovery behaviour is recorded in `docs/SYSTEM_DESIGN.md`.
-
-Recommendation acknowledgement, result targets, and timeout handling follow NFR-PERF-02. 
-
-- `docs/SYSTEM_DESIGN.md` defines the approved separate import and authoring bounds under NFR-PERF-03. Measurements remain pending.
-
-All paid AI workflows use the shared usage tracking and spending controls. Bounded requests and retries, held funds, and a demonstration reserve must keep total OpenAI testing and demonstration spend within $5. 
-
-- `docs/TECH_STACK.md` owns the model and dated pricing baseline; 
-- `docs/SYSTEM_DESIGN.md` owns the approved request limits, phase ceilings, reservations, and reconciliation. Actual costs and enforcement require verification under NFR-PERF-04.
+[REQUIREMENTS.md](REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 ## Presentation responsibilities
 
@@ -135,17 +126,8 @@ Use `ADR-[three-digit ID]-[lowercase-hyphenated-title].md`. Each record contains
 | 010 | [Use an isolated hosted test project](adr/ADR-010-hosted-isolated-test-project.md)                     |
 
 
-## Decisions still required
+## Open items
 
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede.
 
-| Topic                   | Outstanding decision                                                                                                                                                                                                                             | Context owner                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Worker verification     | Implement and test the approved claiming, visibility renewal, deadlines, retries, and recovery using the Node.js/TypeScript worker and Supabase Queues.                                                                                          | SYSTEM\_DESIGN.md                                                                                 |
-| Identity operations     | Email-delivery provider/sender, callback configuration, factor recovery/reset, and verification of the approved current-access boundaries. Registration fields and the identity, session, and private-file interaction baseline are approved.    | DATA\_MODEL.md for stored fields; SYSTEM\_DESIGN.md for interactions.                             |
-| Tool verification       | Compatible package versions and configuration for the selected content, AI, diagram, extraction, OCR, validation, and test tools.                                                                                                                | TECH\_STACK.md for the baseline; SYSTEM\_DESIGN.md for behaviour.                                 |
-| Data implementation     | Executable migrations, access rules, indexes, and verification for the approved record and retention baseline.                                                                                                                                   | DATA\_MODEL.md                                                                                    |
-| Operational definitions | Email delivery, factor recovery, professor-supplied policy/content values, exact accounting precision, and implementation evidence. Authoring, learning, private media, recommendation, processing, and spending-control baselines are approved. | SYSTEM\_DESIGN.md for interactions; DATA\_MODEL.md for stored fields.                             |
-| Demonstration evidence  | Exact hardware, network, browsers, setup, and verification workload for the approved local application/worker and hosted-service arrangement. Additional paid services remain an explicit decision.                                              | TECH\_STACK.md for the environment baseline; SYSTEM\_DESIGN.md for setup and measurement details. |
-
-
-Production deployment and operational service guarantees remain outside this release's scope. Runtime choices must preserve the approved component ownership, shared backend rules, persistent processing status, and learning-history protections.
+Production deployment and operational service guarantees remain outside this prototype's scope. The approved component ownership, shared backend rules, persisted status, and history protections remain the architectural baseline.

@@ -1,6 +1,6 @@
 # eCSkwela technology stack
 
-**Status:** Technology baseline approved; implementation verification and detailed policy settings pending.
+**Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 **Last updated:** 2026-11-17
 
@@ -8,7 +8,7 @@
 
 eCSkwela uses Next.js for its frontend and backend, with React, TypeScript, and Tailwind CSS. Supabase provides Postgres, authentication, private file storage, and queued job delivery to a separate Node.js/TypeScript worker. The initial demonstration runs the application and worker locally with hosted Supabase and live OpenAI access.
 
-officeParser and Tesseract.js handle document processing, Zod validates input and generated JSON, and the OpenAI TypeScript SDK uses the Responses API with `gpt-6-luna`. Markdown lessons use an editor and preview. React Flow and Dagre render path diagrams. Vitest, Playwright, and axe support verification.
+The selected integrations are officeParser/Tesseract.js for document processing, Zod for runtime schemas, and the OpenAI TypeScript SDK with the Responses API and `gpt-6-luna`. Markdown editor/preview and React Flow/Dagre are the approved lesson and diagram choices. Vitest, Playwright, and axe are the selected verification tools; their selection is not a test result.
 
 This file owns technology selections and their rationale. [ARCHITECTURE.md](ARCHITECTURE.md) owns component boundaries and business-rule ownership. [GOALS.md](GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria. [DATA_MODEL.md](DATA_MODEL.md) owns entity definitions and migrations; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed interfaces and workflows.
 
@@ -28,16 +28,16 @@ The [ADR index](ARCHITECTURE.md#architectural-decision-records) preserves archit
 | Document extraction | officeParser | Initial extraction choice for text-readable PDF, DOCX, and PPTX, including available source references and processing warnings. Actual supported-format acceptance requires representative-file tests. |
 | OCR | Tesseract.js through officeParser | Initial OCR choice for the required scanned and mixed-content PDFs. Required PDF handling, language data, and OCR assets must be configured and verified with sample files. |
 | Runtime schema validation | Zod | Defines reusable schemas for untrusted API inputs and generated JSON. Catalogue checks, prerequisite rules, and cycle detection remain shared backend business rules. |
-| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; executable migrations remain pending. |
+| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
 | Identity service | Supabase Auth | Provides email confirmation, password recovery, sessions, and administrator TOTP MFA. Application approval, account status, roles, and ownership remain backend-controlled decisions. SYSTEM_DESIGN.md defines current access and live-session checks. |
-| Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; upload and streaming configuration still require implementation and verification. |
+| Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
 | Verified server contexts | `@supabase/server` | Verifies credentials and supplies appropriate server contexts. Identity verification does not replace current account-status, role, ownership, or MFA checks. Privileged access remains restricted to authorised backend work. |
 | Data queries | `@supabase/supabase-js` | Provides the selected data-access client. Backend operations and database access restrictions continue to enforce the approved business boundaries. |
 | Schema migration tooling | Supabase CLI with version-controlled SQL migrations | Tracks database changes using the selected database platform's tooling. Entity definitions and migration conventions belong in `DATA_MODEL.md`. |
 | Text-lesson authoring | Markdown editor with preview | Keeps imported and manually authored lessons editable, including headings, code blocks, and tables. Original files and source references remain separate preserved records. |
-| Text-lesson rendering | `react-markdown` with `remark-gfm`, raw HTML disabled | Renders Markdown and tables through the selected React interface. Input, links, media references, and rendered content still require the validation and safety rules in `SYSTEM_DESIGN.md`. |
-| Video lessons | Browser-native video player with private Supabase Storage MP4 files | Reuses the selected storage and authenticated file-delivery boundary. SYSTEM_DESIGN.md owns the 25 MiB limit, authorised range requests, captions, descriptive transcripts, and accessibility checks. |
+| Text-lesson rendering | `react-markdown` with `remark-gfm`, raw HTML disabled | Renders Markdown and tables through the selected React interface. Rendering follows the input, link, media, and content-safety rules in SYSTEM_DESIGN.md. |
+| Video lessons | Browser-native video player with private Supabase Storage MP4 files | Reuses the selected storage and authenticated file-delivery boundary. SYSTEM_DESIGN.md owns media limits, authorised range requests, captions, descriptive transcripts, and accessibility requirements. |
 | AI integration | Official OpenAI TypeScript SDK (`openai`) and Responses API | Uses the selected TypeScript environment and supports structured outputs for validation with Zod. Requests remain subject to backend business rules and human review. |
 | Initial AI model | `gpt-6-luna` | Initial choice for recommendations, course drafting, and text-course assessment drafting within the shared $5 testing and demonstration allocation. Quality, latency, and actual request cost require live verification. |
 | Path diagrams | React Flow (`@xyflow/react`) and Dagre (`@dagrejs/dagre`) | Provides interactive course navigation and automatic directed-graph layout. The required equivalent course list uses the same saved path and progress records. Manual graph editing remains outside the scope. |
@@ -50,13 +50,13 @@ The [ADR index](ARCHITECTURE.md#architectural-decision-records) preserves archit
 
 Next.js backend operations and the Node.js/TypeScript worker use the component owners in `ARCHITECTURE.md`. Supabase Queues supplies persisted job delivery. Work claiming, visibility timeouts, retry bounds, and duplicate-work protection belong in `SYSTEM_DESIGN.md`; queue delivery does not replace the application job record or its ownership checks.
 
-The selections above are approved technology choices. This documentation task does not install their packages. Compatible versions must be verified and pinned during implementation, and tool selection alone does not establish extraction quality, OCR accuracy, model suitability, processing speed, or accessibility conformance.
+The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
 
 ## AI pricing and verification baseline
 
-As checked on 2026-11-16, the [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) lists Standard short-context text pricing for `gpt-6-luna` at $0.10 per million input tokens and $0.50 per million output tokens. The published short-context tier applies to requests with at most 272K input tokens; this pricing boundary is not an approved application input limit. Cached inputs, cache writes, long-context requests, and other processing modes have separate rates.
+The approved 2026-11-16 pricing snapshot recorded Standard short-context text rates for `gpt-6-luna` of $0.10 per million input tokens and $0.50 per million output tokens, with a short-context boundary of 272K input tokens. That boundary is not an application input cap. The [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) is the reference for applicable cached-input, cache-write, context, and processing-mode rates. This reconciliation does not refresh that historical snapshot or establish current live pricing; future pricing/usage evidence is tracked in [OI-027](OPEN_ITEMS.md#oi-027).
 
-Actual spending controls must account for all billable usage, including reasoning tokens and explicit user-requested retries. Approved Standard text requests with low reasoning effort, workflow token caps, phase ceilings, held funds, the single real-spending ledger, mocked versus live testing, and one paid attempt per job are defined in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). Exact token-counting, reservation arithmetic, numeric precision, and provider reconciliation require implementation and verification. SDK automatic paid retries must be disabled and verified during implementation. Model or price changes require updating the cost assumptions before paid work proceeds. The $5 total remains the governing constraint.
+[SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#ai-request-bounds) owns the approved request mode and token bounds; its [spending contract](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns phase ceilings, reservations, retries, reconciliation, and the governing $5 allocation. [DATA_MODEL.md](DATA_MODEL.md#sources-processing-spending-and-audit) owns the spending records and exact numeric representation. Model or price changes require a valid updated cost basis before paid work; implementation and live evidence are tracked in OPEN_ITEMS.md.
 
 Structured outputs constrain the response shape. The application still handles refusals, incomplete responses, and API errors and validates catalogue and prerequisite rules. Grading, completion, publication, and path acceptance retain their existing owners and review requirements.
 
@@ -76,7 +76,7 @@ These declarations were read from [package.json](../package.json) on 2026-11-16.
 | `eslint` | `^9` |
 | `eslint-config-next` | `16.4.6` |
 
-The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; their composition still requires implementation. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
+The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
 
 The observed local runtime was Node.js `24.22.1` with npm `11.19.1`. These observations establish the starting environment, not a compatibility or performance result. Exact hardware, operating system, network, browser versions, and measurements must accompany later verification evidence.
 
@@ -93,24 +93,9 @@ Project names, references, region, and database versions were observed through t
 
 Application and worker configuration must select the intended environment and keep its data and credentials separate. Project references identify targets; they are not credentials. Keys and connection secrets do not belong in documentation. The shared $5 OpenAI allocation remains one testing-and-demonstration budget across both environments.
 
-## Remaining definitions and verification
+## Open items
 
-| Area | Outstanding decision |
-| --- | --- |
-| Execution environment | Reproducible launch and setup instructions, secure transport configuration, and exact hardware, network, and browser details for the approved initial environment. |
-| Background worker | Configure and verify Supabase Queues and the approved claim, renewal, deadline, retry, and recovery rules in SYSTEM_DESIGN.md. |
-| Document extraction | Compatible officeParser version, extraction configuration, representative fixtures, and source-reference verification. |
-| OCR | Prepare English language data and PDF/OCR assets for the approved officeParser/Tesseract.js integration; verify extraction quality, limits, cancellation, and resource use. |
-| AI verification | Compatible SDK version, model-version recording, actual request costs, and evidence for quality and latency using the approved model and API. |
-| Content rendering | Allowed Markdown features, link and media validation, sanitisation boundaries, and editor and preview behaviour. Markdown, react-markdown, remark-gfm, and disabled raw HTML are approved. |
-| Path diagrams | Compatible library versions and application-specific configuration for the approved React Flow/Dagre combination and equivalent course list. |
-| Data access and migrations | Schema, access restrictions, migration conventions, and transactional operations using the approved Supabase libraries and CLI tooling. |
-| Identity and media integrations | Email-delivery provider/sender, callback and recovery verification, MFA factor recovery/reset, and verification of approved private-video playback, seeking, and accessible alternatives. Supabase email confirmation/recovery and administrator TOTP are approved. |
-| Verification setup | Import fixtures, reference browsers and hardware, performance measurement methods, and configuration for the approved test tools. |
-| Isolated test database | Configure and verify the approved hosted eCSkwela-test target, migrations, permissions, and fixtures. A local Supabase/Docker stack is excluded for the development machine. |
-| Hosting and costs | Verify that the selected hosted resources fit available free allocations. Any additional paid service remains an explicit decision. |
-
-Library support claims require representative import checks before the supported-format requirements can be counted as passed. Performance, security, and accessibility targets likewise require the evidence defined in `REQUIREMENTS.md`.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Current tool choices and historical observations above remain the approved baseline, not evidence of completed integrations.
 
 ## Technical references
 
@@ -124,6 +109,6 @@ Library support claims require representative import checks before the supported
 - [React Flow automatic layout](https://reactflow.dev/learn/layouting/layouting) and [accessibility](https://reactflow.dev/learn/advanced-use/accessibility). Library features support application accessibility work; they do not establish WCAG 2.2 AA conformance by themselves.
 - [Next.js testing guidance](https://nextjs.org/docs/app/guides/testing) and [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing). Async Server Component workflows use browser tests; business-rule tests use Vitest.
 - [react-markdown](https://github.com/remarkjs/react-markdown) and [remark-gfm](https://github.com/remarkjs/remark-gfm). Raw HTML remains disabled in the selected rendering approach.
-- [Node.js release schedule](https://nodejs.org/en/about/previous-releases). Node.js 24 is an LTS release; the selected runtime still requires application and dependency verification.
+- [Node.js release schedule](https://nodejs.org/en/about/previous-releases). Node.js 24 is the selected LTS runtime; delivery and compatibility evidence are tracked in OPEN_ITEMS.md.
 
 Production deployment remains outside the release scope. The framework choice introduces no additional paid-service approval or operational guarantee.
