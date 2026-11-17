@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Project overview
+
+eCSkwela is an AI-assisted platform designed to help computer science students explore specialisations through personalised learning paths based on their interests, diagnostic results, and course performance. It aims to explain each recommended course sequence and its prerequisites so students can review and adopt a path, study supplementary courses, and track their progress.
+
 ## Project objective
 
 Develop and evaluate an AI-assisted system that recommends personalised computer science specialisation learning paths using students' interests, demonstrated skills, and learning performance, with explanations and prerequisite-aware course sequences that students can review and adopt.
