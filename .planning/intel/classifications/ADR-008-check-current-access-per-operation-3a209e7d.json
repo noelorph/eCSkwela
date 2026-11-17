@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-008-check-current-access-per-operation.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-008: Check current access on every protected operation",
+  "summary": "Verify credentials, current application access, live sessions, and applicable administrator MFA for every protected user operation.",
+  "scope": [
+    "Check current access on every protected operation"
+  ],
+  "cross_refs": [
+    "../REQUIREMENTS.md",
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

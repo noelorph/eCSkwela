@@ -1,0 +1,27 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/GOALS.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Project goals: eCSkwela",
+  "summary": "Defines supplementary learning goals, success conditions, supported specialisations, scope, constraints, and non-goals.",
+  "scope": [
+    "goals",
+    "success conditions",
+    "scope"
+  ],
+  "cross_refs": [
+    "docs/REQUIREMENTS.md",
+    "ARCHITECTURE.md",
+    "docs/TECH_STACK.md",
+    "docs/SYSTEM_DESIGN.md",
+    "docs/DATA_MODEL.md",
+    "docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement",
+    "OPEN_ITEMS.md",
+    "docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype",
+    "OPEN_ITEMS.md#oi-032"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Dominant signals are goals, user stories, and acceptance criteria."
+}

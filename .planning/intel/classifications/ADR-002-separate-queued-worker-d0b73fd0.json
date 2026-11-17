@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-002-separate-queued-worker.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-002: Run processing in a separate queued worker",
+  "summary": "Run a separate Node.js/TypeScript worker using persisted application jobs and Supabase Queues with shared backend rules.",
+  "scope": [
+    "Run processing in a separate queued worker"
+  ],
+  "cross_refs": [
+    "../../ARCHITECTURE.md",
+    "../SYSTEM_DESIGN.md",
+    "../DATA_MODEL.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

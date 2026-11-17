@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-001-nextjs-modular-monolith.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-001: Use a Next.js modular monolith",
+  "summary": "Use Next.js for presentation and a modular TypeScript backend with shared rule ownership.",
+  "scope": [
+    "Use a Next.js modular monolith"
+  ],
+  "cross_refs": [
+    "../../ARCHITECTURE.md",
+    "../TECH_STACK.md",
+    "ADR-002-separate-queued-worker.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

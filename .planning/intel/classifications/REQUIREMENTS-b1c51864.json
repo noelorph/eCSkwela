@@ -1,0 +1,31 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/REQUIREMENTS.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Project Requirements Specification",
+  "summary": "Defines user stories, functional and quality requirements, acceptance criteria, and evidence expectations for the prototype.",
+  "scope": [
+    "user stories",
+    "acceptance criteria",
+    "learning paths",
+    "evaluation"
+  ],
+  "cross_refs": [
+    "../ARCHITECTURE.md",
+    "TECH_STACK.md",
+    "../OPEN_ITEMS.md",
+    "DATA_MODEL.md#registration-fields",
+    "SYSTEM_DESIGN.md#identity-verification-and-recovery",
+    "SYSTEM_DESIGN.md#import-limits-and-extraction-review",
+    "SYSTEM_DESIGN.md#learning-path-graph-contract-version-1",
+    "DATA_MODEL.md#approved-saved-path-storage",
+    "DATA_MODEL.md#course-availability-and-moderation",
+    "DATA_MODEL.md#deletion-and-retention-during-the-prototype",
+    "../OPEN_ITEMS.md#oi-032",
+    "SYSTEM_DESIGN.md#openai-spending-and-test-arrangement"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Dominant signals are goals, user stories, and acceptance criteria."
+}

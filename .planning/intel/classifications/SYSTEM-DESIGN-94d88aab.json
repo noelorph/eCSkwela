@@ -1,0 +1,30 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/SYSTEM_DESIGN.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "eCSkwela system design",
+  "summary": "Defines protected operations, workflow contracts, processing limits, recovery, graph interfaces, and spending controls.",
+  "scope": [
+    "interfaces",
+    "workflows",
+    "processing",
+    "spending"
+  ],
+  "cross_refs": [
+    "../OPEN_ITEMS.md",
+    "../ARCHITECTURE.md",
+    "DATA_MODEL.md",
+    "TECH_STACK.md",
+    "../GOALS.md",
+    "REQUIREMENTS.md",
+    "../OPEN_ITEMS.md#oi-003",
+    "../OPEN_ITEMS.md#oi-004",
+    "../OPEN_ITEMS.md#oi-014",
+    "../OPEN_ITEMS.md#oi-011",
+    "../OPEN_ITEMS.md#oi-006"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Defines approved technical structure or contracts."
+}

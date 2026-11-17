@@ -1,0 +1,27 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/standards/TESTING.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Testing standards",
+  "summary": "Documents current checks, proposed test setup, fixture isolation, critical coverage, evidence recording, and CI.",
+  "scope": [
+    "verification",
+    "fixtures",
+    "coverage",
+    "CI"
+  ],
+  "cross_refs": [
+    "../REQUIREMENTS.md",
+    "../TECH_STACK.md",
+    "../TECH_STACK.md#approved-supabase-environments",
+    "../adr/ADR-010-hosted-isolated-test-project.md",
+    "../DATA_MODEL.md#migrations-and-version-history",
+    "../SYSTEM_DESIGN.md#openai-spending-and-test-arrangement",
+    "../adr/ADR-009-shared-ai-spending-ledger.md",
+    "../../.github/workflows/ci.yml"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Supporting guidance, inventory, or delivery register."
+}

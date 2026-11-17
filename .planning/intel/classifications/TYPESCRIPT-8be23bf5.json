@@ -1,0 +1,22 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/standards/TYPESCRIPT.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "TypeScript guidelines",
+  "summary": "Defines TypeScript compiler, module, type, runtime validation, and trust-boundary conventions.",
+  "scope": [
+    "TypeScript",
+    "types",
+    "runtime validation"
+  ],
+  "cross_refs": [
+    "CODING_STANDARDS.md",
+    "TESTING.md",
+    "../../tsconfig.json",
+    "../SYSTEM_DESIGN.md#error-responses-and-recovery"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Supporting guidance, inventory, or delivery register."
+}

@@ -1,0 +1,35 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/standards/CODING_STANDARDS.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Coding standards",
+  "summary": "Defines naming, module responsibilities, readability, error handling, access boundaries, accessibility, and maintainability conventions.",
+  "scope": [
+    "coding conventions",
+    "modules",
+    "accessibility"
+  ],
+  "cross_refs": [
+    "TYPESCRIPT.md",
+    "TESTING.md",
+    "GIT_WORKFLOW.md",
+    "../../AGENTS.md",
+    "../../ARCHITECTURE.md",
+    "../SYSTEM_DESIGN.md",
+    "../DATA_MODEL.md",
+    "../TECH_STACK.md",
+    "../../ARCHITECTURE.md#architectural-decision-records",
+    "../../eslint.config.mjs",
+    "../DATA_MODEL.md#database-conventions-and-standards",
+    "../../ARCHITECTURE.md#major-components-and-rule-ownership",
+    "../SYSTEM_DESIGN.md#error-responses-and-recovery",
+    "../SYSTEM_DESIGN.md#protected-operation-boundary",
+    "../SYSTEM_DESIGN.md#atomic-writes-and-safe-repeats",
+    "../DATA_MODEL.md#deletion-and-retention-during-the-prototype",
+    "../REQUIREMENTS.md#maintainability-and-code-readability"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Supporting guidance, inventory, or delivery register."
+}

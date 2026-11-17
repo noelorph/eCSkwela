@@ -1,0 +1,18 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-004-one-profile-per-auth-identity.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-004: Keep one application profile per Auth identity",
+  "summary": "Maintain exactly one application profile per Supabase Auth identity, linked by the Auth user UUID.",
+  "scope": [
+    "Keep one application profile per Auth identity"
+  ],
+  "cross_refs": [
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

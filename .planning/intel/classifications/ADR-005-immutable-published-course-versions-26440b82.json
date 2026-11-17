@@ -1,0 +1,18 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-005-immutable-published-course-versions.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-005: Preserve immutable published course versions",
+  "summary": "Preserve published course and assessment versions, pinning enrollments to the applicable published course version.",
+  "scope": [
+    "Preserve immutable published course versions"
+  ],
+  "cross_refs": [
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

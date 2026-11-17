@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-006-completion-derived-badges.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-006: Derive badges from verified completion",
+  "summary": "Derive badges as read-only projections of unique verified course-completion records.",
+  "scope": [
+    "Derive badges from verified completion"
+  ],
+  "cross_refs": [
+    "../../ARCHITECTURE.md",
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

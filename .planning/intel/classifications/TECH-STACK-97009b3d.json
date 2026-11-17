@@ -1,0 +1,33 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/TECH_STACK.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "eCSkwela technology stack",
+  "summary": "Records approved technology selections, rationale, package observations, hosted environments, and historical pricing.",
+  "scope": [
+    "technologies",
+    "environments",
+    "pricing"
+  ],
+  "cross_refs": [
+    "../OPEN_ITEMS.md",
+    "../ARCHITECTURE.md",
+    "../GOALS.md",
+    "REQUIREMENTS.md",
+    "DATA_MODEL.md",
+    "SYSTEM_DESIGN.md",
+    "../ARCHITECTURE.md#architectural-decision-records",
+    "../OPEN_ITEMS.md#oi-014",
+    "../OPEN_ITEMS.md#oi-027",
+    "SYSTEM_DESIGN.md#ai-request-bounds",
+    "SYSTEM_DESIGN.md#openai-spending-and-test-arrangement",
+    "DATA_MODEL.md#sources-processing-spending-and-audit",
+    "../package.json",
+    "../package-lock.json",
+    "../OPEN_ITEMS.md#oi-015"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Supporting guidance, inventory, or delivery register."
+}

@@ -1,0 +1,28 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/DATA_MODEL.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "eCSkwela data model",
+  "summary": "Defines approved entities, relationships, stored records, constraints, versioning, migrations, and prototype retention.",
+  "scope": [
+    "entities",
+    "records",
+    "constraints",
+    "retention"
+  ],
+  "cross_refs": [
+    "../OPEN_ITEMS.md",
+    "../GOALS.md",
+    "REQUIREMENTS.md",
+    "../ARCHITECTURE.md",
+    "TECH_STACK.md",
+    "SYSTEM_DESIGN.md",
+    "SYSTEM_DESIGN.md#protected-operation-boundary",
+    "../OPEN_ITEMS.md#oi-032",
+    "../OPEN_ITEMS.md#oi-014"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Defines approved technical structure or contracts."
+}

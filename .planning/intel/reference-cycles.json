@@ -1,0 +1,726 @@
+{
+  "mode": "new",
+  "graph_kind": "documentation navigation, not product/course prerequisites",
+  "policy": "User override for this run: ordinary documentation navigation cycles are informational; process each document once. Contradictory locked decisions and actual dependency problems remain blockers.",
+  "witness_count": 42,
+  "witness_semantics": "The 42 prior DFS back-edge witnesses are revalidated edge by edge and preserved. A fresh traversal in classification filename order found 24 back edges; DFS witness count depends on visitation order and is not an exhaustive enumeration.",
+  "previous_witness_count": 42,
+  "previous_cycle_blockers_superseded": true,
+  "max_traversal_depth": 8,
+  "cycles": [
+    {
+      "id": "REF-CYCLE-001",
+      "severity": "INFO",
+      "source_paths": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md"
+      ],
+      "cycle": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "OPEN_ITEMS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-002",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-003",
+      "severity": "INFO",
+      "source_paths": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "OPEN_ITEMS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-004",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-005",
+      "severity": "INFO",
+      "source_paths": [
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "GOALS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-006",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "docs/REQUIREMENTS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-007",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-008",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/TECH_STACK.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-009",
+      "severity": "INFO",
+      "source_paths": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "cycle": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "OPEN_ITEMS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-010",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-011",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/REQUIREMENTS.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-012",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "GOALS.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-013",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-014",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-015",
+      "severity": "INFO",
+      "source_paths": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md"
+      ],
+      "cycle": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "GOALS.md",
+        "OPEN_ITEMS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-016",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-017",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-018",
+      "severity": "INFO",
+      "source_paths": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md"
+      ],
+      "cycle": [
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "OPEN_ITEMS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-019",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-020",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-021",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-022",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-001-nextjs-modular-monolith.md",
+        "docs/adr/ADR-002-separate-queued-worker.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-023",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-003-supabase-managed-platform.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-003-supabase-managed-platform.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-024",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-003-supabase-managed-platform.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-003-supabase-managed-platform.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-025",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-004-one-profile-per-auth-identity.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-004-one-profile-per-auth-identity.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-026",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-004-one-profile-per-auth-identity.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-004-one-profile-per-auth-identity.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-027",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-005-immutable-published-course-versions.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-005-immutable-published-course-versions.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-028",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-005-immutable-published-course-versions.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-005-immutable-published-course-versions.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-029",
+      "severity": "INFO",
+      "source_paths": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md"
+      ],
+      "cycle": [
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md",
+        "ARCHITECTURE.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-030",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-031",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-006-completion-derived-badges.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-032",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-007-canonical-relational-path-graphs.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-007-canonical-relational-path-graphs.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-033",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-007-canonical-relational-path-graphs.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-007-canonical-relational-path-graphs.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-034",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-008-check-current-access-per-operation.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-008-check-current-access-per-operation.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-035",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-008-check-current-access-per-operation.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-008-check-current-access-per-operation.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-036",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-009-shared-ai-spending-ledger.md"
+      ],
+      "cycle": [
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-009-shared-ai-spending-ledger.md",
+        "docs/SYSTEM_DESIGN.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-037",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-009-shared-ai-spending-ledger.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-009-shared-ai-spending-ledger.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-038",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-010-hosted-isolated-test-project.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "ARCHITECTURE.md",
+        "docs/adr/ADR-010-hosted-isolated-test-project.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-039",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/SYSTEM_DESIGN.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-040",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md"
+      ],
+      "cycle": [
+        "docs/DATA_MODEL.md",
+        "OPEN_ITEMS.md",
+        "docs/DATA_MODEL.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-041",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/standards/CODING_STANDARDS.md",
+        "docs/standards/TYPESCRIPT.md"
+      ],
+      "cycle": [
+        "docs/standards/CODING_STANDARDS.md",
+        "docs/standards/TYPESCRIPT.md",
+        "docs/standards/CODING_STANDARDS.md"
+      ]
+    },
+    {
+      "id": "REF-CYCLE-042",
+      "severity": "INFO",
+      "source_paths": [
+        "docs/standards/CODING_STANDARDS.md",
+        "docs/standards/GIT_WORKFLOW.md"
+      ],
+      "cycle": [
+        "docs/standards/CODING_STANDARDS.md",
+        "docs/standards/GIT_WORKFLOW.md",
+        "docs/standards/CODING_STANDARDS.md"
+      ]
+    }
+  ],
+  "affected_documents": [
+    "ARCHITECTURE.md",
+    "GOALS.md",
+    "OPEN_ITEMS.md",
+    "docs/DATA_MODEL.md",
+    "docs/REQUIREMENTS.md",
+    "docs/SYSTEM_DESIGN.md",
+    "docs/TECH_STACK.md",
+    "docs/adr/ADR-001-nextjs-modular-monolith.md",
+    "docs/adr/ADR-002-separate-queued-worker.md",
+    "docs/adr/ADR-003-supabase-managed-platform.md",
+    "docs/adr/ADR-004-one-profile-per-auth-identity.md",
+    "docs/adr/ADR-005-immutable-published-course-versions.md",
+    "docs/adr/ADR-006-completion-derived-badges.md",
+    "docs/adr/ADR-007-canonical-relational-path-graphs.md",
+    "docs/adr/ADR-008-check-current-access-per-operation.md",
+    "docs/adr/ADR-009-shared-ai-spending-ledger.md",
+    "docs/adr/ADR-010-hosted-isolated-test-project.md",
+    "docs/standards/CODING_STANDARDS.md",
+    "docs/standards/GIT_WORKFLOW.md",
+    "docs/standards/TYPESCRIPT.md"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/ARCHITECTURE.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "eCSkwela architecture",
+  "summary": "Defines application and worker architecture, authoritative component responsibilities, trust boundaries, persistence, and architectural decisions.",
+  "scope": [
+    "architecture",
+    "components",
+    "trust boundaries"
+  ],
+  "cross_refs": [
+    "GOALS.md",
+    "docs/REQUIREMENTS.md",
+    "docs/TECH_STACK.md",
+    "docs/DATA_MODEL.md",
+    "docs/SYSTEM_DESIGN.md",
+    "OPEN_ITEMS.md",
+    "docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits",
+    "docs/REQUIREMENTS.md#performance-and-budget",
+    "docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement",
+    "docs/TECH_STACK.md#ai-pricing-and-verification-baseline",
+    "docs/adr/ADR-001-nextjs-modular-monolith.md",
+    "docs/adr/ADR-002-separate-queued-worker.md",
+    "docs/adr/ADR-003-supabase-managed-platform.md",
+    "docs/adr/ADR-004-one-profile-per-auth-identity.md",
+    "docs/adr/ADR-005-immutable-published-course-versions.md",
+    "docs/adr/ADR-006-completion-derived-badges.md",
+    "docs/adr/ADR-007-canonical-relational-path-graphs.md",
+    "docs/adr/ADR-008-check-current-access-per-operation.md",
+    "docs/adr/ADR-009-shared-ai-spending-ledger.md",
+    "docs/adr/ADR-010-hosted-isolated-test-project.md"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Defines approved technical structure or contracts."
+}

@@ -1,0 +1,41 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/OPEN_ITEMS.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "eCSkwela open items",
+  "summary": "Registers outstanding decisions, human inputs, implementation, verification, responsibility, and milestone dependencies.",
+  "scope": [
+    "open items",
+    "milestones",
+    "responsibility"
+  ],
+  "cross_refs": [
+    "docs/SYSTEM_DESIGN.md#recommendation-evidence",
+    "docs/REQUIREMENTS.md#acceptance-evidence",
+    "docs/SYSTEM_DESIGN.md#identity-verification-and-recovery",
+    "docs/SYSTEM_DESIGN.md#administrator-mfa",
+    "docs/REQUIREMENTS.md#performance-and-budget",
+    "docs/TECH_STACK.md#approved-selections",
+    "docs/REQUIREMENTS.md#usability-and-accessibility",
+    "GOALS.md#scope",
+    "docs/SYSTEM_DESIGN.md#completion-and-assessment-policies",
+    "docs/SYSTEM_DESIGN.md#course-authoring-and-review",
+    "docs/DATA_MODEL.md#migrations-and-version-history",
+    "docs/SYSTEM_DESIGN.md#protected-operation-boundary",
+    "docs/SYSTEM_DESIGN.md#private-file-delivery",
+    "docs/SYSTEM_DESIGN.md#learning-path-graph-contract-version-1",
+    "docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits",
+    "docs/SYSTEM_DESIGN.md#import-limits-and-extraction-review",
+    "docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement",
+    "docs/TECH_STACK.md#approved-supabase-environments",
+    "docs/REQUIREMENTS.md#maintainability-and-code-readability",
+    "docs/REQUIREMENTS.md#course-authoring-and-imports",
+    "docs/SYSTEM_DESIGN.md#private-video-lessons",
+    "docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype",
+    "GOALS.md#non-goals"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Supporting guidance, inventory, or delivery register."
+}

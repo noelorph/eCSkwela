@@ -1,0 +1,137 @@
+# Roadmap: eCSkwela
+
+## Overview
+
+Deliver the approved supplementary-learning prototype through the five natural source milestones: secure access, manual reviewed courses and learning, private files and processing, controlled AI and accepted learning paths, then integrated evaluation and demonstration. All 56 formal requirements have one completion-owning phase; no requirement is deferred and no feature is marked implemented or verified. Full acceptance remains in [REQUIREMENTS.md](REQUIREMENTS.md) and its owning sources.
+
+Granularity: **standard** (read-only default; no config exists). Phase IDs: **sequential**. The source [root roadmap](../ROADMAP.md) remains provisional, at risk, and unverified. Its windows—November 17–18, 19–20, 21–22, 22–23, and 24–25, 2026—are tentative context, not commitments or new estimates. The demonstration target is November 26, 2026.
+
+## Phases
+
+Integer phases are the planned work; decimal phases are reserved for later authorised insertions.
+
+- [ ] **Phase 1: Foundation and access** - Applicants and approved users can securely access their permitted account and profile workflows.
+- [ ] **Phase 2: Authoring and learning** - A professor can publish a reviewed manual text course and a student can study, receive authoritative results, and earn one verified completion badge.
+- [ ] **Phase 3: Files and processing** - Professors can offer private video lessons and turn supported documents into reviewable source content without losing saved work.
+- [ ] **Phase 4: AI and learning paths** - Students can receive, understand, accept, follow, and revise grounded paths while professors use reviewed AI drafts under enforced spending controls.
+- [ ] **Phase 5: Evaluation and demonstration** - Evaluators can reproduce the integrated prototype and assess its technical, demonstration, and educational outcomes from recorded evidence.
+
+## Phase Details
+
+### Phase 1: Foundation and access
+
+**Goal**: Applicants and approved users can securely access their permitted account and profile workflows.
+**Depends on**: Nothing (first phase)
+**Requirements**: FR-AUTH-01, FR-AUTH-02, FR-AUTH-03, FR-AUTH-04, FR-AUTH-05, FR-AUTH-06, FR-ROLE-04
+**Success Criteria** (what must be TRUE):
+
+1. An applicant can register for a student or professor role, see a pending or decided application, and receive approved access only after the required identity checks and administrator decision; public registration cannot create an administrator.
+2. A trusted administrator can complete TOTP MFA and approve or reject applications; a password-only administrator session and unauthorised role changes are refused.
+3. Each approved role can sign in, while invalid credentials and pending, rejected, suspended, or deactivated access cannot enter approved-role functions; current restrictions apply to the next protected operation.
+4. Each role can recover and change its password through a valid authorisation; expired or invalid recovery cannot change it, and the replaced password no longer permits sign-in.
+5. A user can save permitted profile changes without changing authorisation, then sign out of the current device; subsequent protected operations using that revoked session fail.
+
+**Plans**: TBD
+**UI hint**: yes
+
+**Milestone gates**: [OI-003](../OPEN_ITEMS.md#oi-003) and [OI-004](../OPEN_ITEMS.md#oi-004) must be settled before affected authentication/recovery completion. Apply [OI-013](../OPEN_ITEMS.md#oi-013), [OI-014](../OPEN_ITEMS.md#oi-014), and [OI-015](../OPEN_ITEMS.md#oi-015) to the integrations and persistent access workflows they enable. [OI-022](../OPEN_ITEMS.md#oi-022) and [OI-023](../OPEN_ITEMS.md#oi-023) precede hosted end-to-end tests or potentially billable service use; partial independent implementation can proceed.
+
+### Phase 2: Authoring and learning
+
+**Goal**: A professor can publish a reviewed manual text course and a student can study, receive authoritative results, and earn one verified completion badge.
+**Depends on**: Phase 1
+**Requirements**: FR-ROLE-02, FR-DIAG-02, FR-COURSE-01, FR-COURSE-06, FR-ASSESS-01, FR-ASSESS-03, FR-ASSESS-04, FR-LEARN-01, FR-LEARN-02, FR-LEARN-04, FR-LEARN-05
+**Success Criteria** (what must be TRUE):
+
+1. A professor can save and reopen incomplete manual drafts, delete unpublished drafts, review and publish their own course without administrator publication approval, and publish revisions without changing existing enrollment or result versions; missing or invalidated review and policies block publication.
+2. Professors can review manually authored multiple-choice and true/false questions and define required lessons/assessments, passing percentages, attempt rules, and feedback timing. Submitted answers receive backend-calculated versioned results, and video-course AI assessment requests are refused.
+3. An approved student can bookmark independently of enrollment and immediately enroll, study, and take permitted assessments before diagnostic completion or prerequisite fulfillment; outstanding prerequisites are explained as completion conditions.
+4. A student can complete the shared professor-reviewed diagnostic and retake it while preserving prior attempts. Any completed score satisfies the diagnostic prerequisite for later recommendations, an unfinished retake does not replace the latest completed evidence, and diagnostic completion does not complete a course.
+5. Student dashboard and course progress and authorised professor course views use the same learning records. Completion requires all pinned-version lesson, assessment, and prerequisite evidence; earlier results remain stored and repeated or simultaneous completion produces one retained badge per student/course.
+
+**Plans**: TBD
+**UI hint**: yes
+
+**Milestone gates**: [OI-009](../OPEN_ITEMS.md#oi-009), [OI-011](../OPEN_ITEMS.md#oi-011), and [OI-012](../OPEN_ITEMS.md#oi-012) precede relevant content testing and course/assessment publication; [OI-010](../OPEN_ITEMS.md#oi-010) precedes diagnostic publication and diagnostic/recommendation acceptance. [OI-001](../OPEN_ITEMS.md#oi-001) gates readiness interpretation, not the ability to implement count-based grading. [OI-017](../OPEN_ITEMS.md#oi-017) covers the shared authoring/assessment/learning implementations. Use labelled fixtures where permitted; never supply guessed course policies.
+
+### Phase 3: Files and processing
+
+**Goal**: Professors can offer private video lessons and turn supported documents into reviewable source content without losing saved work.
+**Depends on**: Phase 2
+**Requirements**: FR-COURSE-02, FR-COURSE-03, FR-COURSE-04, NFR-PERF-03
+**Success Criteria** (what must be TRUE):
+
+1. Students can navigate published text lessons and use private MP4 lessons with authorised playback and seeking, captions and descriptive transcripts under the enrollment rules; each video is checked against the separate 25 MiB bound.
+2. A professor can import readable, scanned, and mixed PDFs, DOCX, and PPTX within the approved document, expansion, text, page/slide, and English OCR limits; unsupported, malformed, or over-limit files receive an explained rejection without changing existing drafts.
+3. The owning professor can inspect preserved originals, usable extracted content, available page/slide references, and unreadable-content warnings, correct the content, and explicitly confirm the extraction before later AI course drafting.
+4. An accepted authoring job exposes queued/running and terminal status and either delivers reviewable output or an explained bounded failure. Restart, redelivery, stale drafts, cancellation, and permitted non-AI retry do not overwrite newer work; extraction has a five-minute cumulative active bound and every authoring job a ten-minute total deadline.
+
+**Plans**: TBD
+**UI hint**: yes
+
+**Milestone gates**: [OI-016](../OPEN_ITEMS.md#oi-016) precedes real private asset use; [OI-019](../OPEN_ITEMS.md#oi-019) precedes queued recovery acceptance; [OI-020](../OPEN_ITEMS.md#oi-020) precedes representative imports. [OI-025](../OPEN_ITEMS.md#oi-025) and [OI-026](../OPEN_ITEMS.md#oi-026) supply import/media evidence before their acceptance or demonstration use. [OI-005](../OPEN_ITEMS.md#oi-005) supplies applicable reference measurement conditions. AI remains subject to the Phase 4 spending prerequisite even if independently implemented earlier.
+
+### Phase 4: AI and learning paths
+
+**Goal**: Students can receive, understand, accept, follow, and revise grounded paths while professors use reviewed AI drafts under enforced spending controls.
+**Depends on**: Phases 1–3; completed diagnostic and published catalogue before recommendation generation
+**Requirements**: FR-ROLE-01, FR-ROLE-03, FR-PROFILE-01, FR-PROFILE-02, FR-COURSE-05, FR-ASSESS-02, FR-PATH-01, FR-PATH-02, FR-PATH-03, FR-PATH-04, FR-PATH-05, FR-PATH-06, FR-PATH-07, FR-PATH-08, FR-DIAG-01, FR-DIAG-03, FR-COURSE-07, FR-LEARN-03, FR-LEARN-06, FR-DEMO-01, NFR-PERF-02
+**Success Criteria** (what must be TRUE):
+
+1. After a completed diagnostic, a student can request an explained recommendation grounded in edited interests, distinct claimed skills, latest completed diagnostic/course evidence, and verified completions. Missing evidence stays unknown, low results guide support, and catalogue gaps never invent courses. Requests acknowledge within one second, target a validated result within thirty seconds at p95, and expose failure/retry by sixty seconds without replacing saved paths.
+2. Malformed graphs, duplicate nodes, unavailable or invented course/version/evidence references, missing prerequisites, invalid sequence, and cycles are rejected before preview. Each of the twelve specialisations has a usable example path with actual reviewed lessons, assessments, and valid prerequisites.
+3. A student can preview and explicitly accept a valid current revision, reopen its equivalent diagram and course list in a later session, see shared progress and availability, and open courses. Stale catalogue context refuses acceptance; a changed version for a new enrollment requires the specified confirmation.
+4. A student can request and accept replacements or delete a path while retaining enrollments, attempts, progress, completions, and badges. Administrators can manage permitted accounts/content and inspect/archive paths with recorded reasons, while ownership checks prevent unrelated access and moderation cannot silently approve a replacement.
+5. A professor can generate an editable text-course draft from confirmed source content, review its lessons, and then generate editable assessment questions with answers, explanations, and valid lesson references. Invalid, stale, incomplete, or failed output preserves saved work; no AI result bypasses professor review or publication. Each AI workflow has controlled live integration evidence before acceptance.
+
+**Plans**: TBD
+**UI hint**: yes
+
+**Milestone gates**: [OI-021](../OPEN_ITEMS.md#oi-021) is a hard prerequisite before ANY paid generation, including authoring: enforce complete-request counts/output caps, current pricing, exact atomic reservations, phase ceilings, disabled automatic paid retries, one paid attempt per job, and actual/unresolved reconciliation. The shared ledger stays in eCSkwela; routine eCSkwela-test AI uses mocks. [OI-018](../OPEN_ITEMS.md#oi-018) precedes path acceptance tests; [OI-027](../OPEN_ITEMS.md#oi-027) supplies live AI evidence after controls and inputs. [OI-001](../OPEN_ITEMS.md#oi-001), [OI-009](../OPEN_ITEMS.md#oi-009), [OI-010](../OPEN_ITEMS.md#oi-010), and [OI-011](../OPEN_ITEMS.md#oi-011) gate their readiness/content/publication uses. [OI-002](../OPEN_ITEMS.md#oi-002) must be settled before collecting research-evaluation evidence. Recheck earlier diagnostic, versioning, learning, and access criteria across saved-path workflows.
+
+### Phase 5: Evaluation and demonstration
+
+**Goal**: Evaluators can reproduce the integrated prototype and assess its technical, demonstration, and educational outcomes from recorded evidence.
+**Depends on**: Phases 1–4; required measurement conditions, review scope, and actual participants for their respective acceptance claims
+**Requirements**: FR-DEMO-02, NFR-SEC-01, NFR-SEC-02, NFR-SEC-03, NFR-SEC-04, NFR-SEC-05, NFR-PERF-01, NFR-PERF-04, NFR-UX-01, NFR-UX-02, NFR-MAINT-01, NFR-MAINT-02, NFR-MAINT-03
+**Success Criteria** (what must be TRUE):
+
+1. Evaluators can follow the administrator, professor, and student journeys and all twelve usable example paths with clearly identified sample content, accounts, mocks, and replays. Faculty feedback identifies only examples/versions actually reviewed; unperformed activities and unmet targets remain visible and unverified.
+2. Recorded reference-environment measurements include failures and show usable core pages within three seconds for at least 95% of visits and ordinary reads/writes within one second at p95. Recommendation and authoring bounds are also rechecked; missing conditions or measurements cannot count as a pass.
+3. Complete core workflows pass applicable WCAG 2.2 A/AA automated and manual keyboard/screen-reader checks, including media and equivalent course lists, and remain usable in agreed mobile layouts. At least eight of ten actual participants independently find a recommendation, open its next course, and locate progress; absent participants/results leave this target unverified.
+4. Role/ownership integration checks prove current restrictions, revoked sessions, identity verification, administrator MFA, private files, safe untrusted content, protected keys/minimum AI disclosure, and append-only administrative reasons/audit records across server, database, and file boundaries.
+5. A maintainer can reproduce application/worker setup, identify shared rule owners and stored versions, and run the required static/build and critical valid/invalid/concurrent checks, including recovery and history preservation. The authoritative AI ledger demonstrates budget refusal and reconciled or conservatively held costs within released phase ceilings and the total $5 allocation, with demonstration funds preserved.
+
+**Plans**: TBD
+**UI hint**: yes
+
+**Milestone gates**: [OI-024](../OPEN_ITEMS.md#oi-024) precedes technical/demo readiness; [OI-005](../OPEN_ITEMS.md#oi-005) precedes measurements under [OI-028](../OPEN_ITEMS.md#oi-028) and [OI-029](../OPEN_ITEMS.md#oi-029). [OI-030](../OPEN_ITEMS.md#oi-030) follows applicable readiness/rubric/faculty arrangements; [OI-031](../OPEN_ITEMS.md#oi-031) requires actual participants and conditions. [OI-027](../OPEN_ITEMS.md#oi-027) precedes AI acceptance/rehearsal. Reproduce setup and rehearsals under [OI-022](../OPEN_ITEMS.md#oi-022); keep technical completion, demonstration readiness, and educational evaluation separate. No missing evidence becomes a passing default.
+
+## Cross-phase obligations and gates
+
+[OPEN_ITEMS.md](../OPEN_ITEMS.md) owns all outstanding-work statuses, responsibilities, and exact milestone conditions. References below sequence its existing gates; they do not create a second status register or block independent work.
+
+- **Start now:** Arrange [readiness interpretation OI-001](../OPEN_ITEMS.md#oi-001), [evaluation rubric OI-002](../OPEN_ITEMS.md#oi-002), [faculty OI-007](../OPEN_ITEMS.md#oi-007), and [ten actual participants OI-008](../OPEN_ITEMS.md#oi-008) early. Agree [OI-005 measurement conditions](../OPEN_ITEMS.md#oi-005) early enough to prepare fixtures and before acceptance measurements. Readiness interpretation and research instruments wait for their own decisions; independent technical work can continue.
+- **From the first protected feature:** Enforce all security obligations, current access/live sessions/MFA, validation, minimum disclosure, administrative audit, and safe recovery at every relevant server/data/file entry point. Phase 5 owns final cross-workflow NFR acceptance; it is not permission to defer enforcement. Extend checks when private files, worker jobs, grading, and paths are added.
+- **From the first persistent write:** Shared rule owners, migrations/constraints, atomic repeat protection, immutable versions, saved-draft guards, history retention, critical tests, accessibility, and mobile behaviour apply incrementally. Phase 2 delivers reviewed diagnostics/retakes, versioned courses, progress, and badges before recommendations exist. Phase 4 owns final acceptance of FR-DIAG-01, FR-DIAG-03, FR-COURSE-07, FR-LEARN-03, and FR-LEARN-06 because their full criteria also require recommendation or saved-path integration; those assignments do not postpone their Phase 2 behavior. Recheck Phase 3 media/imports and Phase 4 shared progress, moderation, and evidence, and never mark a full requirement passed while an integration condition is unverified.
+- **Before publication:** Prepare/review OI-009 through OI-012 for their specific lessons, diagnostic, mappings, policies, and questions. Missing passing, attempt, required lesson/assessment, or feedback settings block the affected publication rather than receiving defaults. Manual courses and labelled fixtures can precede imported/AI authoring.
+- **Before any paid generation:** Implement OI-021 and its supporting precision/ledger operations before paid course drafting, assessment drafting, or recommendations. Preserve one real eCSkwela ledger across environments, $0.50 testing and $0.50 reserved demo ceilings, and the $4 held unless the owner releases it within the $5 allocation. Current price/allowance must be established, complete input/output bounded, automatic paid retries disabled, and uncertain reservations retained. [OI-006](../OPEN_ITEMS.md#oi-006) is conditional before any additional service cost; it does not authorise one.
+- **Before AI acceptance:** File/worker support and confirmed extraction precede AI authoring; reviewed lessons precede generated assessments. A completed reviewed diagnostic at any score and valid published courses precede recommendations. OI-027 supplies successful live evidence for every AI workflow; mock/replay fixtures do not establish it.
+- **Before acceptance claims:** Record applicable OI-024 through OI-031 evidence under the source conditions. Include failures, timeouts, untested accessibility criteria, and missing participants; no readiness, quality, pricing, or technical result is assumed from approval.
+- **Deferred scope:** [OI-032](../OPEN_ITEMS.md#oi-032) and [OI-033](../OPEN_ITEMS.md#oi-033) do not block prototype development. Preserve approved prototype history; do not infer purge permission, production operations, or a future release promise.
+
+Independent schema/rule/fixture/spending work can proceed before later phases where dependencies allow. Formal ownership remains exactly as listed; source-defined gates control publication, live use, and acceptance.
+
+## Progress
+
+Execution order: 1 → 2 → 3 → 4 → 5. Plan counts remain unknown until phase planning.
+
+| Phase | Plans Complete | Status | Completed |
+| --- | --- | --- | --- |
+| 1. Foundation and access | 0/TBD | Not started | - |
+| 2. Authoring and learning | 0/TBD | Not started | - |
+| 3. Files and processing | 0/TBD | Not started | - |
+| 4. AI and learning paths | 0/TBD | Not started | - |
+| 5. Evaluation and demonstration | 0/TBD | Not started | - |
+
+**Coverage:** 56/56 formal requirements mapped exactly once. All phase criteria and implementation/evaluation evidence remain unverified.

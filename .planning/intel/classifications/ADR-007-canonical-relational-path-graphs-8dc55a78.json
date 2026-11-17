@@ -1,0 +1,18 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-007-canonical-relational-path-graphs.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-007: Store canonical path graphs relationally",
+  "summary": "Store canonical path nodes and prerequisite edges relationally and serialise immutable revisions into the versioned JSON contract.",
+  "scope": [
+    "Store canonical path graphs relationally"
+  ],
+  "cross_refs": [
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

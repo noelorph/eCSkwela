@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-009-shared-ai-spending-ledger.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-009: Use one authoritative AI spending ledger",
+  "summary": "Keep one authoritative real-spending ledger in eCSkwela with released phase ceilings and reservations.",
+  "scope": [
+    "Use one authoritative AI spending ledger"
+  ],
+  "cross_refs": [
+    "../SYSTEM_DESIGN.md",
+    "../DATA_MODEL.md",
+    "../TECH_STACK.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

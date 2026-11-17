@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-003-supabase-managed-platform.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-003: Use Supabase as the managed data platform",
+  "summary": "Use Supabase Postgres, Auth, private Storage, and Queues as the managed data platform.",
+  "scope": [
+    "Use Supabase as the managed data platform"
+  ],
+  "cross_refs": [
+    "../TECH_STACK.md",
+    "../DATA_MODEL.md",
+    "../SYSTEM_DESIGN.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}

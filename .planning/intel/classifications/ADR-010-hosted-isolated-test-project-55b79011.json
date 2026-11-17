@@ -1,0 +1,19 @@
+{
+  "source_path": "/Users/brandonorphiano/Documents/Documents/my_portfolio/school_projects/e-cs-kwela/docs/adr/ADR-010-hosted-isolated-test-project.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "ADR-010: Use an isolated hosted test project",
+  "summary": "Use hosted eCSkwela-test for isolated tests and eCSkwela for development and demonstration, excluding local Supabase/Docker.",
+  "scope": [
+    "Use an isolated hosted test project"
+  ],
+  "cross_refs": [
+    "../TECH_STACK.md",
+    "../DATA_MODEL.md",
+    "ADR-009-shared-ai-spending-ledger.md"
+  ],
+  "locked": true,
+  "precedence": null,
+  "notes": ""
+}
