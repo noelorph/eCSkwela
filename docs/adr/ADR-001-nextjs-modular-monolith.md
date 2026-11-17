@@ -22,4 +22,4 @@ The application and worker can reuse TypeScript validation and business rules. S
 
 ## References
 
-[Architecture](../ARCHITECTURE.md), [technology stack](../TECH_STACK.md), [queued worker](ADR-002-separate-queued-worker.md).
+[Architecture](../../ARCHITECTURE.md), [technology stack](../TECH_STACK.md), [queued worker](ADR-002-separate-queued-worker.md).

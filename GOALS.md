@@ -6,7 +6,7 @@ eCSkwela helps computer science students explore specialisations through supplem
 
 Learning performance comes from eCSkwela diagnostics and course assessments. Self-reported skills remain distinguishable from assessment evidence. Demonstrated skills mean topic readiness supported by those results; practical programming proficiency is not established by multiple-choice and true/false answers alone.
 
-The detailed user stories, functional requirements, quality requirements, and pass/fail criteria are in [REQUIREMENTS.md](REQUIREMENTS.md).
+The detailed user stories, functional requirements, quality requirements, and pass/fail criteria are in [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Desired outcomes
 
@@ -81,9 +81,9 @@ The project team prepares original demonstration lessons and questions. Course a
 
 - The demonstration target is November 26, 2026.
 - OpenAI testing and demonstration usage has a $5 total allocation, including a portion reserved for the demonstration.
-- OpenAI is the agreed AI provider. The prototype architecture, stack, initial model, extraction/OCR and diagram tools, and local-application/worker with hosted-services arrangement are approved in [ARCHITECTURE.md](ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md).
-- Approved workflow contracts and limits belong in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md); records, archived-course access, and prototype retention belong in [DATA_MODEL.md](DATA_MODEL.md). Their approved status does not establish implementation or verification.
-- Spending controls are approved in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement); enforcement and live cost evidence remain tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md). Additional paid services require a project-owner decision before costs are incurred.
+- OpenAI is the agreed AI provider. The prototype architecture, stack, initial model, extraction/OCR and diagram tools, and local-application/worker with hosted-services arrangement are approved in [ARCHITECTURE.md](ARCHITECTURE.md) and [TECH_STACK.md](docs/TECH_STACK.md).
+- Approved workflow contracts and limits belong in [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md); records, archived-course access, and prototype retention belong in [DATA_MODEL.md](docs/DATA_MODEL.md). Their approved status does not establish implementation or verification.
+- Spending controls are approved in [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement); enforcement and live cost evidence remain tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md). Additional paid services require a project-owner decision before costs are incurred.
 - Courses provide supplementary learning, including lessons adapted from official university subjects, and award no university academic credits.
 - Learning performance uses internal diagnostic and course results, excluding official university grades.
 - Course publication depends on professor review and a reviewed assessment. Administrators retain moderation responsibility without a separate publication-approval step.
@@ -101,4 +101,4 @@ Long-running processing has understandable status and recoverable failure states
 
 ## Open items
 
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Readiness/evaluation decisions and faculty/student arrangements need early attention; each item gates its own milestone rather than all development. Approved prototype retention is defined in [DATA_MODEL.md](DATA_MODEL.md#deletion-and-retention-during-the-prototype); post-evaluation retention remains deferred under [OI-032](OPEN_ITEMS.md#oi-032).
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Readiness/evaluation decisions and faculty/student arrangements need early attention; each item gates its own milestone rather than all development. Approved prototype retention is defined in [DATA_MODEL.md](docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype); post-evaluation retention remains deferred under [OI-032](OPEN_ITEMS.md#oi-032).

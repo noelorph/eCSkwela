@@ -22,4 +22,4 @@ Completion identity, version, and date supply the badge's evidence. Atomic compl
 
 ## References
 
-[Learning-record ownership](../ARCHITECTURE.md), [completion and badge records](../DATA_MODEL.md), [completion workflow](../SYSTEM_DESIGN.md).
+[Learning-record ownership](../../ARCHITECTURE.md), [completion and badge records](../DATA_MODEL.md), [completion workflow](../SYSTEM_DESIGN.md).

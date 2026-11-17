@@ -15,9 +15,9 @@ Courses may use lessons from official university subjects, but eCSkwela awards s
 - The users are students, professors, and administrators.
 - The demonstration target is November 26, 2026.
 - The total OpenAI API testing and demonstration budget is $5.
-- OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
+- OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](../ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
 - The project team prepares original demonstration lessons and diagnostic questions. Professor-role test accounts support functional testing. Actual faculty review is recorded separately.
-- A real professor will attend the final demonstration. Early arrangements for review coverage and actual student usability participation are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md); findings must state the activities actually performed.
+- A real professor will attend the final demonstration. Early arrangements for review coverage and actual student usability participation are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md); findings must state the activities actually performed.
 - Production deployment is deferred. Scalability is not a separate quality requirement for this release.
 
 ## Supported specialisations
@@ -655,16 +655,16 @@ The following technical decisions are approved. Their owners retain the detailed
 
 | Area | Approved definition and owner |
 | --- | --- |
-| Architecture, stack, and AI model | Component boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md); selected technologies, initial model, and environment arrangement are in [TECH_STACK.md](TECH_STACK.md). |
+| Architecture, stack, and AI model | Component boundaries are in [ARCHITECTURE.md](../ARCHITECTURE.md); selected technologies, initial model, and environment arrangement are in [TECH_STACK.md](TECH_STACK.md). |
 | Registration and access | Minimum [registration fields](DATA_MODEL.md#registration-fields) and the [identity, session, and MFA workflows](SYSTEM_DESIGN.md#identity-verification-and-recovery) are approved. Operational delivery/recovery items are tracked in OPEN_ITEMS.md. |
 | Imports, OCR, and media | [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#import-limits-and-extraction-review) defines approved import/content limits, English OCR, unreadable-content handling, and extraction confirmation; its private-video section defines media delivery. |
 | Paths and evidence | The [version-1 graph/evidence contract](SYSTEM_DESIGN.md#learning-path-graph-contract-version-1) and [canonical stored representation](DATA_MODEL.md#approved-saved-path-storage) are approved. |
-| Archived access and retention | [DATA_MODEL.md](DATA_MODEL.md#course-availability-and-moderation) defines archived/unpublished access and [prototype preservation](DATA_MODEL.md#deletion-and-retention-during-the-prototype). Post-evaluation retention remains deferred under [OI-032](OPEN_ITEMS.md#oi-032). |
+| Archived access and retention | [DATA_MODEL.md](DATA_MODEL.md#course-availability-and-moderation) defines archived/unpublished access and [prototype preservation](DATA_MODEL.md#deletion-and-retention-during-the-prototype). Post-evaluation retention remains deferred under [OI-032](../OPEN_ITEMS.md#oi-032). |
 | OpenAI spending | The shared $5 allocation and [phase ceilings, request/retry limits, reservations, and reconciliation](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) are approved. Enforcement and live evidence are pending work, not undecided controls. |
 
 ## Open items
 
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The register separates early readiness/rubric and participation arrangements from feature-specific publication, implementation, and measurement dependencies. The functional requirements and acceptance criteria above remain authoritative.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The register separates early readiness/rubric and participation arrangements from feature-specific publication, implementation, and measurement dependencies. The functional requirements and acceptance criteria above remain authoritative.
 
 ## Out of scope
 

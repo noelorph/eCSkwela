@@ -22,4 +22,4 @@ The worker must run for queued processing to progress. Claims, deadlines, durabl
 
 ## References
 
-[Architecture](../ARCHITECTURE.md), [processing and recovery](../SYSTEM_DESIGN.md), [job records](../DATA_MODEL.md).
+[Architecture](../../ARCHITECTURE.md), [processing and recovery](../SYSTEM_DESIGN.md), [job records](../DATA_MODEL.md).

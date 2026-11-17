@@ -1,14 +1,14 @@
 # eCSkwela system design
 
-**Status:** Approved system-design baseline. Outstanding inputs, implementation, and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+**Status:** Approved system-design baseline. Outstanding inputs, implementation, and evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 **Last updated:** 2026-11-17
 
 ## Purpose and ownership
 
-This file owns detailed interactions, request and processing contracts, state transitions, concurrency, and recovery. [ARCHITECTURE.md](ARCHITECTURE.md) owns component responsibilities, [DATA_MODEL.md](DATA_MODEL.md) owns records and constraints, and [TECH_STACK.md](TECH_STACK.md) owns technologies and environment targets. [GOALS.md](GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria.
+This file owns detailed interactions, request and processing contracts, state transitions, concurrency, and recovery. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component responsibilities, [DATA_MODEL.md](DATA_MODEL.md) owns records and constraints, and [TECH_STACK.md](TECH_STACK.md) owns technologies and environment targets. [GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria.
 
-The sections below define the approved workflows and contracts. [OPEN_ITEMS.md](OPEN_ITEMS.md) is the single delivery register and identifies decisions, human inputs, implementation, verification, responsibility, and affected milestones. Approval of these contracts does not establish implemented or verified behaviour.
+The sections below define the approved workflows and contracts. [OPEN_ITEMS.md](../OPEN_ITEMS.md) is the single delivery register and identifies decisions, human inputs, implementation, verification, responsibility, and affected milestones. Approval of these contracts does not establish implemented or verified behaviour.
 
 ## Protected operation boundary
 
@@ -24,13 +24,13 @@ Email confirmation and administrator approval remain separate checks. A confirme
 
 Password recovery uses Supabase Auth's validated recovery flow. The backend accepts a password change only under the applicable valid Auth authorisation. Invalid or expired recovery authorisations cannot change the password. Auth handles credential storage; application records and ordinary logs contain no password copy or recovery token. Confirmation and recovery callbacks must validate the received authorisation and permit only configured application destinations.
 
-The sender/provider choice for these approved flows is tracked in [OI-003](OPEN_ITEMS.md#oi-003) and must be settled before the affected authentication workflows are complete. Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed.
+The sender/provider choice for these approved flows is tracked in [OI-003](../OPEN_ITEMS.md#oi-003) and must be settled before the affected authentication workflows are complete. Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed.
 
 ## Administrator MFA
 
 Administrators use Supabase Auth authenticator-app codes (TOTP). Administrative operations require verified MFA at `aal2` as well as the current administrator role, approval, and active status. A password-only session cannot approve applications, moderate content, change roles, or perform other administrator operations.
 
-An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support. Factor recovery/reset is tracked in [OI-004](OPEN_ITEMS.md#oi-004) and must be settled before the affected authentication workflows are complete.
+An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support. Factor recovery/reset is tracked in [OI-004](../OPEN_ITEMS.md#oi-004) and must be settled before the affected authentication workflows are complete.
 
 ## Current access and current-device sign-out
 
@@ -48,7 +48,7 @@ Private uploaded files are served through authenticated Next.js Route Handlers. 
 
 Storage remains private with matching grants and RLS. Direct Storage access must not bypass the current-session, role, or ownership rules. Privileged worker or backend file access remains restricted to its authorised processing purpose; it does not turn a browser-supplied file identifier into permission.
 
-The handler returns the file bytes through the authorised request rather than issuing a browser-held signed download URL that bypasses the next application access check. Protected file responses must not be publicly cached or reused to bypass that check. Access changes govern subsequent requests; bytes already delivered are not revocable. Document and video limits are defined below. Implementation and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+The handler returns the file bytes through the authorised request rather than issuing a browser-held signed download URL that bypasses the next application access check. Protected file responses must not be publicly cached or reused to bypass that check. Access changes govern subsequent requests; bytes already delivered are not revocable. Document and video limits are defined below. Implementation and evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 ## Request interfaces
 
@@ -60,7 +60,7 @@ The handler returns the file bytes through the authorised request rather than is
 
 Each entry point authenticates and authorises its caller, validates untrusted input, and invokes the same backend rule owners. Server Components do not need an HTTP call to the application's own Route Handlers to reuse those rules. The separate worker imports the shared implementations directly.
 
-An AI or OCR request returns after durable job creation; it does not keep a Server Action open until processing completes. File transfers follow the authenticated delivery boundary above and their own validation. Delivery status is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+An AI or OCR request returns after durable job creation; it does not keep a Server Action open until processing completes. File transfers follow the authenticated delivery boundary above and their own validation. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 These choices follow the installed Next.js guides under `node_modules/next/dist/docs/`, particularly the fetching-data, Server Actions, Route Handlers, and data-security guides. The public [Server Actions documentation](https://nextjs.org/docs/app/getting-started/mutating-data) and [Route Handlers documentation](https://nextjs.org/docs/app/getting-started/route-handlers) provide supporting context; implementation must use the installed version's APIs and security rules.
 
@@ -77,7 +77,7 @@ Expected operation failures use a consistent application response containing a s
 | Budget | Explain that further paid work is unavailable under the current spending allowance; saved records remain accessible. |
 | Service | Explain the unavailable or failed operation and provide a safe next step without treating an uncertain outcome as success. |
 
-The request reference connects the visible failure to appropriately restricted diagnostic records. It is not an authorisation token. Recovery uses the saved job or operation identity where available; a lost response does not justify silently duplicating a write or paid request. Recovery follows the retry and deadline rules below; executable workflow delivery is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+The request reference connects the visible failure to appropriately restricted diagnostic records. It is not an authorisation token. Recovery uses the saved job or operation identity where available; a lost response does not justify silently duplicating a write or paid request. Recovery follows the retry and deadline rules below; executable workflow delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 ## Job status and polling
 
@@ -108,7 +108,7 @@ Related database state changes commit together. Shared backend rules prepare the
 
 Use existing record identities and uniqueness constraints for repeat safety. Introduce request keys where work creation lacks a natural stable operation identity. A conflicting reuse of an identity or request key must not apply different data to the original completed operation.
 
-Database commands check the relevant current record and version. They do not create an independent implementation of grading, completion, publication, or graph rules alongside the shared backend owners. Database operation definitions belong to DATA_MODEL.md; their executable implementation is tracked in [OI-014](OPEN_ITEMS.md#oi-014).
+Database commands check the relevant current record and version. They do not create an independent implementation of grading, completion, publication, or graph rules alongside the shared backend owners. Database operation definitions belong to DATA_MODEL.md; their executable implementation is tracked in [OI-014](../OPEN_ITEMS.md#oi-014).
 
 ## Saved-draft revision checks
 
@@ -147,7 +147,7 @@ Publication requires the reviewed course, at least one reviewed assessment, and 
 | Attempt rule | The professor supplies the permitted attempt limit or explicitly chooses unlimited attempts. No missing value silently means unlimited. |
 | Answer-feedback timing | The professor supplies the release rule before publication. The backend controls disclosure of answers and explanations under that published rule. |
 
-These settings are validated, versioned policy payloads and relationships owned by DATA_MODEL.md. They reference only lessons and assessments belonging to the applicable course version. Incomplete or inconsistent policies block publication rather than receiving guessed values. The course-specific inputs are tracked in [OI-011](OPEN_ITEMS.md#oi-011) and must be supplied before the relevant publication and acceptance milestones.
+These settings are validated, versioned policy payloads and relationships owned by DATA_MODEL.md. They reference only lessons and assessments belonging to the applicable course version. Incomplete or inconsistent policies block publication rather than receiving guessed values. The course-specific inputs are tracked in [OI-011](../OPEN_ITEMS.md#oi-011) and must be supplied before the relevant publication and acceptance milestones.
 
 The backend validates a lesson-confirmation request against the student, enrollment, lesson version, and published policy before recording it. This records a student acknowledgement. Assessment results supply the separately graded readiness evidence; the browser cannot declare an overall course complete or issue its badge.
 
@@ -171,7 +171,7 @@ Video lessons use private MP4 uploads capped at 25 MiB per video (26,214,400 byt
 
 Each lesson associates its video with captions, a descriptive transcript, and the necessary description of visual information. Native caption tracks use browser-supported caption files, with protected access; transcripts use the approved safe text-rendering rules. Review the content and keyboard/player behaviour against the [W3C media guidance](https://www.w3.org/WAI/media/av/). A player choice alone does not establish accessibility conformance.
 
-Private file metadata records the video and caption objects and their lesson associations. Access to a published lesson grants only its authorised media references, not unrelated original imports. Storage and transfer usage must fit available free allocations; [OI-006](OPEN_ITEMS.md#oi-006) governs any additional paid service before cost is incurred. Video assessment authoring remains manual.
+Private file metadata records the video and caption objects and their lesson associations. Access to a published lesson grants only its authorised media references, not unrelated original imports. Storage and transfer usage must fit available free allocations; [OI-006](../OPEN_ITEMS.md#oi-006) governs any additional paid service before cost is incurred. Video assessment authoring remains manual.
 
 ## Recommendation evidence
 
@@ -324,7 +324,7 @@ Use Standard text requests with the selected `gpt-6-luna` model and `low` reason
 
 Input counting includes instructions, source or evidence context, catalogue data, schemas, and request-structure overhead. Count the exact prepared request using a verified Responses-compatible method; [OpenAI documents input-token counting](https://developers.openai.com/api/docs/guides/token-counting) for this purpose. Do not substitute an unchecked character-to-token estimate or add hidden context after counting. The output cap includes visible output and non-visible generated tokens, including reasoning, as described in the [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
 
-Refuse an over-limit request with an explained input error before paid generation. Do not silently truncate a source, drop required prerequisite context, or split it into additional paid calls. If a response reaches its output limit or is otherwise incomplete, preserve saved work and report a failure; no automatic paid continuation or repair call is authorised. Quality and latency evidence is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+Refuse an over-limit request with an explained input error before paid generation. Do not silently truncate a source, drop required prerequisite context, or split it into additional paid calls. If a response reaches its output limit or is otherwise incomplete, preserve saved work and report a failure; no automatic paid continuation or repair call is authorised. Quality and latency evidence is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 ## OpenAI spending and test arrangement
 
@@ -346,8 +346,8 @@ Before each paid attempt, atomically reserve its maximum estimated billable cost
 
 Before dispatch, bind the complete prepared request, token count, output cap, model/options, and current applicable pricing to its reservation. Use exact USD arithmetic and round reservations conservatively; the estimate covers the full counted input and maximum billed output at the applicable rates, including cache-write or other applicable pricing rather than assuming a cache discount. Do not send the paid request if its price basis or remaining allowance cannot be established. Release unused funds only after the actual charge is known. Reasoning tokens already included in billed output are not added a second time.
 
-Paid requests follow the one-attempt-per-job rule above; automatic paid retries are disabled. Record actual or unresolved usage separately from user-visible job success, including failed and timed-out calls that may have incurred cost. Existing saved records remain available after a budget refusal. Implementation and provider-usage evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md); the approved control design alone does not establish enforcement.
+Paid requests follow the one-attempt-per-job rule above; automatic paid retries are disabled. Record actual or unresolved usage separately from user-visible job success, including failed and timed-out calls that may have incurred cost. Existing saved records remain available after a budget refusal. Implementation and provider-usage evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md); the approved control design alone does not establish enforcement.
 
 ## Open items
 
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The approved workflows and contracts above remain their technical definitions. This documentation edit does not establish runtime correctness, current live pricing, or acceptance success.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The approved workflows and contracts above remain their technical definitions. This documentation edit does not establish runtime correctness, current live pricing, or acceptance success.

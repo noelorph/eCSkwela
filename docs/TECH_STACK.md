@@ -1,6 +1,6 @@
 # eCSkwela technology stack
 
-**Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+**Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 **Last updated:** 2026-11-17
 
@@ -10,9 +10,9 @@ eCSkwela uses Next.js for its frontend and backend, with React, TypeScript, and 
 
 The selected integrations are officeParser/Tesseract.js for document processing, Zod for runtime schemas, and the OpenAI TypeScript SDK with the Responses API and `gpt-6-luna`. Markdown editor/preview and React Flow/Dagre are the approved lesson and diagram choices. Vitest, Playwright, and axe are the selected verification tools; their selection is not a test result.
 
-This file owns technology selections and their rationale. [ARCHITECTURE.md](ARCHITECTURE.md) owns component boundaries and business-rule ownership. [GOALS.md](GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria. [DATA_MODEL.md](DATA_MODEL.md) owns entity definitions and migrations; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed interfaces and workflows.
+This file owns technology selections and their rationale. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component boundaries and business-rule ownership. [GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria. [DATA_MODEL.md](DATA_MODEL.md) owns entity definitions and migrations; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed interfaces and workflows.
 
-The [ADR index](ARCHITECTURE.md#architectural-decision-records) preserves architectural decision history, alternatives, and consequences. This file records the current technology inventory and concise reasons for its fit; it does not independently redefine the historical decisions or workflow policies.
+The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves architectural decision history, alternatives, and consequences. This file records the current technology inventory and concise reasons for its fit; it does not independently redefine the historical decisions or workflow policies.
 
 ## Approved selections
 
@@ -28,7 +28,7 @@ The [ADR index](ARCHITECTURE.md#architectural-decision-records) preserves archit
 | Document extraction | officeParser | Initial extraction choice for text-readable PDF, DOCX, and PPTX, including available source references and processing warnings. Actual supported-format acceptance requires representative-file tests. |
 | OCR | Tesseract.js through officeParser | Initial OCR choice for the required scanned and mixed-content PDFs. Required PDF handling, language data, and OCR assets must be configured and verified with sample files. |
 | Runtime schema validation | Zod | Defines reusable schemas for untrusted API inputs and generated JSON. Catalogue checks, prerequisite rules, and cycle detection remain shared backend business rules. |
-| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
+| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](../OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
 | Identity service | Supabase Auth | Provides email confirmation, password recovery, sessions, and administrator TOTP MFA. Application approval, account status, roles, and ownership remain backend-controlled decisions. SYSTEM_DESIGN.md defines current access and live-session checks. |
 | Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
@@ -50,11 +50,11 @@ The [ADR index](ARCHITECTURE.md#architectural-decision-records) preserves archit
 
 Next.js backend operations and the Node.js/TypeScript worker use the component owners in `ARCHITECTURE.md`. Supabase Queues supplies persisted job delivery. Work claiming, visibility timeouts, retry bounds, and duplicate-work protection belong in `SYSTEM_DESIGN.md`; queue delivery does not replace the application job record or its ownership checks.
 
-The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
+The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
 
 ## AI pricing and verification baseline
 
-The approved 2026-11-16 pricing snapshot recorded Standard short-context text rates for `gpt-6-luna` of $0.10 per million input tokens and $0.50 per million output tokens, with a short-context boundary of 272K input tokens. That boundary is not an application input cap. The [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) is the reference for applicable cached-input, cache-write, context, and processing-mode rates. This reconciliation does not refresh that historical snapshot or establish current live pricing; future pricing/usage evidence is tracked in [OI-027](OPEN_ITEMS.md#oi-027).
+The approved 2026-11-16 pricing snapshot recorded Standard short-context text rates for `gpt-6-luna` of $0.10 per million input tokens and $0.50 per million output tokens, with a short-context boundary of 272K input tokens. That boundary is not an application input cap. The [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) is the reference for applicable cached-input, cache-write, context, and processing-mode rates. This reconciliation does not refresh that historical snapshot or establish current live pricing; future pricing/usage evidence is tracked in [OI-027](../OPEN_ITEMS.md#oi-027).
 
 [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#ai-request-bounds) owns the approved request mode and token bounds; its [spending contract](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns phase ceilings, reservations, retries, reconciliation, and the governing $5 allocation. [DATA_MODEL.md](DATA_MODEL.md#sources-processing-spending-and-audit) owns the spending records and exact numeric representation. Model or price changes require a valid updated cost basis before paid work; implementation and live evidence are tracked in OPEN_ITEMS.md.
 
@@ -76,7 +76,7 @@ These declarations were read from [package.json](../package.json) on 2026-11-16.
 | `eslint` | `^9` |
 | `eslint-config-next` | `16.4.6` |
 
-The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
+The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](../OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
 
 The observed local runtime was Node.js `24.22.1` with npm `11.19.1`. These observations establish the starting environment, not a compatibility or performance result. Exact hardware, operating system, network, browser versions, and measurements must accompany later verification evidence.
 
@@ -95,7 +95,7 @@ Application and worker configuration must select the intended environment and ke
 
 ## Open items
 
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Current tool choices and historical observations above remain the approved baseline, not evidence of completed integrations.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Current tool choices and historical observations above remain the approved baseline, not evidence of completed integrations.
 
 ## Technical references
 

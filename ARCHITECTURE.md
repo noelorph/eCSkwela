@@ -8,13 +8,13 @@
 
 eCSkwela uses a modular backend, a presentation layer, and a background worker within a single repository. The backend is responsible for enforcing authoritative business rules. A relational database stores structured records, while private object storage holds uploaded files.
 
-This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](GOALS.md) and [docs/REQUIREMENTS.md](REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
+This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](GOALS.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
 
 The supporting technical documents provide more detailed specifications:
 
-- [TECH_STACK.md](TECH_STACK.md) documents technology selections and their rationale.
-- [DATA_MODEL.md](DATA_MODEL.md) defines entities, relationships, constraints, and database migrations.
-- [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) describes detailed workflows, interfaces, contracts, and failure handling.
+- [TECH_STACK.md](docs/TECH_STACK.md) documents technology selections and their rationale.
+- [DATA_MODEL.md](docs/DATA_MODEL.md) defines entities, relationships, constraints, and database migrations.
+- [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) describes detailed workflows, interfaces, contracts, and failure handling.
 - The [ADR index](#architectural-decision-records) links individual architectural decisions and documents their context and consequences.
 
 Approved technical definitions are recorded in their owning documents. [OPEN_ITEMS.md](OPEN_ITEMS.md) is the single register for outstanding decisions, human inputs, implementation, verification, and deferred work; each entry identifies its affected milestone.
@@ -49,7 +49,7 @@ flowchart TD
 
 The diagram shows logical responsibilities with the approved application and data products. The initial demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
 
-- [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
+- [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
 - Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 Isolated database tests use the separate hosted `eCSkwela-test` project. Development and demonstration use `eCSkwela`; target references and observed versions are owned by TECH_STACK.md.
@@ -86,9 +86,9 @@ OpenAI provides draft content and recommendations. Backend validation and the re
 ## Persistence and historical records
 
 The relational database stores accounts and application records, course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, administrative audit records, and AI usage.
-Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
+Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](docs/DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
 
-Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
+Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
 
 Course progress and achievements belong to the student and course, independently of saved paths. Recommendations read that shared learning evidence. Enrollments remain attached to the course version the student started; new enrollments use the current published version.
 Course revisions preserve the versions associated with existing results; diagnostic retakes preserve prior attempts and use the latest completed result for new recommendations. Path revisions, deletion, and moderation preserve the history required by FR-COURSE-07, FR-DIAG-03, FR-LEARN-03–06, and FR-PATH-06–08.
@@ -97,9 +97,9 @@ Course revisions preserve the versions associated with existing results; diagnos
 
 The backend persists application job records and delivers work through Supabase Queues so processing can continue independently of the requesting page. Application records own user-visible status and results; queue metadata governs delivery. The interface retrieves status through authorised backend operations. Results remain reviewable drafts or validated previews until the required professor or student action.
 
-Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
+Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
 
-[REQUIREMENTS.md](REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+[REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](docs/TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 ## Presentation responsibilities
 
@@ -114,16 +114,16 @@ Use `ADR-[three-digit ID]-[lowercase-hyphenated-title].md`. Each record contains
 
 | ID  | Accepted decision                                                                                      |
 | --- | ------------------------------------------------------------------------------------------------------ |
-| 001 | [Use a Next.js modular monolith](adr/ADR-001-nextjs-modular-monolith.md)                               |
-| 002 | [Run processing in a separate queued worker](adr/ADR-002-separate-queued-worker.md)                    |
-| 003 | [Use Supabase as the managed data platform](adr/ADR-003-supabase-managed-platform.md)                  |
-| 004 | [Keep one application profile per Auth identity](adr/ADR-004-one-profile-per-auth-identity.md)         |
-| 005 | [Preserve immutable published course versions](adr/ADR-005-immutable-published-course-versions.md)     |
-| 006 | [Derive badges from verified completion](adr/ADR-006-completion-derived-badges.md)                     |
-| 007 | [Store canonical path graphs relationally](adr/ADR-007-canonical-relational-path-graphs.md)            |
-| 008 | [Check current access on every protected operation](adr/ADR-008-check-current-access-per-operation.md) |
-| 009 | [Use one authoritative AI spending ledger](adr/ADR-009-shared-ai-spending-ledger.md)                   |
-| 010 | [Use an isolated hosted test project](adr/ADR-010-hosted-isolated-test-project.md)                     |
+| 001 | [Use a Next.js modular monolith](docs/adr/ADR-001-nextjs-modular-monolith.md)                               |
+| 002 | [Run processing in a separate queued worker](docs/adr/ADR-002-separate-queued-worker.md)                    |
+| 003 | [Use Supabase as the managed data platform](docs/adr/ADR-003-supabase-managed-platform.md)                  |
+| 004 | [Keep one application profile per Auth identity](docs/adr/ADR-004-one-profile-per-auth-identity.md)         |
+| 005 | [Preserve immutable published course versions](docs/adr/ADR-005-immutable-published-course-versions.md)     |
+| 006 | [Derive badges from verified completion](docs/adr/ADR-006-completion-derived-badges.md)                     |
+| 007 | [Store canonical path graphs relationally](docs/adr/ADR-007-canonical-relational-path-graphs.md)            |
+| 008 | [Check current access on every protected operation](docs/adr/ADR-008-check-current-access-per-operation.md) |
+| 009 | [Use one authoritative AI spending ledger](docs/adr/ADR-009-shared-ai-spending-ledger.md)                   |
+| 010 | [Use an isolated hosted test project](docs/adr/ADR-010-hosted-isolated-test-project.md)                     |
 
 
 ## Open items

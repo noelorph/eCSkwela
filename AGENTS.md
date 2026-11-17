@@ -38,7 +38,7 @@ Read the relevant context before planning, implementing, or reviewing a change. 
 
 ### Goals
 
-[GOALS.md](docs/GOALS.md) defines the project vision, outcomes, supplementary-learning scope, and delivery constraints.
+[GOALS.md](GOALS.md) defines the project vision, outcomes, supplementary-learning scope, and delivery constraints.
 
 ### Requirements
 
@@ -46,7 +46,7 @@ Read the relevant context before planning, implementing, or reviewing a change. 
 
 ### Architecture
 
-[ARCHITECTURE.md](docs/ARCHITECTURE.md) defines component boundaries, authoritative rule owners, high-level interactions, and the ADR index.
+[ARCHITECTURE.md](ARCHITECTURE.md) defines component boundaries, authoritative rule owners, high-level interactions, and the ADR index.
 
 ### Technology stack
 
@@ -62,10 +62,10 @@ Read the relevant context before planning, implementing, or reviewing a change. 
 
 ### Architectural decision records
 
-[Architectural decision records](docs/ARCHITECTURE.md#architectural-decision-records) preserve historical decision context, alternatives, and consequences in `docs/adr/`.
+[Architectural decision records](ARCHITECTURE.md#architectural-decision-records) preserve historical decision context, alternatives, and consequences in `docs/adr/`.
 
 ### Open items
 
-[OPEN_ITEMS.md](docs/OPEN_ITEMS.md) is the sole register for outstanding decisions, human inputs, implementation, verification, responsibility, and milestone dependencies.
+[OPEN_ITEMS.md](OPEN_ITEMS.md) is the sole register for outstanding decisions, human inputs, implementation, verification, responsibility, and milestone dependencies.
 
 Keep detailed definitions in their owning document and outstanding-work status in OPEN_ITEMS.md. Apply each open item's stated milestone; do not treat every item as blocking all development or assume an unresolved choice has been approved. Preserve the requirements and use recorded evidence for implementation and acceptance claims.

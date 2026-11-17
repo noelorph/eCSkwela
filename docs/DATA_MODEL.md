@@ -1,6 +1,6 @@
 # eCSkwela data model
 
-**Status:** Approved data-model baseline. Delivery status and human inputs are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+**Status:** Approved data-model baseline. Delivery status and human inputs are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 **Document version:** 1.3
 
@@ -10,9 +10,9 @@
 
 The data model preserves the distinction between student claims and assessed evidence, the versions associated with learning results, and the independence of course achievements from saved paths.
 
-[GOALS.md](GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
+[GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
 
-The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
+The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
 
 Entity diagrams show logical relationships. Derived badges and the evidence-snapshot component do not imply additional mutable award tables or a second graph store; the principal record catalogue defines their approved representation.
 
@@ -35,7 +35,7 @@ Entity diagrams show logical relationships. Derived badges and the evidence-snap
 
 An application profile has one identity and can have application-history records. A requested role is not an approved role. Administrator provisioning remains restricted to trusted setup or an authorised administrator, and role changes preserve historical learning records. See FR-AUTH-01–04 and FR-ROLE-01–04.
 
-A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
 ### Registration fields
 
@@ -267,7 +267,7 @@ Version-scoped foreign keys, including composite foreign keys where needed, must
 - A previously verified prerequisite completion remains valid when a newer version of that prerequisite course is published.
 - Archive and unpublish actions follow the distinct availability rules above and retain their reasons and history.
 
-These are approved model constraints and preservation requirements. [OPEN_ITEMS.md](OPEN_ITEMS.md) tracks their executable implementation and verification.
+These are approved model constraints and preservation requirements. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks their executable implementation and verification.
 
 ## Deletion and retention during the prototype
 
@@ -279,7 +279,7 @@ These are approved model constraints and preservation requirements. [OPEN_ITEMS.
 | Learning evidence | Preserve submitted attempts, answers, results, completion records, and badges. |
 | Unpublished draft versions | May be permanently deleted when unreferenced, without deleting a published version or related learning history. |
 
-There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
+There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](../OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
 
 ## Database conventions and standards
 
@@ -293,7 +293,7 @@ There is no automatic purge during the prototype. Post-evaluation retention dura
 | Core relationships | Relational records and foreign keys for identities, enrollments, versions, attempts, course references, and canonical path nodes and edges. Use uniqueness and other applicable constraints to enforce the approved record relationships. |
 | Flexible structured content | `jsonb` for flexible payloads and historical context snapshots. These payloads require their own validation and version identification; valid JSON alone does not establish a valid business record. |
 
-UUIDs identify records; role and ownership rules govern access. Indexes, executable constraints, and exact numeric precision are physical implementation under the approved conventions, tracked in [OI-014](OPEN_ITEMS.md#oi-014). They are not automatically missing human decisions. SYSTEM_DESIGN.md owns the corresponding workflow contracts.
+UUIDs identify records; role and ownership rules govern access. Indexes, executable constraints, and exact numeric precision are physical implementation under the approved conventions, tracked in [OI-014](../OPEN_ITEMS.md#oi-014). They are not automatically missing human decisions. SYSTEM_DESIGN.md owns the corresponding workflow contracts.
 
 ## Migrations and version history
 
@@ -318,4 +318,4 @@ Verify migrations, constraints, role and ownership restrictions, and reproducibl
 
 ## Open items
 
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. This model's approved definitions remain here. Supplying academic values and proving the implemented model are separate from defining storage; storage alone does not establish academic validation.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. This model's approved definitions remain here. Supplying academic values and proving the implemented model are separate from defining storage; storage alone does not establish academic validation.
