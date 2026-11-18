@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Foundation and access",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Authoring and learning",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Files and processing",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "AI and learning paths",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Evaluation and demonstration",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 5 · 0% · executing"
+  },
+  "updated_at": "2026-11-18T03:30:26.006Z"
+}

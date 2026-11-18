@@ -31,7 +31,42 @@ Integer phases are the planned work; decimal phases are reserved for later autho
 4. Each role can recover and change its password through a valid authorisation; expired or invalid recovery cannot change it, and the replaced password no longer permits sign-in.
 5. A user can save permitted profile changes without changing authorisation, then sign out of the current device; subsequent protected operations using that revoked session fail.
 
-**Plans**: TBD
+Plans: 15 plans across 10 waves (37 tasks)
+**Wave 1**
+- [ ] 01-01-PLAN.md — [Establish the verified test/tool boundary that every Phase 1 change depends on](phases/01-foundation-and-access/01-01-PLAN.md)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md — [Author the additive security and identity migration plus live integration specifications before any hosted push](phases/01-foundation-and-access/01-02-PLAN.md)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-03-PLAN.md — [Obtain human go/no-go and apply the reviewed schema to the isolated hosted test project](phases/01-foundation-and-access/01-03-PLAN.md)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-04-PLAN.md — [Ship and verify the first real Phase 1 vertical tracer before any feature expansion](phases/01-foundation-and-access/01-04-PLAN.md)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01-05-PLAN.md — [Expand the proven access skeleton into public registration and email-confirmation workflows](phases/01-foundation-and-access/01-05-PLAN.md)
+- [ ] 01-13-PLAN.md — [Implement the minimum trusted administrator assignment boundary required by FR-AUTH-03 before any production admin journey](phases/01-foundation-and-access/01-13-PLAN.md)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 01-06-PLAN.md — [Add role-aware sign-in, restricted routing, and approved role homes on the verified access context and trusted administrator assignment](phases/01-foundation-and-access/01-06-PLAN.md)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 01-08-PLAN.md — [Implement password reset request, recovery-session validation, password replacement, and dedicated invalid-link handling](phases/01-foundation-and-access/01-08-PLAN.md)
+- [ ] 01-14-PLAN.md — [Complete the applicant application-status workflow independently of public registration and later administrator UI](phases/01-foundation-and-access/01-14-PLAN.md)
+- [ ] 01-15-PLAN.md — [Add the bounded administrator TOTP enrollment/challenge workflow after trusted assignment and authoritative sign-in routing are established](phases/01-foundation-and-access/01-15-PLAN.md)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 01-07-PLAN.md — [Deliver the aal2 admin application-review workflow with atomic immutable decisions and honest concurrency handling](phases/01-foundation-and-access/01-07-PLAN.md)
+- [ ] 01-10-PLAN.md — [Complete authenticated account settings, password change, account menu, remote-first sign-out, and expired-session handling](phases/01-foundation-and-access/01-10-PLAN.md)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 01-12-PLAN.md — [Converge all Phase 1 surfaces on the approved visual/accessibility contract and prove the complete cross-role journey](phases/01-foundation-and-access/01-12-PLAN.md)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 01-09-PLAN.md — [Gate and prove the selected no-cost custom SMTP delivery path](phases/01-foundation-and-access/01-09-PLAN.md)
+- [ ] 01-11-PLAN.md — [Resolve the admin lost-authenticator gap through a bounded supported-API proof and explicit owner recovery decision](phases/01-foundation-and-access/01-11-PLAN.md)
+
 **UI hint**: yes
 
 **Milestone gates**: [OI-003](../OPEN_ITEMS.md#oi-003) and [OI-004](../OPEN_ITEMS.md#oi-004) must be settled before affected authentication/recovery completion. Apply [OI-013](../OPEN_ITEMS.md#oi-013), [OI-014](../OPEN_ITEMS.md#oi-014), and [OI-015](../OPEN_ITEMS.md#oi-015) to the integrations and persistent access workflows they enable. [OI-022](../OPEN_ITEMS.md#oi-022) and [OI-023](../OPEN_ITEMS.md#oi-023) precede hosted end-to-end tests or potentially billable service use; partial independent implementation can proceed.
@@ -124,11 +159,11 @@ Independent schema/rule/fixture/spending work can proceed before later phases wh
 
 ## Progress
 
-Execution order: 1 → 2 → 3 → 4 → 5. Plan counts remain unknown until phase planning.
+Execution order: 1 → 2 → 3 → 4 → 5. Phase 1 has 15 plans; later phase counts remain unknown until planning.
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 0/TBD | Not started | - |
+| 1. Foundation and access | 0/15 | Planned | - |
 | 2. Authoring and learning | 0/TBD | Not started | - |
 | 3. Files and processing | 0/TBD | Not started | - |
 | 4. AI and learning paths | 0/TBD | Not started | - |

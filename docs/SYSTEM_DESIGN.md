@@ -2,7 +2,7 @@
 
 **Status:** Approved system-design baseline. Outstanding inputs, implementation, and evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-18
 
 ## Purpose and ownership
 
@@ -24,13 +24,17 @@ Email confirmation and administrator approval remain separate checks. A confirme
 
 Password recovery uses Supabase Auth's validated recovery flow. The backend accepts a password change only under the applicable valid Auth authorisation. Invalid or expired recovery authorisations cannot change the password. Auth handles credential storage; application records and ordinary logs contain no password copy or recovery token. Confirmation and recovery callbacks must validate the received authorisation and permit only configured application destinations.
 
-The sender/provider choice for these approved flows is tracked in [OI-003](../OPEN_ITEMS.md#oi-003) and must be settled before the affected authentication workflows are complete. Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed.
+Confirmation and password-recovery emails use Resend's free plan through Supabase Auth custom SMTP, with a verified sender domain controlled by the project and no additional spend under the [approved email arrangement](TECH_STACK.md#authentication-email-arrangement). Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed. The remaining domain input, configuration, and live delivery evidence are tracked in [OI-003](../OPEN_ITEMS.md#oi-003) and must be completed before the affected authentication workflows are complete.
 
 ## Administrator MFA
 
 Administrators use Supabase Auth authenticator-app codes (TOTP). Administrative operations require verified MFA at `aal2` as well as the current administrator role, approval, and active status. A password-only session cannot approve applications, moderate content, change roles, or perform other administrator operations.
 
-An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support. Factor recovery/reset is tracked in [OI-004](../OPEN_ITEMS.md#oi-004) and must be settled before the affected authentication workflows are complete.
+An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support.
+
+Lost-authenticator recovery is a manual trusted-setup operation authorised by the project owner. The owner verifies the administrator's university ID and account email in person without retaining an ID copy. Once the recovery request is verified, revoke all of that administrator's sessions before resetting the factor. Confirm revocation before proceeding; an uncertain result does not authorise the reset or restore access.
+
+After the factor reset, require fresh sign-in and TOTP enrolment and verification before administrative functions resume. The recovery operation preserves the protected role and account status and records the required administrative audit evidence. Password recovery still requires its own valid Auth authorisation. Implementation and verification of this selected procedure remain under [OI-004](../OPEN_ITEMS.md#oi-004) and must be completed before the affected administrator authentication and recovery workflows are complete.
 
 ## Current access and current-device sign-out
 

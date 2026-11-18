@@ -2,7 +2,7 @@
 
 **Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-18
 
 ## Purpose and scope
 
@@ -30,6 +30,7 @@ The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves arc
 | Runtime schema validation | Zod | Defines reusable schemas for untrusted API inputs and generated JSON. Catalogue checks, prerequisite rules, and cycle detection remain shared backend business rules. |
 | Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](../OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
 | Identity service | Supabase Auth | Provides email confirmation, password recovery, sessions, and administrator TOTP MFA. Application approval, account status, roles, and ownership remain backend-controlled decisions. SYSTEM_DESIGN.md defines current access and live-session checks. |
+| Authentication email delivery | Resend free plan through Supabase Auth custom SMTP | Sends confirmation and password-recovery emails from a verified domain controlled by the project. The authentication email arrangement below defines the no-additional-spend constraint; setup and delivery evidence remain under OI-003. |
 | Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
 | Verified server contexts | `@supabase/server` | Verifies credentials and supplies appropriate server contexts. Identity verification does not replace current account-status, role, ownership, or MFA checks. Privileged access remains restricted to authorised backend work. |
@@ -51,6 +52,14 @@ The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves arc
 Next.js backend operations and the Node.js/TypeScript worker use the component owners in `ARCHITECTURE.md`. Supabase Queues supplies persisted job delivery. Work claiming, visibility timeouts, retry bounds, and duplicate-work protection belong in `SYSTEM_DESIGN.md`; queue delivery does not replace the application job record or its ownership checks.
 
 The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
+
+## Authentication email arrangement
+
+The approved authentication email provider is Resend's free plan, configured as the custom SMTP transport for Supabase Auth. Supabase Auth continues to own confirmation and password-recovery authorisations; the application uses the approved identity and access workflows in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#identity-verification-and-recovery). See the [Resend Supabase SMTP guide](https://resend.com/docs/send-with-supabase-smtp) for the provider integration and verified-domain requirement.
+
+The sender must use a domain whose DNS records the project can control and verify. A GitHub Student Developer Pack domain offer is a possible no-cost route, conditional on student approval, eligibility, redemption, available domain terms, and suitable DNS control; it is not an established resource. Recheck the [student offers](https://education.github.com/pack), [Resend domain requirements](https://resend.com/docs/dashboard/domains/introduction), and [current plan limits](https://resend.com/pricing) before setup.
+
+No additional spend is authorised for domain registration or renewal, provider upgrades, or overages. Remain within verified free allocations; if no suitable no-cost arrangement is available, email setup remains incomplete. Any later proposal for additional service cost requires the separate OI-006 decision. [OI-003](../OPEN_ITEMS.md#oi-003) tracks the remaining domain input, SMTP configuration, and live delivery evidence. Provider selection alone does not establish working confirmation or password recovery.
 
 ## AI pricing and verification baseline
 

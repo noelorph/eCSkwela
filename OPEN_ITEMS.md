@@ -1,6 +1,6 @@
 # eCSkwela open items
 
-**Last reviewed:** 2026-11-17
+**Last reviewed:** 2026-11-18
 
 ## Purpose and use
 
@@ -40,10 +40,11 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 
 **Email delivery arrangement**
 
-- **Class:** Decision needed
-- **Outstanding item:** Choose the email sender/provider and any required domain for the approved confirmation and password-recovery flows. Include any additional cost under OI-006.
-- **Status:** Open
+- **Class:** Content or human input needed
+- **Outstanding item:** Supply and verify a suitable no-cost sender domain with DNS control, configure the selected SMTP transport, and verify confirmation and password-recovery delivery. GitHub Education approval/domain redemption is a possible route, not an established resource. Apply OI-013, OI-015, OI-022, and OI-023 to configuration and live checks; any later additional-cost proposal requires OI-006.
+- **Status:** Awaiting input
 - **Responsible:** Unassigned
+- **Decision/evidence:** Resend's free plan through Supabase Auth custom SMTP and no additional domain/service spend were selected in the [Phase 1 context](.planning/phases/01-foundation-and-access/01-CONTEXT.md#confirmation-and-recovery-emails) and approved for source-document update on 2026-11-18. Selection is not delivery evidence; the arrangement is defined in [TECH_STACK.md](docs/TECH_STACK.md#authentication-email-arrangement).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
 - **Must precede:** Before completing email-dependent authentication workflows and their live acceptance checks.
 
@@ -51,10 +52,11 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 
 **MFA recovery and reset procedure**
 
-- **Class:** Decision needed
-- **Outstanding item:** Settle the administrator factor-recovery/reset procedure, including authorised identity checks and session handling, while preserving the approved TOTP and access requirements.
-- **Status:** Open
-- **Responsible:** Unassigned
+- **Class:** Implementation pending
+- **Outstanding item:** Establish and prove a supported way to revoke and independently confirm all target sessions absent before any factor reset, then implement and verify the selected trusted-setup recovery operation, fresh sign-in/TOTP verification, and protected administrative audit evidence. Keep reset unavailable until this prerequisite is proved; factor deletion's logout side effect alone does not establish the required ordering. Preserve the current-role, account-status, secret-handling, and access boundaries.
+- **Status:** Pending
+- **Responsible:** Project owner for manual identity verification and recovery authorisation; implementation and verification remain unassigned.
+- **Decision/evidence:** The owner-led, in-person identity-check and session-handling procedure was selected in the [Phase 1 context](.planning/phases/01-foundation-and-access/01-CONTEXT.md#administrator-workflow) and approved for source-document update on 2026-11-18. The owning design defines the procedure; [Phase 1 research](.planning/phases/01-foundation-and-access/01-RESEARCH.md#open-questions) identifies the supported pre-reset revocation mechanism as unresolved. Implementation and acceptance evidence remain outstanding.
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#administrator-mfa)
 - **Must precede:** Before completing administrator authentication and recovery workflows or their acceptance checks.
 
@@ -173,7 +175,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Authentication and access workflows**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Compose the selected Supabase libraries and implement registration, confirmation, recovery, MFA, live-session/current-access checks, and administrative audit behaviour. Resolve OI-003 and OI-004 before declaring the affected workflows complete.
+- **Outstanding item:** Compose the selected Supabase libraries and implement registration, confirmation, recovery, MFA, live-session/current-access checks, and administrative audit behaviour. Complete the remaining setup and verification under OI-003 and OI-004 before declaring the affected workflows complete.
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#protected-operation-boundary)
