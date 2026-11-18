@@ -31,9 +31,9 @@ Integer phases are the planned work; decimal phases are reserved for later autho
 4. Each role can recover and change its password through a valid authorisation; expired or invalid recovery cannot change it, and the replaced password no longer permits sign-in.
 5. A user can save permitted profile changes without changing authorisation, then sign out of the current device; subsequent protected operations using that revoked session fail.
 
-Plans: 15 plans across 10 waves (37 tasks)
+Plans: 1/15 plans executed across 10 waves (37 tasks)
 **Wave 1**
-- [ ] 01-01-PLAN.md — [Establish the verified test/tool boundary that every Phase 1 change depends on](phases/01-foundation-and-access/01-01-PLAN.md)
+- [x] 01-01-PLAN.md — [Establish the verified test/tool boundary that every Phase 1 change depends on](phases/01-foundation-and-access/01-01-PLAN.md)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md — [Author the additive security and identity migration plus live integration specifications before any hosted push](phases/01-foundation-and-access/01-02-PLAN.md)
@@ -163,7 +163,7 @@ Execution order: 1 → 2 → 3 → 4 → 5. Phase 1 has 15 plans; later phase co
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 0/15 | Planned | - |
+| 1. Foundation and access | 1/15 | In Progress | - |
 | 2. Authoring and learning | 0/TBD | Not started | - |
 | 3. Files and processing | 0/TBD | Not started | - |
 | 4. AI and learning paths | 0/TBD | Not started | - |
