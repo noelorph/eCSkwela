@@ -75,12 +75,7 @@ Read the relevant context before planning, implementing, or reviewing a change. 
 Keep detailed definitions in their owning document and outstanding-work status in OPEN_ITEMS.md. Apply each open item's stated milestone; do not treat every item as blocking all development or assume an unresolved choice has been approved. Preserve the requirements and use recorded evidence for implementation and acceptance claims.
 
 ## Documentation Governance (STRICT)
+
 - **Read-Only Source of Truth:** Treat `docs/` and `README.md` as strictly READ-ONLY during brainstorming, planning, and exploratory discussions.
 - **No Unapproved Edits:** Never modify, create, or delete official documentation files unless I explicitly type the phrase: "APPROVE DOC UPDATE".
-- **Use a Scratchpad:** Write all rough ideas, drafts, and iterations to `scratchpad.md` (or keep them in chat).
 - **Propose Before Writing:** When we finish brainstorming, present a bulleted summary of proposed doc changes first and wait for my approval.
-
-
-## Feature readiness
-
-Before creating a feature spec or implementation plan, or implementing new product behaviour, use [feature-ready](.agents/skills/feature-ready/SKILL.md). Interview the user, resolve applicable decisions from OPEN_ITEMS.md, and obtain confirmation of the scope and decision summary before writing the spec and plan. Resume from a confirmed handoff when it remains current. Routine fixes that restore already-approved behaviour do not need a new feature interview.
