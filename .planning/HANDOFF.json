@@ -1,0 +1,138 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-19T05:34:41+00:00",
+  "phase": "01",
+  "phase_name": "Foundation and access",
+  "phase_dir": ".planning/phases/01-foundation-and-access",
+  "plan": 12,
+  "task": 2,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 2,
+      "name": "Encode UI truth rules and accessibility conditions",
+      "status": "in_progress",
+      "progress": "Six targeted Chromium tests passed, including public reflow, authenticated axe checks and keyboard dialog focus restoration."
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 2,
+      "name": "Complete UI state matrix and verify lost-authenticator help in Chromium",
+      "status": "in_progress"
+    },
+    {
+      "id": 3,
+      "name": "Prove independently runnable phase access journeys and denials",
+      "status": "in_progress"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Plan 01-09 requires a verified no-cost sender domain; Resend has no domains.",
+      "type": "external",
+      "workaround": "Provider-generated links cover application behavior only."
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Provide an authorized no-cost sending domain if it becomes available.",
+      "context": "Required for live inbox verification only.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Owner-assisted MFA reset is NO-GO.",
+      "rationale": "Known sessions were denied after global sign-out, but absence of all sessions was not proved.",
+      "phase": "01"
+    },
+    {
+      "decision": "Continue on the current branch.",
+      "rationale": "The remote baseline lacks the phase plans and existing work.",
+      "phase": "01"
+    }
+  ],
+  "uncommitted_files": [
+    " D .agents/skills/feature-ready/SKILL.md",
+    " M .planning/STATE.md",
+    " M src/app/layout.tsx",
+    " M src/lib/supabase/server.ts",
+    " M src/styles/globals.css",
+    " M tests/support/hosted-project.ts",
+    " M vitest.config.mts",
+    "?? .planning/config.json",
+    "?? .planning/phases/01-foundation-and-access/01-11-SUMMARY.md",
+    "?? scripts/provision-trusted-administrator.ts",
+    "?? src/app/(account)/application-status/page.tsx",
+    "?? src/app/(account)/mfa/actions.ts",
+    "?? src/app/(account)/mfa/authenticator-form.tsx",
+    "?? src/app/(account)/mfa/page.tsx",
+    "?? src/app/(account)/professor/page.tsx",
+    "?? src/app/(account)/restricted/page.tsx",
+    "?? src/app/(account)/settings/profile/page.tsx",
+    "?? src/app/(account)/settings/profile/profile-form.tsx",
+    "?? src/app/(account)/student/page.tsx",
+    "?? src/app/(admin)/admin/applications/[applicationId]/decision-dialog.tsx",
+    "?? src/app/(admin)/admin/applications/[applicationId]/page.tsx",
+    "?? src/app/(admin)/admin/applications/page.tsx",
+    "?? src/app/(admin)/admin/page.tsx",
+    "?? src/app/(public)/confirm-email/invalid/page.tsx",
+    "?? src/app/(public)/confirm-email/page.tsx",
+    "?? src/app/(public)/confirm-email/resend-form.tsx",
+    "?? src/app/(public)/confirm-email/verified/page.tsx",
+    "?? src/app/(public)/forgot-password/page.tsx",
+    "?? src/app/(public)/forgot-password/reset-request-form.tsx",
+    "?? src/app/(public)/register/page.tsx",
+    "?? src/app/(public)/register/registration-form.tsx",
+    "?? src/app/(public)/reset-password/complete/page.tsx",
+    "?? src/app/(public)/reset-password/invalid/page.tsx",
+    "?? src/app/(public)/reset-password/page.tsx",
+    "?? src/app/(public)/reset-password/reset-form.tsx",
+    "?? src/app/actions/applications.ts",
+    "?? src/app/actions/password.ts",
+    "?? src/app/actions/profile.ts",
+    "?? src/app/actions/registration.ts",
+    "?? src/app/actions/session.ts",
+    "?? src/app/auth/confirm/route.ts",
+    "?? src/app/auth/recovery/route.ts",
+    "?? src/app/sign-in/actions.ts",
+    "?? src/app/sign-in/page.tsx",
+    "?? src/app/sign-in/sign-in-form.tsx",
+    "?? src/components/account/change-password-form.tsx",
+    "?? src/components/account/sign-out-form.tsx",
+    "?? src/lib/access/require-current-access.ts",
+    "?? src/lib/access/revoke-session.ts",
+    "?? src/lib/access/role-home.tsx",
+    "?? src/lib/access/sign-in.ts",
+    "?? src/lib/accounts/applications.ts",
+    "?? src/lib/accounts/profile.ts",
+    "?? src/lib/supabase/database.types.ts",
+    "?? src/lib/validation/application-decision.ts",
+    "?? src/lib/validation/password.ts",
+    "?? src/lib/validation/profile.ts",
+    "?? src/lib/validation/registration.ts",
+    "?? supabase/migrations/20261119035003_foundation_access.sql",
+    "?? supabase/migrations/20261119035555_current_access.sql",
+    "?? supabase/migrations/20261119043741_sign_in_access_state.sql",
+    "?? supabase/migrations/20261119044524_admin_application_review.sql",
+    "?? tests/e2e/accessibility.spec.ts",
+    "?? tests/e2e/password-recovery.spec.ts",
+    "?? tests/e2e/profile-access.spec.ts",
+    "?? tests/e2e/registration.spec.ts",
+    "?? tests/integration/access-boundaries.test.ts",
+    "?? tests/integration/admin-provisioning.test.ts",
+    "?? tests/integration/foundation-schema.test.ts",
+    "?? tests/spikes/mfa-recovery-order.test.ts",
+    "?? tests/support/accessibility.ts",
+    "?? tests/support/authenticator-code.ts",
+    "?? tests/unit/application-decision.test.ts",
+    "?? tests/unit/password-validation.test.ts",
+    "?? tests/unit/profile-validation.test.ts",
+    "?? tests/unit/registration-validation.test.ts"
+  ],
+  "next_action": "Read Plan 01-02 and reconcile its outstanding acceptance checks against the hosted evidence and working tree. Continue with Plan 01-12 authenticated UI matrix and final review without reapplying the existing migrations.",
+  "context_notes": "GSD records 2 of 15 plan summaries. Much of the implementation is in the working tree. No final phase verification report exists."
+}
