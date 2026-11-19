@@ -1,45 +1,50 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-19T05:34:41+00:00",
+  "timestamp": "2026-11-19T07:58:18.099804+00:00",
   "phase": "01",
   "phase_name": "Foundation and access",
   "phase_dir": ".planning/phases/01-foundation-and-access",
-  "plan": 12,
-  "task": 2,
+  "plan": 8,
+  "task": 1,
   "total_tasks": 3,
   "status": "paused",
   "completed_tasks": [
     {
-      "id": 2,
-      "name": "Encode UI truth rules and accessibility conditions",
-      "status": "in_progress",
-      "progress": "Six targeted Chromium tests passed, including public reflow, authenticated axe checks and keyboard dialog focus restoration."
+      "id": 14,
+      "name": "Owner-only applicant status and protected reviewer metadata",
+      "status": "complete",
+      "progress": "Both approved migrations applied separately; hosted and Chromium checks passed."
     }
   ],
   "remaining_tasks": [
     {
-      "id": 2,
-      "name": "Complete UI state matrix and verify lost-authenticator help in Chromium",
+      "id": 1,
+      "name": "Verify authorisation before rendering the password reset form",
       "status": "in_progress"
     },
     {
       "id": 3,
-      "name": "Prove independently runnable phase access journeys and denials",
-      "status": "in_progress"
+      "name": "Prove recovery replay and current-access denials",
+      "status": "pending"
     }
   ],
   "blockers": [
     {
-      "description": "Plan 01-09 requires a verified no-cost sender domain; Resend has no domains.",
+      "description": "Plan 01-09 Task 1 requires the verified no-cost sender and test mailbox.",
       "type": "external",
-      "workaround": "Provider-generated links cover application behavior only."
+      "workaround": "The default test sender delivered both smoke-test emails to the authorized owner inbox. Keep broader recipient and verified-domain acceptance open."
+    },
+    {
+      "description": "Plan 01-11 Task 3 remains NO-GO pending supported all-session absence evidence and explicit factor-scope approval in Task 2.",
+      "type": "external",
+      "workaround": "Keep owner-assisted reset unavailable."
     }
   ],
   "async_jobs": [],
   "human_actions_pending": [
     {
-      "action": "Provide an authorized no-cost sending domain if it becomes available.",
-      "context": "Required for live inbox verification only.",
+      "action": "Reply SMTP READY with verified domain and sender, no-spend confirmation, project ref hoshihrcjuklyyhacktd, and test mailbox readiness, or UNAVAILABLE.",
+      "context": "Plan 01-09 Task 1, live mail only. No secrets in chat.",
       "blocking": true
     }
   ],
@@ -57,16 +62,26 @@
   ],
   "uncommitted_files": [
     " D .agents/skills/feature-ready/SKILL.md",
+    " M .planning/HANDOFF.json",
     " M .planning/STATE.md",
+    " M .planning/phases/01-foundation-and-access/.continue-here.md",
+    " M playwright.config.ts",
     " M src/app/layout.tsx",
     " M src/lib/supabase/server.ts",
     " M src/styles/globals.css",
     " M tests/support/hosted-project.ts",
     " M vitest.config.mts",
     "?? .planning/config.json",
+    "?? .planning/phases/01-foundation-and-access/01-02-SUMMARY.md",
+    "?? .planning/phases/01-foundation-and-access/01-03-SUMMARY.md",
+    "?? .planning/phases/01-foundation-and-access/01-04-SUMMARY.md",
     "?? .planning/phases/01-foundation-and-access/01-11-SUMMARY.md",
+    "?? .planning/phases/01-foundation-and-access/01-13-SUMMARY.md",
+    "?? .planning/phases/01-foundation-and-access/01-14-SUMMARY.md",
+    "?? .planning/phases/02-authoring-and-learning/02-DISCUSS-CHECKPOINT.json",
     "?? scripts/provision-trusted-administrator.ts",
     "?? src/app/(account)/application-status/page.tsx",
+    "?? src/app/(account)/application-status/refresh-status-button.tsx",
     "?? src/app/(account)/mfa/actions.ts",
     "?? src/app/(account)/mfa/authenticator-form.tsx",
     "?? src/app/(account)/mfa/page.tsx",
@@ -101,8 +116,11 @@
     "?? src/app/sign-in/actions.ts",
     "?? src/app/sign-in/page.tsx",
     "?? src/app/sign-in/sign-in-form.tsx",
+    "?? src/app/sign-in/sign-in-title.tsx",
+    "?? src/components/account/account-menu.tsx",
     "?? src/components/account/change-password-form.tsx",
     "?? src/components/account/sign-out-form.tsx",
+    "?? src/components/layout/account-header.tsx",
     "?? src/lib/access/require-current-access.ts",
     "?? src/lib/access/revoke-session.ts",
     "?? src/lib/access/role-home.tsx",
@@ -118,21 +136,32 @@
     "?? supabase/migrations/20261119035555_current_access.sql",
     "?? supabase/migrations/20261119043741_sign_in_access_state.sql",
     "?? supabase/migrations/20261119044524_admin_application_review.sql",
+    "?? supabase/migrations/20261119062939_applicant_rejection_reason.sql",
+    "?? supabase/migrations/20261119065011_restrict_applicant_review_metadata.sql",
     "?? tests/e2e/accessibility.spec.ts",
+    "?? tests/e2e/admin-ui-states.spec.ts",
     "?? tests/e2e/password-recovery.spec.ts",
+    "?? tests/e2e/phase-access.spec.ts",
     "?? tests/e2e/profile-access.spec.ts",
     "?? tests/e2e/registration.spec.ts",
+    "?? tests/e2e/ui-state-matrix.spec.ts",
     "?? tests/integration/access-boundaries.test.ts",
     "?? tests/integration/admin-provisioning.test.ts",
+    "?? tests/integration/applicant-status.test.ts",
     "?? tests/integration/foundation-schema.test.ts",
+    "?? tests/integration/profile-access.test.ts",
     "?? tests/spikes/mfa-recovery-order.test.ts",
     "?? tests/support/accessibility.ts",
     "?? tests/support/authenticator-code.ts",
     "?? tests/unit/application-decision.test.ts",
+    "?? tests/unit/password-request-action.test.ts",
     "?? tests/unit/password-validation.test.ts",
+    "?? tests/unit/profile-action.test.ts",
     "?? tests/unit/profile-validation.test.ts",
-    "?? tests/unit/registration-validation.test.ts"
+    "?? tests/unit/registration-action.test.ts",
+    "?? tests/unit/registration-validation.test.ts",
+    "?? tests/unit/revoke-session.test.ts"
   ],
-  "next_action": "Read Plan 01-02 and reconcile its outstanding acceptance checks against the hosted evidence and working tree. Continue with Plan 01-12 authenticated UI matrix and final review without reapplying the existing migrations.",
-  "context_notes": "GSD records 2 of 15 plan summaries. Much of the implementation is in the working tree. No final phase verification report exists."
+  "next_action": "Resume Plan 01-08 Tasks 1 and 3 for recovery context and Plan 01-05 Task 2 for the provider confirmation race. Resume Plan 01-09 Task 1 on SMTP readiness.",
+  "context_notes": "Seven plans have summaries. Plan 01-14 is complete after the approved reviewer metadata migration and hosted/browser verification. Plan 01-12 final UI acceptance remains open. Real signup and password-reset messages from onboarding@resend.dev were verified in the owner inbox. Links were not opened, and the two isolated test identities were removed. Plan 01-09 still needs a verified sender domain and broader delivery evidence."
 }
