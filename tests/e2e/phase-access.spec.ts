@@ -1,0 +1,321 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { submitAndCheckPending } from "../support/pending-request";
+import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { authenticatorCode } from "../support/authenticator-code";
+import { withProviderCondition } from "../support/provider-failure";
+import {
+  assertHostedTestConfiguration,
+  provisionFixtureAdministrator,
+  createFixtureConfirmation,
+  createFixtureRecoveryToken,
+  createFixtureRunId,
+  createFixtureUser,
+  deleteFixtureUser,
+} from "../support/hosted-project";
+
+test.use({ trace: "off", screenshot: "off", video: "off" });
+
+async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("FR-AUTH-04 shows the same sign-in error for invalid credentials, unconfirmed email, and missing access", async ({ page }) => {
+  test.setTimeout(60_000);
+  const runId = createFixtureRunId();
+  const password = randomUUID();
+  const withoutAccess = `${runId}-without-access@example.com`;
+  const unconfirmed = `${runId}-unconfirmed@example.com`;
+  const ids: string[] = [];
+
+  try {
+    ids.push(await createFixtureUser(runId, withoutAccess, password));
+    ids.push((await createFixtureConfirmation(runId, unconfirmed, password)).userId);
+
+    for (const email of [`${runId}-unknown@example.com`, unconfirmed, withoutAccess]) {
+      await signIn(page, email, password);
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await expect(page.getByRole("main").getByRole("alert"))
+        .toHaveText("Sign-in failed. Check your email and password.");
+      const hasAuthCookie = (await page.context().cookies()).some(({ name }) => name.startsWith("sb-"));
+      expect(hasAuthCookie).toBe(false);
+    }
+  } finally {
+    const cleanup = await Promise.allSettled(ids.map((id) => deleteFixtureUser(runId, id)));
+    if (cleanup.some((result) => result.status === "rejected")) throw new Error("Sign-in fixture cleanup failed");
+  }
+});
+
+test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist account changes", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const runId = createFixtureRunId();
+  const password = randomUUID();
+  const recoveredPassword = randomUUID();
+  const changedPassword = randomUUID();
+  const studentEmail = `${runId}-student@example.com`;
+  const adminEmail = `${runId}-admin@example.com`;
+  const rejectedEmail = `${runId}-rejected@example.com`;
+  const professorEmail = `${runId}-professor@example.com`;
+  const studentName = `${runId} Student`;
+  const rejectedName = `${runId} Rejected`;
+  const professorName = `${runId} Professor`;
+  const fixtureIds: string[] = [];
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const student = createClient(origin, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const adminContext = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 } });
+  const admin = await adminContext.newPage();
+
+  try {
+    // Confirmed fixtures let the journey exercise approval without requiring live SMTP.
+    const studentId = await createFixtureUser(runId, studentEmail, password, {
+      full_name: studentName,
+      requested_role: "student",
+    });
+    fixtureIds.push(studentId);
+    fixtureIds.push(await createFixtureUser(runId, rejectedEmail, password, {
+      full_name: rejectedName,
+      requested_role: "professor",
+    }));
+    fixtureIds.push(await createFixtureUser(runId, professorEmail, password, {
+      full_name: professorName,
+      requested_role: "professor",
+    }));
+    const adminId = await createFixtureUser(runId, adminEmail, password);
+    fixtureIds.push(adminId);
+    const { secret } = await provisionFixtureAdministrator(runId, adminId, adminEmail, password);
+
+    const token = await createFixtureRecoveryToken(runId, studentEmail);
+    await page.goto(`/auth/recovery?type=recovery&token_hash=${encodeURIComponent(token)}`)
+      .catch(() => { throw new Error("Could not open the fixture recovery route"); });
+    await expect(page).toHaveURL(/\/reset-password$/);
+    await expectAccessiblePage(page);
+    await page.getByLabel("New password").fill(recoveredPassword);
+    await page.getByLabel("Confirm password").fill(recoveredPassword);
+    await submitAndCheckPending(page, page.getByRole("button", { name: "Update password", exact: true }), "Updating password…");
+    await expect(page).toHaveURL(/\/sign-in(?:\?password=changed)?$/);
+    await expect(page.getByRole("main").getByRole("status"))
+      .toHaveText("Password updated. Sign in with your new password.");
+
+    await signIn(page, studentEmail, recoveredPassword);
+    await expect(page).toHaveURL(/\/application-status$/);
+    const pendingGuidance = page.getByText(/Your student application is pending review\./);
+    await expect(pendingGuidance).toBeVisible();
+    await test.step("E04 presents one application status rather than a collection", async () => {
+      const main = page.getByRole("main");
+      await expect(main.getByRole("definition").filter({ hasText: /^Pending review$/ })).toHaveCount(1);
+      await expect(main.getByRole("definition").filter({ hasText: /^Student$/ })).toHaveCount(1);
+      await expect(main.getByRole("table")).toHaveCount(0);
+    });
+    await expectAccessiblePage(page);
+    await test.step("E04 shows initial loading and safely handles unavailable or missing application data", async () => {
+      await withProviderCondition("application-loading", async () => {
+        await page.goto("/application-status", { waitUntil: "commit" });
+        await expect(page.getByRole("status")).toHaveText("Checking your application…");
+        await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
+      });
+      await expect(pendingGuidance).toBeVisible();
+      await withProviderCondition("application-read", async () => {
+        await page.goto("/application-status");
+        await expect(page.getByRole("main").getByRole("alert")).toHaveText("Application status could not be loaded.");
+        await expect(page.getByRole("definition")).toHaveCount(0);
+      });
+      await page.getByRole("button", { name: "Try again", exact: true }).click();
+      await expect(pendingGuidance).toBeVisible();
+      await withProviderCondition("application-missing", async () => {
+        await page.goto("/application-status");
+        await expect(page).toHaveURL(/\/restricted$/);
+        await expect(page.getByRole("definition")).toHaveCount(0);
+        await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
+      });
+    });
+    await page.goto("/settings/profile");
+    await expect(page.getByText("Sign in with an approved account to view your profile.")).toBeVisible();
+    const pendingLogin = await student.auth.signInWithPassword({
+      email: studentEmail,
+      password: recoveredPassword,
+    });
+    expect(pendingLogin.error).toBeNull();
+    expect(await student.rpc("current_access_role")).toMatchObject({ data: null, error: null });
+    const application = await student.from("account_applications").select("id").eq("profile_id", studentId)
+      .single();
+    if (application.error) throw new Error("Could not read the pending fixture application");
+    const unauthorizedDecision = await student.rpc("review_application_decision", {
+      application_id: application.data.id,
+      decision: "approved",
+      decision_reason: "Attempt by applicant.",
+    });
+    expect(unauthorizedDecision.error?.code).toBe("42501");
+    await page.goto("/application-status");
+
+    await signIn(admin, adminEmail, password);
+    await expect(admin).toHaveURL(/\/mfa\/challenge$/);
+    await admin.goto("/admin");
+    await expect(admin).toHaveURL(/\/restricted$/);
+    await expect(admin.getByRole("heading", { name: "Administrator home" })).toHaveCount(0);
+    await admin.goto("/admin/applications");
+    await expect(admin).toHaveURL(/\/restricted$/);
+    await expect(admin.getByRole("heading", { name: "This account cannot access approved features" })).toBeVisible();
+    await expect(admin.getByRole("heading", { name: "Pending applications" })).toHaveCount(0);
+    await expect(admin.getByRole("link", { name: "Request password reset" })).toHaveAttribute("href", "/forgot-password");
+    await expect(admin.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Account menu" })).toHaveCount(0);
+    await expectAccessiblePage(admin);
+    await withProviderCondition("sign-out", async () => {
+      await submitAndCheckPending(admin, admin.getByRole("button", { name: "Sign out", exact: true }), "Signing out…", async () => {
+        await expect(admin.getByRole("heading", { name: "This account cannot access approved features" })).toBeVisible();
+      });
+      await expect(admin.getByRole("main").getByRole("alert"))
+        .toHaveText("We could not confirm sign-out. You are still signed in. Try again.");
+      await expect(admin.getByRole("button", { name: "Retry sign-out", exact: true })).toBeEnabled();
+    });
+    await admin.goto("/mfa");
+    await admin.getByLabel("Authenticator code").fill(authenticatorCode(secret));
+    await admin.getByRole("button", { name: "Verify code" }).click();
+    await expect(admin).toHaveURL(/\/admin$/);
+
+    await admin.getByRole("link", { name: "Review applications" }).click();
+    await admin.getByRole("link", { name: `Open application for ${studentName}` }).click();
+    await admin.getByRole("button", { name: "Approve application" }).click();
+    const approval = admin.getByRole("dialog");
+    await approval.getByLabel("Review reason").fill("Approved isolated journey fixture.");
+    await approval.getByRole("button", { name: "Approve application" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Application approved." })).toBeVisible();
+    expect(await student.rpc("current_access_role")).toMatchObject({ data: "student", error: null });
+
+    await admin.getByRole("link", { name: `Open application for ${rejectedName}` }).click();
+    await admin.getByRole("button", { name: "Reject application" }).click();
+    const rejection = admin.getByRole("dialog");
+    const rejectionReason = `<review> ${"Applicant-facing feedback ".repeat(14).trim()}`;
+    await expect(rejection.getByText("The applicant will see this reason.")).toBeVisible();
+    await rejection.getByLabel("Review reason").fill(rejectionReason);
+    await rejection.getByRole("button", { name: "Reject application" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Application rejected." })).toBeVisible();
+
+    expect(await student.rpc("applicant_rejection_reason")).toMatchObject({ data: null, error: null });
+    const rejectedContext = await browser.newContext({ baseURL, viewport: { width: 320, height: 700 } });
+    try {
+      const rejectedPage = await rejectedContext.newPage();
+      await signIn(rejectedPage, rejectedEmail, password);
+      await expect(rejectedPage).toHaveURL(/\/application-status$/);
+      await expect(rejectedPage.getByText(rejectionReason, { exact: true })).toBeVisible();
+      await expect(rejectedPage.getByRole("definition").filter({ hasText: /^Rejected$/ })).toBeVisible();
+      expect(await rejectedPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expectAccessiblePage(rejectedPage);
+      await rejectedPage.setViewportSize({ width: 640, height: 900 });
+      await rejectedPage.addStyleTag({ content: "html { zoom: 2; }" });
+      const refreshStatus = rejectedPage.getByRole("button", { name: "Refresh status" });
+      await refreshStatus.scrollIntoViewIfNeeded();
+      await expect(refreshStatus).toBeInViewport({ ratio: 1 });
+      expect(await rejectedPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+        .toBe(true);
+      await rejectedPage.goto("/settings/profile");
+      await expect(rejectedPage.getByText("Sign in with an approved account to view your profile.")).toBeVisible();
+    } finally {
+      await rejectedContext.close();
+    }
+
+    await admin.getByRole("link", { name: `Open application for ${professorName}` }).click();
+    await admin.getByRole("button", { name: "Approve application" }).click();
+    const professorApproval = admin.getByRole("dialog");
+    await professorApproval.getByLabel("Review reason").fill("Approved isolated professor fixture.");
+    await professorApproval.getByRole("button", { name: "Approve application" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Application approved." })).toBeVisible();
+
+    const professorContext = await browser.newContext({ baseURL });
+    try {
+      const professor = await professorContext.newPage();
+      await signIn(professor, professorEmail, password);
+      await expect(professor).toHaveURL(/\/professor$/);
+      await expect(professor.getByRole("heading", { name: "Professor home" })).toBeFocused();
+      await expectAccessiblePage(professor);
+      await expect(professor.getByRole("main").getByRole("status")).toHaveText("Your application is approved.");
+      await expectControlAtDoubleZoom(professor, professor.getByRole("button", { name: "Account menu" }));
+      await professor.goto("/student");
+      await expect(professor).toHaveURL(/\/professor$/);
+      await professor.goto("/admin/applications");
+      await expect(professor).toHaveURL(/\/restricted$/);
+    } finally {
+      await professorContext.close();
+    }
+
+    await expect(pendingGuidance).toBeVisible();
+    await submitAndCheckPending(page, page.getByRole("button", { name: "Refresh status", exact: true }),
+      "Refreshing status…", async () => {
+        await expect(pendingGuidance).toBeVisible();
+        await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
+      });
+    await expect(page).toHaveURL(/\/application-status$/);
+    await expect(page.getByRole("definition").filter({ hasText: /^Approved$/ })).toBeVisible();
+    const continueLink = page.getByRole("link", { name: "Continue", exact: true });
+    await continueLink.focus();
+    await expect(continueLink).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/student$/);
+    await expectAccessiblePage(page);
+    await page.goto("/professor");
+    await expect(page).toHaveURL(/\/student$/);
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("link", { name: "Profile settings" }).click();
+    await page.setViewportSize({ width: 640, height: 900 });
+    const zoom = await page.addStyleTag({ content: "html { zoom: 2; }" });
+    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+      .toBe(true);
+    await zoom.evaluate((style) => style.parentNode?.removeChild(style));
+    await page.getByLabel("Full name").fill(`${studentName} Updated`);
+    await submitAndCheckPending(page, page.getByRole("button", { name: "Save changes", exact: true }), "Saving changes…");
+    await expect(page.getByRole("status").filter({ hasText: "Profile saved." })).toBeVisible();
+    expect(await student.from("profiles").select("full_name").eq("id", studentId).single())
+      .toMatchObject({ data: { full_name: `${studentName} Updated` }, error: null });
+    expect(await student.from("profiles").select("id").eq("id", adminId))
+      .toMatchObject({ data: [], error: null });
+    expect(await student.from("profiles").update({ full_name: "Denied change" }).eq("id", adminId).select("id"))
+      .toMatchObject({ data: [], error: null });
+
+    await page.getByLabel("Current password").fill(recoveredPassword);
+    await page.getByLabel("New password", { exact: true }).fill(changedPassword);
+    await page.getByLabel("Confirm new password").fill(changedPassword);
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Password changed." })).toBeVisible();
+    await page.goto("/student");
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/settings/profile");
+    await expect(page.getByText("Sign in with an approved account to view your profile.")).toBeVisible();
+
+    await signIn(page, studentEmail, changedPassword);
+    await expect(page).toHaveURL(/\/student$/);
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Your application is approved.");
+    const changedLogin = await student.auth.signInWithPassword({
+      email: studentEmail,
+      password: changedPassword,
+    });
+    expect(changedLogin.error).toBeNull();
+    expect((await student.auth.signOut({ scope: "global" })).error).toBeNull();
+    await page.goto("/settings/profile");
+    await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
+  } finally {
+    const cleanup = await Promise.allSettled([
+      adminContext.close(),
+      ...fixtureIds.map((id) => deleteFixtureUser(runId, id)),
+    ]);
+    const failures = cleanup.filter((result) => result.status === "rejected");
+    if (failures.length > 0) {
+      throw new AggregateError(failures.map((failure) => failure.reason), "Could not clean up all isolated phase access fixtures");
+    }
+  }
+});

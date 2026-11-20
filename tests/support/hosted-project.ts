@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { authenticatorCode } from "./authenticator-code";
 
 const PROJECT_REF = "hoshihrcjuklyyhacktd";
 const TEST_ORIGIN = `https://${PROJECT_REF}.supabase.co`;
@@ -83,12 +84,22 @@ async function fixtureClient() {
   });
 }
 
-export async function createFixtureUser(runId: string, email: string, password: string): Promise<string> {
+export async function createFixtureUser(
+  runId: string,
+  email: string,
+  password: string,
+  registration?: { full_name: string; requested_role: "student" | "professor" },
+): Promise<string> {
   if (!isRunOwnedFixture(runId, email.split("@")[0])) {
     throw new Error("Fixture email must belong to the active test run");
   }
   const client = await fixtureClient();
-  const { data, error } = await client.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await client.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: registration,
+  });
   if (error || !data.user) throw new Error("Could not create the hosted fixture user");
   return data.user.id;
 }
@@ -102,4 +113,100 @@ export async function deleteFixtureUser(runId: string, userId: string): Promise<
   }
   const result = await client.auth.admin.deleteUser(userId);
   if (result.error && result.error.status !== 404) throw new Error("Could not delete the hosted fixture user");
+  const removed = await client.auth.admin.getUserById(userId);
+  if (removed.error?.status !== 404) {
+    throw new Error("Could not verify removal of the hosted fixture identity");
+  }
+}
+
+export async function assignFixtureAdministrator(
+  runId: string, userId: string, setup: SupabaseClient, factorId: string,
+): Promise<void> {
+  const client = await fixtureClient();
+  const { data, error } = await client.auth.admin.getUserById(userId);
+  if (error || !data.user?.email || !isRunOwnedFixture(runId, data.user.email.split("@")[0])) {
+    throw new Error("Administrator assignment requires a run-owned fixture");
+  }
+
+  const claims = await setup.auth.getClaims();
+  const sessionId = z.uuid().safeParse(claims.data?.claims.session_id);
+  if (claims.error || !sessionId.success) throw new Error("Fixture setup session is unavailable");
+
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
+  if (!operatorToken) throw new Error("Hosted provisioning fixtures require a registered test operator session");
+  const operator = createClient(origin, publishableKey, { accessToken: async () => operatorToken });
+  const authorization = await operator.rpc("authorize_administrator_setup", { target_id: userId, assignment_reason: runId });
+  if (authorization.error) throw new Error("Fixture administrator setup authorization failed");
+  if (authorization.data?.status === "assigned") {
+    const bound = await setup.rpc("current_administrator_factor");
+    if (bound.error || bound.data !== factorId) throw new Error("Fixture administrator has a different bound factor");
+    return;
+  }
+  const authorizationId = z.uuid().safeParse(authorization.data?.authorization_id);
+  if (!authorizationId.success) throw new Error("Fixture administrator setup authorization is unavailable");
+  const result = await client.rpc("assign_administrator", {
+    target_id: userId,
+    full_name: "Fixture Administrator",
+    assignment_reason: runId,
+    expected_email: data.user.email.toLowerCase(),
+    verified_factor_id: factorId,
+    setup_session_id: sessionId.data,
+    setup_authorization_id: authorizationId.data,
+  });
+  if (result.error || result.data !== userId) throw new Error("Fixture administrator assignment failed");
+}
+
+export async function provisionFixtureAdministrator(
+  runId: string, userId: string, email: string, password: string,
+): Promise<{ factorId: string; secret: string }> {
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const setup = createClient(origin, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const login = await setup.auth.signInWithPassword({ email, password });
+  if (login.error || login.data.user.id !== userId) throw new Error("Fixture setup sign-in failed");
+  try {
+    const factor = await setup.auth.mfa.enroll({ factorType: "totp" });
+    if (factor.error) throw new Error("Fixture authenticator enrollment failed");
+    const { id: factorId, totp: { secret } } = factor.data;
+    const verification = await setup.auth.mfa.challengeAndVerify({ factorId, code: authenticatorCode(secret) });
+    if (verification.error) throw new Error("Fixture authenticator verification failed");
+    await assignFixtureAdministrator(runId, userId, setup, factorId);
+    return { factorId, secret };
+  } finally {
+    await setup.auth.signOut({ scope: "local" });
+  }
+}
+
+export async function createFixtureRecoveryToken(runId: string, email: string): Promise<string> {
+  if (!isRunOwnedFixture(runId, email.split("@")[0])) {
+    throw new Error("Recovery token requires a run-owned fixture");
+  }
+  const client = await fixtureClient();
+  const result = await client.auth.admin.generateLink({ type: "recovery", email });
+  if (result.error || !result.data.properties?.hashed_token) {
+    throw new Error("Could not generate the fixture recovery token");
+  }
+  return result.data.properties.hashed_token;
+}
+
+export async function createFixtureConfirmation(
+  runId: string,
+  email: string,
+  password: string,
+  fullName = "Fixture Applicant",
+): Promise<{ userId: string; token: string }> {
+  if (!isRunOwnedFixture(runId, email.split("@")[0])) {
+    throw new Error("Confirmation token requires a run-owned fixture");
+  }
+  const client = await fixtureClient();
+  const result = await client.auth.admin.generateLink({
+    type: "signup",
+    email,
+    password,
+    options: { data: { full_name: fullName, requested_role: "professor" } },
+  });
+  if (result.error || !result.data.user?.id || !result.data.properties?.hashed_token) {
+    throw new Error("Could not generate the fixture confirmation");
+  }
+  return { userId: result.data.user.id, token: result.data.properties.hashed_token };
 }

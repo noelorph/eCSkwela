@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "release:auth": "node scripts/check-release-auth.mjs"
   },
   "dependencies": {
     "@supabase/server": "1.9.2",

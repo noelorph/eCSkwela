@@ -31,41 +31,41 @@ Integer phases are the planned work; decimal phases are reserved for later autho
 4. Each role can recover and change its password through a valid authorisation; expired or invalid recovery cannot change it, and the replaced password no longer permits sign-in.
 5. A user can save permitted profile changes without changing authorisation, then sign out of the current device; subsequent protected operations using that revoked session fail.
 
-Plans: 1/15 plans executed across 10 waves (37 tasks)
+Plans: 14/15 have summaries across 10 waves (37 tasks)
 **Wave 1**
 - [x] 01-01-PLAN.md — [Establish the verified test/tool boundary that every Phase 1 change depends on](phases/01-foundation-and-access/01-01-PLAN.md)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-02-PLAN.md — [Author the additive security and identity migration plus live integration specifications before any hosted push](phases/01-foundation-and-access/01-02-PLAN.md)
+- [x] 01-02-PLAN.md — [Author the additive security and identity migration plus live integration specifications before any hosted push](phases/01-foundation-and-access/01-02-PLAN.md)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-03-PLAN.md — [Obtain human go/no-go and apply the reviewed schema to the isolated hosted test project](phases/01-foundation-and-access/01-03-PLAN.md)
+- [x] 01-03-PLAN.md — [Obtain human go/no-go and apply the reviewed schema to the isolated hosted test project](phases/01-foundation-and-access/01-03-PLAN.md)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-04-PLAN.md — [Ship and verify the first real Phase 1 vertical tracer before any feature expansion](phases/01-foundation-and-access/01-04-PLAN.md)
+- [x] 01-04-PLAN.md — [Ship and verify the first real Phase 1 vertical tracer before any feature expansion](phases/01-foundation-and-access/01-04-PLAN.md)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 01-05-PLAN.md — [Expand the proven access skeleton into public registration and email-confirmation workflows](phases/01-foundation-and-access/01-05-PLAN.md)
-- [ ] 01-13-PLAN.md — [Implement the minimum trusted administrator assignment boundary required by FR-AUTH-03 before any production admin journey](phases/01-foundation-and-access/01-13-PLAN.md)
+- [x] 01-05-PLAN.md — [Expand the proven access skeleton into public registration and email-confirmation workflows](phases/01-foundation-and-access/01-05-PLAN.md)
+- [x] 01-13-PLAN.md — [Implement the minimum trusted administrator assignment boundary required by FR-AUTH-03 before any production admin journey](phases/01-foundation-and-access/01-13-PLAN.md)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 01-06-PLAN.md — [Add role-aware sign-in, restricted routing, and approved role homes on the verified access context and trusted administrator assignment](phases/01-foundation-and-access/01-06-PLAN.md)
+- [x] 01-06-PLAN.md — [Add role-aware sign-in, restricted routing, and approved role homes on the verified access context and trusted administrator assignment](phases/01-foundation-and-access/01-06-PLAN.md)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 01-08-PLAN.md — [Implement password reset request, recovery-session validation, password replacement, and dedicated invalid-link handling](phases/01-foundation-and-access/01-08-PLAN.md)
-- [ ] 01-14-PLAN.md — [Complete the applicant application-status workflow independently of public registration and later administrator UI](phases/01-foundation-and-access/01-14-PLAN.md)
-- [ ] 01-15-PLAN.md — [Add the bounded administrator TOTP enrollment/challenge workflow after trusted assignment and authoritative sign-in routing are established](phases/01-foundation-and-access/01-15-PLAN.md)
+- [x] 01-08-PLAN.md — [Implement password reset request, recovery-session validation, password replacement, and dedicated invalid-link handling](phases/01-foundation-and-access/01-08-PLAN.md)
+- [x] 01-14-PLAN.md — [Complete the applicant application-status workflow independently of public registration and later administrator UI](phases/01-foundation-and-access/01-14-PLAN.md)
+- [x] 01-15-PLAN.md — [Add the bounded administrator TOTP enrollment/challenge workflow after trusted assignment and authoritative sign-in routing are established](phases/01-foundation-and-access/01-15-PLAN.md)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 01-07-PLAN.md — [Deliver the aal2 admin application-review workflow with atomic immutable decisions and honest concurrency handling](phases/01-foundation-and-access/01-07-PLAN.md)
-- [ ] 01-10-PLAN.md — [Complete authenticated account settings, password change, account menu, remote-first sign-out, and expired-session handling](phases/01-foundation-and-access/01-10-PLAN.md)
+- [x] 01-07-PLAN.md — [Deliver the aal2 admin application-review workflow with atomic immutable decisions and honest concurrency handling](phases/01-foundation-and-access/01-07-PLAN.md)
+- [x] 01-10-PLAN.md — [Complete authenticated account settings, password change, account menu, remote-first sign-out, and expired-session handling](phases/01-foundation-and-access/01-10-PLAN.md)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 01-12-PLAN.md — [Converge all Phase 1 surfaces on the approved visual/accessibility contract and prove the complete cross-role journey](phases/01-foundation-and-access/01-12-PLAN.md)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 01-09-PLAN.md — [Gate and prove the selected no-cost custom SMTP delivery path](phases/01-foundation-and-access/01-09-PLAN.md)
-- [ ] 01-11-PLAN.md — [Resolve the admin lost-authenticator gap through a bounded supported-API proof and explicit owner recovery decision](phases/01-foundation-and-access/01-11-PLAN.md)
+- [x] 01-09-PLAN.md — [Gate and prove the selected no-cost custom SMTP delivery path](phases/01-foundation-and-access/01-09-PLAN.md)
+- [x] 01-11-PLAN.md — [Resolve the admin lost-authenticator gap through a bounded supported-API proof and explicit owner recovery decision](phases/01-foundation-and-access/01-11-PLAN.md) (NO-GO for factor reset)
 
 **UI hint**: yes
 
@@ -84,7 +84,31 @@ Plans: 1/15 plans executed across 10 waves (37 tasks)
 4. A student can complete the shared professor-reviewed diagnostic and retake it while preserving prior attempts. Any completed score satisfies the diagnostic prerequisite for later recommendations, an unfinished retake does not replace the latest completed evidence, and diagnostic completion does not complete a course.
 5. Student dashboard and course progress and authorised professor course views use the same learning records. Completion requires all pinned-version lesson, assessment, and prerequisite evidence; earlier results remain stored and repeated or simultaneous completion produces one retained badge per student/course.
 
-**Plans**: TBD
+**Plans**: 0/7 executed across 7 waves (15 tasks).
+
+**Wave 1** *(requires Phase 1 completion)*
+- [ ] [02-01](phases/02-authoring-and-learning/02-01-PLAN.md) — Prepare and verify the guarded Phase 2 schema.
+
+**Wave 2** *(requires Wave 1)*
+- [ ] [02-02](phases/02-authoring-and-learning/02-02-PLAN.md) — Prove a reviewed text course from draft to badge.
+
+**Wave 3** *(requires Wave 2)*
+- [ ] [02-03](phases/02-authoring-and-learning/02-03-PLAN.md) — Expand the professor workspace, review, and revisions.
+
+**Wave 4** *(requires Wave 3)*
+- [ ] [02-04](phases/02-authoring-and-learning/02-04-PLAN.md) — Expand catalogue, bookmarks, enrollment, and study.
+
+**Wave 5** *(requires Wave 4)*
+- [ ] [02-05](phases/02-authoring-and-learning/02-05-PLAN.md) — Complete assessments and the diagnostic history.
+
+**Wave 6** *(requires Wave 5)*
+- [ ] [02-06](phases/02-authoring-and-learning/02-06-PLAN.md) — Complete student and professor progress and automatic verification.
+
+**Wave 7** *(requires Wave 6)*
+- [ ] [02-07](phases/02-authoring-and-learning/02-07-PLAN.md) — Verify the integrated Phase 2 scope and evidence.
+
+**Cross-cutting constraints:** Recheck current access and ownership, enforce pinned-version and authoritative evidence rules, apply the exact hosted migration approval boundary, and distinguish labelled fixtures from content-dependent acceptance.
+
 **UI hint**: yes
 
 **Milestone gates**: [OI-009](../OPEN_ITEMS.md#oi-009), [OI-011](../OPEN_ITEMS.md#oi-011), and [OI-012](../OPEN_ITEMS.md#oi-012) precede relevant content testing and course/assessment publication; [OI-010](../OPEN_ITEMS.md#oi-010) precedes diagnostic publication and diagnostic/recommendation acceptance. [OI-001](../OPEN_ITEMS.md#oi-001) gates readiness interpretation, not the ability to implement count-based grading. [OI-017](../OPEN_ITEMS.md#oi-017) covers the shared authoring/assessment/learning implementations. Use labelled fixtures where permitted; never supply guessed course policies.
@@ -101,7 +125,29 @@ Plans: 1/15 plans executed across 10 waves (37 tasks)
 3. The owning professor can inspect preserved originals, usable extracted content, available page/slide references, and unreadable-content warnings, correct the content, and explicitly confirm the extraction before later AI course drafting.
 4. An accepted authoring job exposes queued/running and terminal status and either delivers reviewable output or an explained bounded failure. Restart, redelivery, stale drafts, cancellation, and permitted non-AI retry do not overwrite newer work; extraction has a five-minute cumulative active bound and every authoring job a ten-minute total deadline.
 
-**Plans**: TBD
+**Plans**: 0/7 executed across 6 waves (15 tasks).
+
+**Wave 1** *(requires Phase 2 completion)*
+- [ ] [03-01](phases/03-files-and-processing/03-01-PLAN.md) — Prepare and verify the guarded files and jobs schema.
+
+**Wave 2** *(requires Wave 1)*
+- [ ] [03-02](phases/03-files-and-processing/03-02-PLAN.md) — Verify private upload and original download.
+
+**Wave 3** *(requires Wave 2)*
+- [ ] [03-03](phases/03-files-and-processing/03-03-PLAN.md) — Prove one readable PDF from upload to confirmed extraction.
+
+**Wave 4** *(requires Wave 3)*
+- [ ] [03-04](phases/03-files-and-processing/03-04-PLAN.md) — Prove cancellation, deadlines, retry, and restart recovery.
+- [ ] [03-05](phases/03-files-and-processing/03-05-PLAN.md) — Publish and study a private video lesson with accessible media.
+
+**Wave 5** *(requires both Wave 4 plans)*
+- [ ] [03-06](phases/03-files-and-processing/03-06-PLAN.md) — Support the approved import formats and preserve reviewed source provenance.
+
+**Wave 6** *(requires Waves 4 and 5)*
+- [ ] [03-07](phases/03-files-and-processing/03-07-PLAN.md) — Verify integrated media, import, and recovery evidence.
+
+**Cross-cutting constraints:** Recheck current access and file or draft entitlement at each operation. Preserve originals, version pins, confirmations, and prior outcomes. Apply the exact hosted migration approval and use scoped fixtures for the end-to-end checks. Use `ponytail` throughout implementation. [Phase 3 decisions](phases/03-files-and-processing/03-CONTEXT.md#user-decisions) · [Validation strategy](phases/03-files-and-processing/03-VALIDATION.md)
+
 **UI hint**: yes
 
 **Milestone gates**: [OI-016](../OPEN_ITEMS.md#oi-016) precedes real private asset use; [OI-019](../OPEN_ITEMS.md#oi-019) precedes queued recovery acceptance; [OI-020](../OPEN_ITEMS.md#oi-020) precedes representative imports. [OI-025](../OPEN_ITEMS.md#oi-025) and [OI-026](../OPEN_ITEMS.md#oi-026) supply import/media evidence before their acceptance or demonstration use. [OI-005](../OPEN_ITEMS.md#oi-005) supplies applicable reference measurement conditions. AI remains subject to the Phase 4 spending prerequisite even if independently implemented earlier.
@@ -159,13 +205,13 @@ Independent schema/rule/fixture/spending work can proceed before later phases wh
 
 ## Progress
 
-Execution order: 1 → 2 → 3 → 4 → 5. Phase 1 has 15 plans; later phase counts remain unknown until planning.
+Execution order: 1 → 2 → 3 → 4 → 5. Phases 1, 2, and 3 have 15, 7, and 7 plans, respectively.
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 1/15 | In Progress | - |
-| 2. Authoring and learning | 0/TBD | Not started | - |
-| 3. Files and processing | 0/TBD | Not started | - |
+| 1. Foundation and access | 14/15 | In Progress|  |
+| 2. Authoring and learning | 0/7 | Planned | - |
+| 3. Files and processing | 0/7 | Planned | - |
 | 4. AI and learning paths | 0/TBD | Not started | - |
 | 5. Evaluation and demonstration | 0/TBD | Not started | - |
 

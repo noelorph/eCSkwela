@@ -1,0 +1,63 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { saveProfileName } from "../../src/lib/accounts/profile";
+
+const { requireCurrentAccess } = vi.hoisted(() => ({ requireCurrentAccess: vi.fn() }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/src/lib/access/require-current-access", () => ({ requireCurrentAccess }));
+
+beforeEach(() => {
+  requireCurrentAccess.mockReset();
+});
+
+test.each(["", "   ", "x".repeat(201), { full_name: "Fixture" }])(
+  "FR-ROLE-04 rejects invalid profile names before database access (%#)",
+  async (value) => {
+    await expect(saveProfileName(value)).resolves.toMatchObject({ status: "invalid" });
+    expect(requireCurrentAccess).not.toHaveBeenCalled();
+  },
+);
+
+test("FR-ROLE-04 returns a generic denial when current access is missing", async () => {
+  requireCurrentAccess.mockResolvedValue(null);
+
+  await expect(saveProfileName("Fixture")).resolves.toEqual({
+    status: "denied",
+    message: "Sign in with an approved account to edit your profile.",
+  });
+});
+
+test("FR-ROLE-04 writes only the owner's full name and returns only the saved name", async () => {
+  const single = vi.fn().mockResolvedValue({
+    data: { full_name: "Updated Fixture", email: "private@example.test" },
+    error: null,
+  });
+  const select = vi.fn().mockReturnValue({ single });
+  const eq = vi.fn().mockReturnValue({ select });
+  const update = vi.fn().mockReturnValue({ eq });
+  const from = vi.fn().mockReturnValue({ update });
+  requireCurrentAccess.mockResolvedValue({ userId: "owner-fixture", client: { from } });
+
+  await expect(saveProfileName("  Updated Fixture  ")).resolves.toEqual({
+    status: "saved",
+    fullName: "Updated Fixture",
+  });
+  expect(from).toHaveBeenCalledWith("profiles");
+  expect(update).toHaveBeenCalledWith({ full_name: "Updated Fixture" });
+  expect(eq).toHaveBeenCalledWith("id", "owner-fixture");
+  expect(select).toHaveBeenCalledWith("full_name");
+});
+
+test("FR-ROLE-04 returns a reference on an unexpected failure without revealing the backend error", async () => {
+  requireCurrentAccess.mockRejectedValue(new Error("Private backend detail"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const result = await saveProfileName("Fixture");
+    expect(result).toEqual({ status: "failed", reference: expect.any(String) });
+    if (result.status === "failed") {
+      expect(log).toHaveBeenCalledWith("Profile save failed", { reference: result.reference });
+    }
+  } finally {
+    log.mockRestore();
+  }
+});

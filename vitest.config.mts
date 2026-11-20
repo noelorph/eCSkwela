@@ -17,7 +17,7 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
-          include: ["tests/integration/**/*.test.ts"],
+          include: ["tests/{integration,spikes}/**/*.test.ts"],
           globalSetup: "./tests/support/hosted-setup.ts",
         },
       },
