@@ -1,0 +1,68 @@
+name: Demo release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-release
+  cancel-in-progress: false
+
+jobs:
+  auth-gate:
+    name: Hosted Auth release gate
+    if: github.ref == 'refs/heads/main'
+    environment: demo-auth-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm install --global npm@11.19.1
+          npm ci
+
+      - name: Verify hosted Auth policy and integration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: https://hoshihrcjuklyyhacktd.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.ECSKWELA_TEST_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ECSKWELA_TEST_SERVICE_ROLE_KEY }}
+          ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN: ${{ secrets.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN }}
+          ECSKWELA_TEST_READINESS: ${{ vars.ECSKWELA_TEST_READINESS }}
+        run: npm run release:auth
+
+  package-demo:
+    name: Package demo source
+    needs: auth-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out verified release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Archive verified sources
+        run: git archive --format=tar.gz --prefix=ecskwela/ --output="ecskwela-demo-${GITHUB_SHA}.tar.gz" "$GITHUB_SHA"
+
+      - name: Upload demo source archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ecskwela-demo-${{ github.sha }}.tar.gz
+          if-no-files-found: error
+          archive: false
