@@ -1,0 +1,171 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import { submitAndCheckPending } from "../support/pending-request";
+import { withProviderCondition } from "../support/provider-failure";
+import { authenticatorCode } from "../support/authenticator-code";
+import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import {
+  assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRunId, createFixtureUser, deleteFixtureUser,
+} from "../support/hosted-project";
+
+test.use({ trace: "off", screenshot: "off", video: "off" });
+
+test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits after session expiry", async ({ page }) => {
+  test.setTimeout(90_000);
+  const runId = createFixtureRunId();
+  const password = randomUUID();
+  const replacement = randomUUID();
+  const email = `${runId}-browser-account@example.com`;
+  const reviewerEmail = `${runId}-browser-reviewer@example.com`;
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const account = createClient(origin, publishableKey, options);
+  const reviewer = createClient(origin, publishableKey, options);
+  const fixtureIds: string[] = [];
+
+  async function signIn(credential: string) {
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(credential);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/student$/);
+  }
+
+  try {
+    fixtureIds.push(await createFixtureUser(runId, email, password, {
+      full_name: "Saved fixture name", requested_role: "student",
+    }));
+    const reviewerId = await createFixtureUser(runId, reviewerEmail, password);
+    fixtureIds.push(reviewerId);
+    expect((await account.auth.signInWithPassword({ email, password })).error).toBeNull();
+    expect((await reviewer.auth.signInWithPassword({ email: reviewerEmail, password })).error).toBeNull();
+    const enrollment = await reviewer.auth.mfa.enroll({ factorType: "totp" });
+    if (enrollment.error) throw new Error("Could not prepare the browser review fixture");
+    expect((await reviewer.auth.mfa.challengeAndVerify({
+      factorId: enrollment.data.id, code: authenticatorCode(enrollment.data.totp.secret),
+    })).error).toBeNull();
+    await assignFixtureAdministrator(runId, reviewerId, reviewer, enrollment.data.id);
+    const application = await account.from("account_applications").select("id").single();
+    if (application.error) throw new Error("Could not read the browser account fixture");
+    expect((await reviewer.rpc("review_application_decision", {
+      application_id: application.data.id, decision: "approved", decision_reason: runId,
+    })).error).toBeNull();
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("/sign-in");
+    await signIn(password);
+    const menu = page.getByRole("button", { name: "Account menu" });
+    await withProviderCondition("access-loading", async () => {
+      await page.goto("/student", { waitUntil: "commit" });
+      await expect(page.getByRole("status")).toHaveText("Checking account access…");
+      await expect(page.getByRole("heading", { name: "Student home" })).toHaveCount(0);
+    });
+    await expect(page.getByRole("heading", { name: "Student home" })).toBeFocused();
+    await expectControlAtDoubleZoom(page, menu);
+    await expectAccessiblePage(page);
+    await menu.focus();
+    await menu.press("Enter");
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await menu.press("Space");
+    await expectControlAtDoubleZoom(page, page.getByRole("link", { name: "Profile settings" }));
+    await expectAccessiblePage(page);
+    await page.getByRole("link", { name: "Profile settings" }).click();
+    const facts = page.getByRole("region", { name: "Account details" });
+    await expect(facts.getByRole("definition").filter({ hasText: email })).toBeVisible();
+    await expect(facts.getByRole("definition")).toHaveText([email, "student", "Approved", "Active"]);
+    await expect(facts.getByRole("textbox")).toHaveCount(0);
+    await expectControlAtDoubleZoom(page, facts.getByRole("definition").first());
+    await withProviderCondition("profile-loading", async () => {
+      await page.goto("/settings/profile", { waitUntil: "commit" });
+      await expect(page.getByRole("status")).toHaveText("Loading profile…");
+      await expect(facts).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+    });
+    await expect(facts).toBeVisible();
+    for (const condition of ["profile-read", "profile-missing"] as const) {
+      await withProviderCondition(condition, async () => {
+        await page.reload();
+        await expect(page.getByRole("main").getByRole("alert")).toHaveText("Profile details could not be loaded.", { timeout: 15_000 });
+        await expect(page.getByLabel("Full name")).toHaveCount(0);
+        await expect(facts).toHaveCount(0);
+      });
+      await page.getByRole("button", { name: "Try again", exact: true }).click();
+      await expect(facts).toBeVisible();
+    }
+    await expectControlAtDoubleZoom(page, page.getByRole("button", { name: "Save changes", exact: true }));
+    await expectAccessiblePage(page);
+
+    const name = page.getByLabel("Full name");
+    await expect(name).toHaveValue("Saved fixture name");
+    await name.fill("   ");
+    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    await submitAndCheckPending(page, save, "Saving changes…", async () => {
+      await expect(name).toHaveAttribute("readonly", "");
+      await expect(facts).toBeVisible();
+    });
+    await expect(name).toHaveValue("   ");
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Check your full name." })).toBeFocused();
+    await name.fill("Long display name ".repeat(10).trim());
+    await expectControlAtDoubleZoom(page, save);
+    await name.fill("Discard this fixture draft");
+    await page.getByLabel("New password", { exact: true }).fill(replacement);
+    expect((await account.auth.signOut({ scope: "global" })).error).toBeNull();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.reload();
+    await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
+    await expect(page.getByRole("status").filter({ hasText: "Unsaved name changes were discarded." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
+
+    await signIn(password);
+    await page.goto("/settings/profile");
+    await expect(name).toHaveValue("Saved fixture name");
+    const current = page.getByLabel("Current password");
+    const next = page.getByLabel("New password", { exact: true });
+    const confirmation = page.getByLabel("Confirm new password");
+    await expect(next).toHaveValue("");
+    await expect(current).toHaveValue("");
+    await expect(confirmation).toHaveValue("");
+    const change = page.getByRole("button", { name: "Change password", exact: true });
+    await expectControlAtDoubleZoom(page, change);
+    await current.fill(password);
+    await next.fill(replacement);
+    await confirmation.fill(password);
+    await change.click();
+    await expect(confirmation).toHaveAccessibleDescription("Enter the same new password again.");
+    await expect(page.getByRole("alert").filter({ hasText: "Review the highlighted fields." })).toBeFocused();
+    await current.fill(password);
+    await next.fill(replacement);
+    await confirmation.fill(replacement);
+    await submitAndCheckPending(page, change, "Changing password…");
+    await expect(page.getByText("Password changed.", { exact: true })).toBeVisible();
+    await expect(next).toHaveValue("");
+    await expect(name).toHaveValue("Saved fixture name");
+
+    await menu.click();
+    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+    const retry = page.getByRole("button", { name: "Retry sign-out", exact: true });
+    if (process.env.ECSKWELA_TEST_FAILURE_DIR) {
+      await withProviderCondition("sign-out", async () => {
+        await submitAndCheckPending(page, signOut, "Signing out…");
+        await expect(page.getByRole("banner").getByRole("alert"))
+          .toHaveText("We could not confirm sign-out. You are still signed in. Try again.");
+        await expect(page).toHaveURL(/\/settings\/profile$/);
+        await expect(name).toHaveValue("Saved fixture name");
+        await expect(retry).toBeEnabled();
+        await expectControlAtDoubleZoom(page, retry);
+      });
+      await retry.click();
+    } else {
+      await signOut.click();
+    }
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/settings/profile");
+    await expect(name).toHaveCount(0);
+  } finally {
+    const cleanup = await Promise.allSettled(fixtureIds.map((id) => deleteFixtureUser(runId, id)));
+    if (cleanup.some((result) => result.status === "rejected")) throw new Error("Browser account fixture cleanup failed");
+  }
+});

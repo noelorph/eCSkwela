@@ -1,0 +1,68 @@
+import { access, watch } from "node:fs/promises";
+import { join } from "node:path";
+
+const failureDirectory = process.env.ECSKWELA_TEST_FAILURE_DIR;
+const testOrigin = "https://hoshihrcjuklyyhacktd.supabase.co";
+const testEndpoints = new Map([
+  ["POST /auth/v1/logout", "sign-out"],
+  ["POST /auth/v1/resend", "resend"],
+  ["GET /rest/v1/profiles", "profile-read"],
+  ["GET /rest/v1/account_applications", "application-read"],
+  ["POST /rest/v1/rpc/review_applications", "review-queue"],
+  ["POST /rest/v1/rpc/review_application_rejection_reason", "review-reason"],
+  ["POST /rest/v1/rpc/review_application_decision", "review-decision"],
+  ["POST /rest/v1/rpc/sign_in_access_state", "access"],
+]);
+const loadingConditions = new Map([
+  ["review-queue", "review-loading"],
+  ["profile-read", "profile-loading"],
+  ["application-read", "application-loading"],
+  ["access", "access-loading"],
+]);
+
+async function marked(file) {
+  try {
+    await access(join(failureDirectory, file));
+    return true;
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function waitForRelease(marker) {
+  const changes = watch(failureDirectory, { signal: AbortSignal.timeout(15_000) });
+  try {
+    while (await marked(marker)) await changes.next();
+  } finally {
+    await changes.return();
+  }
+}
+
+if (failureDirectory && process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") === testOrigin) {
+  const fetchProvider = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    const request = input instanceof Request ? input : null;
+    const url = URL.parse(request?.url ?? String(input));
+    const method = (options?.method ?? request?.method ?? "GET").toUpperCase();
+    const endpoint = url?.origin === testOrigin && testEndpoints.get(`${method} ${url.pathname}`);
+    if (endpoint && await marked(endpoint)) {
+      return Response.json({ message: "Controlled test provider failure" }, { status: 503 });
+    }
+    if (endpoint === "review-queue" && await marked("review-empty")) return Response.json([]);
+    if (endpoint === "review-queue" && await marked("review-incomplete")) {
+      return Response.json([{
+        id: "b13eabb8-c4ac-433a-bbbb-7fb310c2536a",
+        full_name: "Applicant with incomplete details",
+        requested_role: "student",
+        status: "pending",
+        created_at: "2026-11-19T00:00:00Z",
+      }]);
+    }
+    if (endpoint === "application-read" && await marked("application-missing")) return Response.json([]);
+    if (endpoint === "profile-read" && await marked("profile-missing")) return Response.json(null);
+    const loading = loadingConditions.get(endpoint);
+    if (loading && await marked(loading)) await waitForRelease(loading);
+    return fetchProvider(input, options);
+  };
+}
