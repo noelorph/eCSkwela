@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Response } from "@playwright/test";
 import { combineChunks, createChunks, isChunkLike } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { authCookieName } from "../../src/lib/supabase/session-cookies";
 import {
   assertHostedTestConfiguration, createFixtureRunId, createFixtureUser, deleteFixtureUser,
 } from "../support/hosted-project";
+import { withProviderCondition } from "../support/provider-failure";
 
 test.use({ trace: "off", screenshot: "off", video: "off", ignoreHTTPSErrors: true });
 
@@ -18,6 +21,42 @@ async function expectSessionCookieFlags(response: Response, name: string, secure
     expect(attributes.includes("secure"), "session cookie Secure flag").toBe(secure);
   }
 }
+
+test("FR-AUTH-06 retries an unconfirmed sign-out, clears stale cookies, and keeps the other session", async ({ page }) => {
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const runId = createFixtureRunId();
+  const email = `${runId}-sign-out@example.com`;
+  const password = randomUUID();
+  const userId = await createFixtureUser(runId, email, password, {
+    full_name: "Session Cookie Fixture", requested_role: "student",
+  });
+  const other = createClient(origin, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const sessionName = authCookieName(origin);
+  const hasSessionCookie = async () => (await page.context().cookies()).some(({ name }) => isChunkLike(name, sessionName));
+
+  try {
+    expect((await other.auth.signInWithPassword({ email, password })).error).toBeNull();
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/application-status$/);
+    await page.goto("/restricted");
+    const main = page.getByRole("main");
+    await withProviderCondition("sign-out-verification", async () => {
+      await main.getByRole("button", { name: "Sign out", exact: true }).click();
+      await expect(main.getByRole("alert")).toHaveText("We could not confirm sign-out. Try again.");
+      await expect(page).toHaveURL(/\/restricted$/);
+      expect(await hasSessionCookie()).toBe(true);
+    });
+    await main.getByRole("button", { name: "Retry sign-out" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    expect(await hasSessionCookie()).toBe(false);
+    expect(await other.rpc("current_auth_session_is_live")).toMatchObject({ data: true, error: null });
+  } finally {
+    await deleteFixtureUser(runId, userId);
+  }
+});
 
 for (const secure of [false, true]) {
   test(`NFR-SEC-02 sets session cookie flags on sign-in and refresh (${secure ? "HTTPS" : "loopback HTTP"})`, async ({ page, baseURL }) => {

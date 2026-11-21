@@ -9,6 +9,7 @@ import {
   deleteFixtureUser,
 } from "../support/hosted-project";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { withProviderCondition } from "../support/provider-failure";
 
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
@@ -45,7 +46,14 @@ test("FR-AUTH-05 accepts a provider recovery link once without granting app acce
     await continueToReset.click();
     await expect.poll(() => new URL(page.url()).pathname).toBe("/reset-password");
     expect((await page.context().cookies()).some(({ name }) => /^sb-.*-auth-token/.test(name))).toBe(false);
-    await page.reload();
+    await withProviderCondition("recovery-read", async () => {
+      await page.reload();
+      await expect(page.getByRole("main").getByRole("alert"))
+        .toHaveText("We could not check your reset link. Try again.");
+      await expect(page).toHaveURL(/\/reset-password$/);
+      expect((await page.context().cookies()).some(({ name }) => name === "ecskwela-password-recovery")).toBe(true);
+    });
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
     await page.setViewportSize({ width: 320, height: 700 });
     await expect(page.getByLabel("New password")).toHaveValue("");
     await expect(page.getByLabel("Confirm password")).toHaveValue("");
@@ -63,6 +71,15 @@ test("FR-AUTH-05 accepts a provider recovery link once without granting app acce
       .toHaveAccessibleDescription(validationMessage);
     await expect(page.getByLabel("New password")).toHaveValue("");
     await expect(page.getByLabel("Confirm password")).toHaveValue("");
+    await withProviderCondition("recovery-read", async () => {
+      await page.getByLabel("New password").fill(newPassword);
+      await page.getByLabel("Confirm password").fill(newPassword);
+      await page.getByRole("button", { name: "Update password" }).click();
+      await expect(page.getByRole("main").getByRole("alert"))
+        .toHaveText("We could not check your reset link. Try again.");
+      await expect(page.getByLabel("New password")).toHaveAttribute("aria-invalid", "false");
+      expect((await page.context().cookies()).some(({ name }) => name === "ecskwela-password-recovery")).toBe(true);
+    });
     await page.getByLabel("New password").fill(newPassword);
     await page.getByLabel("Confirm password").fill(newPassword);
     await page.getByRole("button", { name: "Update password" }).click();

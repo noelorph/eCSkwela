@@ -2,6 +2,9 @@
 
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import {
+  readConfirmationCooldown, startConfirmationCooldown, type ConfirmationCooldown,
+} from "@/src/lib/accounts/confirmation-resend";
 import { createClient } from "@/src/lib/supabase/server";
 import { registrationSchema } from "@/src/lib/validation/registration";
 import { PASSWORD_LENGTH_MESSAGE } from "@/src/lib/validation/password";
@@ -48,10 +51,12 @@ export async function register(_previous: RegisterResult, form: FormData): Promi
     return registrationFailure;
   }
 
+  await startConfirmationCooldown();
   redirect("/confirm-email");
 }
 
-type ResendResult = { message: string; emailError?: string; failed?: true; retry?: { seconds: number; until: number } };
+type ResendResult = { message: string; emailError?: string; retry?: ConfirmationCooldown };
+const resendNotice = "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.";
 
 export async function resendConfirmation(_previous: ResendResult, form: FormData): Promise<ResendResult> {
   const email = form.get("email");
@@ -59,21 +64,15 @@ export async function resendConfirmation(_previous: ResendResult, form: FormData
   const input = emailSchema.safeParse(email);
   if (!input.success) return { message: "Check the email address.", emailError: "Enter a valid email address." };
 
-  const failure: ResendResult = { message: "The resend request could not be completed. Try again.", failed: true };
+  const activeCooldown = await readConfirmationCooldown();
+  if (activeCooldown) return { message: resendNotice, retry: activeCooldown };
+
+  const retry = await startConfirmationCooldown();
   try {
     const client = await createClient();
-    const { error } = await client.auth.resend({ type: "signup", email: input.data });
-    if (error?.code === "over_email_send_rate_limit" || error?.status === 429) {
-      const seconds = Number(error.message.match(/\bafter (\d+) seconds?\b/i)?.[1]);
-      const until = Date.now() + seconds * 1000;
-      if (seconds > 0 && Number.isSafeInteger(until)) {
-        return { message: "The email provider has limited resend requests.", retry: { seconds, until } };
-      }
-      return { message: "The email provider has limited resend requests. Try again later." };
-    }
-    if (error && error.code !== "user_not_found") return failure;
+    await client.auth.resend({ type: "signup", email: input.data });
   } catch {
-    return failure;
+    // Delivery and provider errors share the same feedback for every address.
   }
-  return { message: "If a confirmation is pending, check your email." };
+  return { message: resendNotice, retry };
 }

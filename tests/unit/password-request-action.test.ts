@@ -36,7 +36,9 @@ test("FR-AUTH-05 returns the same reset notice for known, unknown, rate-limited,
 
   try {
     const accepted = await requestPasswordReset({ message: "" }, resetForm(known));
-    expect(accepted).toEqual({ message: "If an account matches this email, we sent a password reset link." });
+    expect(accepted).toEqual({
+      message: "Check your inbox and spam folder for a password reset link. If it does not arrive, try again later.",
+    });
     await expect(requestPasswordReset({ message: "" }, resetForm(unknown))).resolves.toEqual(accepted);
     await expect(requestPasswordReset({ message: "" }, resetForm(known))).resolves.toEqual(accepted);
     await expect(requestPasswordReset({ message: "" }, resetForm(known))).resolves.toEqual(accepted);

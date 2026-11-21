@@ -6,14 +6,16 @@ export function authCookieName(url: string): string {
   return `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
 }
 
-export function sessionCookieOptions(url: string, headers: Headers): CookieOptionsWithName {
-  const isLoopbackHttp = headers.get("x-forwarded-proto") === "http"
+export function isLoopbackHttp(headers: Headers): boolean {
+  return headers.get("x-forwarded-proto") === "http"
     && LOOPBACK_HOST.test(headers.get("host") ?? "");
+}
 
+export function sessionCookieOptions(url: string, headers: Headers): CookieOptionsWithName {
   return {
     name: authCookieName(url),
     httpOnly: true,
-    secure: !isLoopbackHttp,
+    secure: !isLoopbackHttp(headers),
     sameSite: "lax",
   };
 }

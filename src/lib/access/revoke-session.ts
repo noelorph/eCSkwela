@@ -1,11 +1,16 @@
 import "server-only";
-import { createClient as createApiClient } from "@supabase/supabase-js";
+import { createClient as createApiClient, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/src/lib/supabase/server";
 
 export async function revokeCurrentSession(): Promise<boolean> {
   const staged = await createClient({ deferCookieWrites: true });
-  const { client, commitCookies } = staged;
+  const { client, commitCookies, clearSessionCookies } = staged;
   const { data: identity, error: identityError } = await client.auth.getUser();
+  if (isAuthSessionMissingError(identityError) || identityError?.code === "session_expired" ||
+      identityError?.code === "user_not_found") {
+    clearSessionCookies();
+    return true;
+  }
   if (identityError || !identity.user) return false;
 
   const { data: session, error: sessionError } = await client.auth.getSession();
@@ -15,7 +20,11 @@ export async function revokeCurrentSession(): Promise<boolean> {
   const { url, key } = staged;
   const verifier = createApiClient(url, key, { accessToken: async () => token });
   const before = await verifier.rpc("current_auth_session_is_live");
-  if (before.error || before.data !== true) return false;
+  if (before.error || typeof before.data !== "boolean") return false;
+  if (!before.data) {
+    clearSessionCookies();
+    return true;
+  }
 
   const revocation = await client.auth.signOut({ scope: "local" });
   if (revocation.error) return false;

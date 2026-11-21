@@ -2,7 +2,8 @@ import { stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 type Condition =
-  | "sign-out" | "resend" | "review-queue" | "review-reason" | "review-decision" | "profile-read"
+  | "sign-out" | "sign-out-verification" | "resend" | "recovery-read"
+  | "review-queue" | "review-reason" | "review-decision" | "profile-read"
   | "application-read" | "application-missing" | "profile-missing" | "review-empty" | "review-incomplete"
   | `${"review" | "profile" | "access" | "application"}-loading`;
 

@@ -4,7 +4,13 @@ import { cookies, headers } from "next/headers";
 import { authCookieName, sessionCookieOptions } from "./session-cookies";
 
 type Client = ReturnType<typeof createServerClient>;
-type DeferredClient = { client: Client; commitCookies: () => void; url: string; key: string };
+type DeferredClient = {
+  client: Client;
+  commitCookies: () => void;
+  clearSessionCookies: () => void;
+  url: string;
+  key: string;
+};
 
 function getServerCredentials(): { url: string; key: string } {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -43,8 +49,12 @@ export async function hasAuthSessionCookie(): Promise<boolean> {
   if (!url) return false;
   const name = authCookieName(url);
   return (await cookies()).getAll().some((cookie) =>
-    cookie.value && (cookie.name === name || cookie.name.startsWith(`${name}.`)),
+    cookie.value && isSessionCookie(cookie.name, name),
   );
+}
+
+function isSessionCookie(name: string, sessionName: string): boolean {
+  return name === sessionName || name.startsWith(`${sessionName}.`);
 }
 
 export async function createClient(options: { deferCookieWrites: true }): Promise<DeferredClient>;
@@ -52,6 +62,7 @@ export async function createClient(): Promise<Client>;
 export async function createClient(options?: { deferCookieWrites: true }): Promise<Client | DeferredClient> {
   const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
   const { url, key } = getServerCredentials();
+  const cookieOptions = sessionCookieOptions(url, requestHeaders);
 
   const deferred: Parameters<SetAllCookies>[0] = [];
   function writeCookies(cookiesToSet: Parameters<SetAllCookies>[0]) {
@@ -61,7 +72,7 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
   }
 
   const client = createServerClient(url, key, {
-    cookieOptions: sessionCookieOptions(url, requestHeaders),
+    cookieOptions,
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
@@ -79,5 +90,16 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
   });
 
   if (!options?.deferCookieWrites) return client;
-  return { client, url, key, commitCookies: () => writeCookies(deferred) };
+  return {
+    client, url, key,
+    commitCookies: () => writeCookies(deferred),
+    clearSessionCookies() {
+      const sessionName = authCookieName(url);
+      for (const { name } of cookieStore.getAll()) {
+        if (isSessionCookie(name, sessionName)) {
+          cookieStore.set({ ...cookieOptions, name, value: "", path: "/", maxAge: 0 });
+        }
+      }
+    },
+  };
 }
