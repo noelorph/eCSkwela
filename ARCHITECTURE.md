@@ -2,13 +2,13 @@
 
 **Status:** Approved logical architecture, Next.js frontend/backend, and Node.js/TypeScript worker.
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-21
 
 ## Purpose and scope
 
 eCSkwela uses a modular backend, a presentation layer, and a background worker within a single repository. The backend is responsible for enforcing authoritative business rules. A relational database stores structured records, while private object storage holds uploaded files.
 
-This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](GOALS.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
+This architecture provides the technical foundation for the prototype defined in [GOALS.md](GOALS.md) and [REQUIREMENTS.md](docs/REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
 
 The supporting technical documents provide more detailed specifications:
 
@@ -47,7 +47,7 @@ flowchart TD
     Worker -->|Minimum task context| OpenAI[OpenAI API]
 ```
 
-The diagram shows logical responsibilities with the approved application and data products. The initial demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
+The diagram shows the approved prototype architecture. The planned integrated demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
 
 - [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
 - Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
@@ -71,9 +71,17 @@ Isolated database tests use the separate hosted `eCSkwela-test` project. Develop
 
 These are responsibility boundaries, not separate services. Administrative actions use the relevant component's rules and produce the audit records required by NFR-SEC-05.
 
+## Foundation and access in Phase 1
+
+The Next.js application contains registration and email callbacks, applicant status, administrator application review, role entry pages, and account settings. The accounts modules handle profile, application, and password workflows. The access modules verify identity and use database functions to read current account and session state. The session proxy handles cookie refresh. See [accounts](src/lib/accounts), [access](src/lib/access), and the [protected-operation boundary](docs/SYSTEM_DESIGN.md#protected-operation-boundary).
+
+Supabase Auth owns the identity, session, and factor records. Postgres owns role and approval decisions, enforces the applicable grants and row-level security, and commits each application decision with its audit event. Trusted administrator provisioning uses the owner-operated command and the same protected records. See the [identity record catalogue](docs/DATA_MODEL.md#identity-and-personalisation) and [administrator provisioning](scripts/provision-trusted-administrator.ts).
+
+The demo release workflow checks hosted Auth and the release schema before packaging the source for the same commit. The verified commit is the reference for a separate promotion of a staged demo build. See the [demo release workflow](.github/workflows/demo-release.yml) and [testing standards](docs/standards/TESTING.md#results-and-ci).
+
 ## Shared rules and trust boundaries
 
-Web operations and worker operations call the same backend business rules. For example, assessment submission uses the grading implementation owned by diagnostics and assessments; completion uses the implementation owned by learning records. The presentation layer may explain these rules but cannot supply authoritative grades, completion claims, or permissions.
+The planned worker will call the same backend business rules as the web application. Assessment submission uses the grading implementation owned by diagnostics and assessments, and completion uses the implementation owned by learning records. The presentation layer may explain these rules but cannot supply authoritative grades, completion claims, or permissions.
 
 The database enforces structural integrity through access restrictions, relational constraints, uniqueness, and transactional guarantees. Backend services own application-specific business rules, including grading, completion, and graph validation. Database constraints support these operations without introducing independent implementations of application-level rules.
 
@@ -85,8 +93,7 @@ OpenAI provides draft content and recommendations. Backend validation and the re
 
 ## Persistence and historical records
 
-The relational database stores accounts and application records, course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, administrative audit records, and AI usage.
-Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](docs/DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
+The relational database stores account, application, access, and audit records through the Phase 1 migrations. The approved model also defines course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, and AI usage. Badges are read-only representations of verified completion records. See the [data model](docs/DATA_MODEL.md) and [database implementation status](OPEN_ITEMS.md#oi-014).
 
 Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
 

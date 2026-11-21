@@ -1,6 +1,6 @@
 # eCSkwela open items
 
-**Last reviewed:** 2026-11-18
+**Last reviewed:** 2026-11-21
 
 ## Purpose and use
 
@@ -40,11 +40,11 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 
 **Email delivery arrangement**
 
-- **Class:** Content or human input needed
-- **Outstanding item:** Supply and verify a suitable no-cost sender domain with DNS control, configure the selected SMTP transport, and verify confirmation and password-recovery delivery. GitHub Education approval/domain redemption is a possible route, not an established resource. Apply OI-013, OI-015, OI-022, and OI-023 to configuration and live checks; any later additional-cost proposal requires OI-006.
-- **Status:** Awaiting input
+- **Class:** Verification pending
+- **Outstanding item:** Verify the demo project's sender, free allocation, and callback templates, and record actual confirmation, resend, and password-recovery receipt and link behaviour for the release. Apply OI-015, OI-022, and OI-023 to the affected checks. Any additional-cost proposal requires OI-006.
+- **Status:** Pending
 - **Responsible:** Unassigned
-- **Decision/evidence:** Resend's free plan through Supabase Auth custom SMTP and no additional domain/service spend were selected in the [Phase 1 context](.planning/phases/01-foundation-and-access/01-CONTEXT.md#confirmation-and-recovery-emails) and approved for source-document update on 2026-11-18. Selection is not delivery evidence; the arrangement is defined in [TECH_STACK.md](docs/TECH_STACK.md#authentication-email-arrangement).
+- **Decision/evidence:** The 2026-11-19 `eCSkwela-test` run received signup, resend, and recovery emails at one authorised Gmail mailbox from the verified Resend domain on the approved free arrangement. Signup and resend arrived in Spam and recovery arrived in the Inbox. The delivered links were exercised against the test callbacks in Chromium. See the [live email evidence](.planning/phases/01-foundation-and-access/01-09-SUMMARY.md) and [approved email arrangement](docs/TECH_STACK.md#authentication-email-arrangement).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
 - **Must precede:** Before completing email-dependent authentication workflows and their live acceptance checks.
 
@@ -53,10 +53,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **MFA recovery and reset procedure**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Establish and prove a supported way to revoke and independently confirm all target sessions absent before any factor reset, then implement and verify the selected trusted-setup recovery operation, fresh sign-in/TOTP verification, and protected administrative audit evidence. Keep reset unavailable until this prerequisite is proved; factor deletion's logout side effect alone does not establish the required ordering. Preserve the current-role, account-status, secret-handling, and access boundaries.
+- **Outstanding item:** Factor reset is unavailable under the owner's NO-GO decision. Any future factor-reset implementation requires supported revocation and independent proof that all target sessions are absent before reset, followed by a new owner GO. The selected recovery procedure requires in-person identity verification, fresh sign-in and TOTP verification, and protected audit evidence.
 - **Status:** Pending
 - **Responsible:** Project owner for manual identity verification and recovery authorisation; implementation and verification remain unassigned.
-- **Decision/evidence:** The owner-led, in-person identity-check and session-handling procedure was selected in the [Phase 1 context](.planning/phases/01-foundation-and-access/01-CONTEXT.md#administrator-workflow) and approved for source-document update on 2026-11-18. The owning design defines the procedure; [Phase 1 research](.planning/phases/01-foundation-and-access/01-RESEARCH.md#open-questions) identifies the supported pre-reset revocation mechanism as unresolved. Implementation and acceptance evidence remain outstanding.
+- **Decision/evidence:** The owner selected NO-GO after the hosted spike verified that both known fixture sessions were denied following global sign-out. The probes covered those two sessions, and the spike stopped before factor deletion. See the [Phase 1 recovery outcome](.planning/phases/01-foundation-and-access/01-11-SUMMARY.md) and [selected procedure](.planning/phases/01-foundation-and-access/01-CONTEXT.md#administrator-workflow).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#administrator-mfa)
 - **Must precede:** Before completing administrator authentication and recovery workflows or their acceptance checks.
 
@@ -153,9 +153,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Package pinning and test-tool setup**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Resolve and pin compatible versions of the selected libraries and CLI, and configure the approved unit, integration, browser, and accessibility tools. Retain the approved technology choices.
+- **Outstanding item:** Pin the remaining approved integration dependencies when introduced and extend the configured suites for the later prototype workflows.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** Zod, Vitest, Playwright, and axe are pinned. The repository has separate unit, hosted integration, and Chromium runners. The setup evidence records verification of Supabase CLI `3.2.0`. See the [tooling summary](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md) and [current test commands](docs/standards/TESTING.md#current-commands).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-selections)
 - **Must precede:** Before using affected integrations or running their configured checks.
 
@@ -164,9 +165,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Executable database design**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Implement version-controlled migrations, executable schemas, keys, constraints, indexes, grants/RLS, scoped transactional operations, and sufficient exact numeric precision. These are implementation tasks under the approved model.
+- **Outstanding item:** Implement the remaining prototype schema, constraints, indexes, grants and RLS, scoped transactional operations, and exact spending precision under the approved model. Verify the applicable release migration history and effective access rules on the intended targets.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The source ledger at `4c4e2bc` contains 13 migrations for identity, applications, access, audit, administrator provisioning, and recovery. The 2026-11-19 record shows seven applied migrations on `eCSkwela-test`, with hosted checks of foundation grants, RLS, and public schema types. See the [migration ledger](supabase/migrations), [hosted migration summary](.planning/phases/01-foundation-and-access/01-03-SUMMARY.md), and [recorded test history](.planning/STATE.md#session-continuity).
 - **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#migrations-and-version-history)
 - **Must precede:** Before persistent-data workflows and hosted migration/permission integration tests.
 
@@ -175,9 +177,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Authentication and access workflows**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Compose the selected Supabase libraries and implement registration, confirmation, recovery, MFA, live-session/current-access checks, and administrative audit behaviour. Complete the remaining setup and verification under OI-003 and OI-004 before declaring the affected workflows complete.
+- **Outstanding item:** Reconcile the current Supabase client composition with the approved `@supabase/server` role and apply the shared error response and request-reference contract consistently across account operations. Verify the revised account workflows on the release commit. Email delivery and factor reset follow their respective gates in OI-003 and OI-004.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The application contains registration and confirmation, application review and status, trusted administrator provisioning and bound-factor challenge, current access, profile and password operations, and current-device sign-out. The recorded cross-role verification predates the later password-session, recovery, and interface changes. See [accounts and access](ARCHITECTURE.md#foundation-and-access-in-phase-1) and the [Phase 1 journey evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#protected-operation-boundary)
 - **Must precede:** Before authentication/access workflows are complete and before their security acceptance checks; partial implementation can proceed.
 
@@ -252,9 +255,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Reproducible environment and fixtures**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Document and configure application/worker launch, secure transport and callbacks, hosted targets, isolated fixture/seed setup, and safe configuration handling without committing credentials.
+- **Outstanding item:** Reproduce the application setup and secure callback configuration for the intended demo release. Extend launch, isolated fixtures, and demonstration seeds for the worker and later workflows. Keep credentials outside Git.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The repository provides application environment examples, guarded fixture and browser setup, and a demo release workflow that checks `APP_ORIGIN` and the hosted callbacks. See [application setup](README.md#local-application), [test setup](docs/standards/TESTING.md#hosted-environment-and-fixtures), and the [demo release workflow](.github/workflows/demo-release.yml).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted end-to-end testing and demonstration rehearsal.
 
@@ -263,9 +267,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Hosted environment readiness and cost coverage**
 
 - **Class:** Verification pending
-- **Outstanding item:** Verify actual connectivity, target separation, schema readiness, provider versions/configuration, billing plans, and available free allocations. Historical project observations do not establish current readiness.
+- **Outstanding item:** Recheck connectivity, target separation, exact migration history, provider versions and configuration, billing plans, and free allocations for the intended release and later services.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The 2026-11-19 guarded test readiness run recorded Auth connectivity and the isolated hosted target on the Free plan, with Postgres `17.12.0.000` and Auth `v2.198.0`. See the [readiness evidence](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md#evidence). Current test and demo readiness require target-specific results for the release.
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted integration tests or service use that could incur cost; OI-006 governs any additional paid service.
 
@@ -277,6 +282,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Run and record applicable lint/type/build checks, critical valid/invalid/concurrent tests, complete role journeys, setup reproduction, and history/recovery checks required by NFR-MAINT-01 through NFR-MAINT-03.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The 2026-11-19 working-tree run against `eCSkwela-test` recorded passing lint, type checks, 48 unit tests, and 16 hosted integration tests. A Webpack production build supported the full Chromium run and targeted reruns, with 37 routine browser cases recorded as passing. Verify the subsequent Auth and UI changes on the release commit and extend evidence to the remaining prototype journeys. See the [recorded test results](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#maintainability-and-code-readability)
 - **Must precede:** Before technical acceptance and demonstration readiness claims.
 
@@ -332,6 +338,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Run automated and manual keyboard/screen-reader checks of complete workflows, equivalent path lists, instructional media, and agreed mobile layouts against the applicable accessibility criteria.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Phase 1 evidence** The 2026-11-19 Chromium run recorded axe, keyboard and focus, 320 CSS-pixel reflow, and 200% content zoom checks for the then-current access screens. Representative human review and verification of the redesigned screens are pending. See the [UI evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification) and [review checkpoint](.planning/phases/01-foundation-and-access/.continue-here.md).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#usability-and-accessibility)
 - **Must precede:** After OI-005; before accessibility/mobile acceptance claims.
 

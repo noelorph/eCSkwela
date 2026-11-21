@@ -8,33 +8,28 @@ Run from the repository root using [TECH_STACK.md's toolchain](../TECH_STACK.md)
 
 ```sh
 npm run lint
-npm exec --no -- next typegen
-npm exec --no -- tsc --noEmit
+npm run typecheck
+npm run test:unit
 npm run build
 ```
 
-- Run type generation before `tsc`; `src/app/layout.tsx` uses generated helpers. This loads Next.js configuration and writes ignored files.
-- Run lint separately from build. Neither proves behavioural correctness.
+- `npm run typecheck` runs `next typegen` before `tsc --noEmit`. The application uses generated layout and route types. Type generation loads the Next.js configuration and writes ignored files.
+- Run lint and unit tests separately from build. Use the hosted suites for behaviour that depends on the database, Auth, or the browser.
 - Clean builds fetch Geist fonts through `next/font/google`; allow outbound Google Fonts requests as well as npm downloads.
-- Only lint and build verification scripts exist. Vitest, Playwright, and axe are approved but unconfigured; dependencies, browser assets, and suites remain pending. `npm test` is unavailable.
 
-## Proposed test setup
+<a id="proposed-test-setup"></a>
 
-Tool installation and configuration need a separate approved task. Pin compatible versions, commit the lockfile, and follow installed Next.js testing guides.
-
-- Separate [Vitest projects](https://vitest.dev/guide/cli#project) `unit` and `integration`; exclude Playwright specs. Use Node for backend and worker rules; add a DOM environment only for component tests that need it.
-- Point the application and worker at the isolated test environment and configure Playwright's base URL. Run the worker for queued workflows. Prefer a built application for acceptance runs and record development-server use.
-- Include `@axe-core/playwright`. Agree reference browsers, hardware, and network conditions before acceptance measurements.
-
-After setup defines those projects:
+## Test setup
 
 | Check | Command |
 | --- | --- |
-| Unit tests | `npm exec --no -- vitest run --project unit` |
-| Hosted integration tests | `npm exec --no -- vitest run --project integration` |
-| Browser workflows | `npm exec --no -- playwright test` |
+| Unit tests | `npm run test:unit` |
+| Hosted integration tests | `npm run test:integration` |
+| Chromium browser workflows | `npm run test:e2e` |
 
-`--no` refuses [npm's install prompt](https://docs.npmjs.com/cli/v11/commands/npm-exec/). Report missing tooling or environment configuration as unverified.
+- Vitest separates the `unit` and `integration` projects. Hosted integration includes bounded spikes and checks the isolated target before running. See [vitest.config.mts](../../vitest.config.mts).
+- Install the pinned Chromium assets with `npm exec --no -- playwright install chromium`. Playwright builds and starts the application against the hosted test project and includes axe checks. Set `ECSKWELA_TEST_BUILD=webpack` if the execution environment cannot start the default Turbopack build, and record the build variant. See [playwright.config.ts](../../playwright.config.ts) and the [accessibility helper](../../tests/support/accessibility.ts).
+- Configure the worker to use the same isolated environment when verifying queued workflows. Agree reference browsers, hardware, and network conditions before acceptance measurements. Pin new tooling through the lockfile and follow the installed Next.js testing guides.
 
 ## Test structure and conventions
 
@@ -50,9 +45,11 @@ After setup defines those projects:
 
 - Use hosted `eCSkwela-test` from [TECH_STACK.md](../TECH_STACK.md#approved-supabase-environments) under [ADR-010](../adr/ADR-010-hosted-isolated-test-project.md). Do not start a local Supabase/Docker stack.
 - Refuse hosted tests or cleanup unless the configured reference matches that target. Follow [migration and fixture rules](../DATA_MODEL.md#migrations-and-version-history); discover remote-target flags through installed CLI help.
+- Supply the test project's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the owner-verified `ECSKWELA_TEST_READINESS` record in the test runner environment. The runner uses `SUPABASE_SERVICE_ROLE_KEY` from the test project for fixture operations and `ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN` for administrator fixtures. See the [hosted test guard](../../tests/support/hosted-project.ts).
 - Separate test credentials, Auth users, Storage, and Queues. Include different owners, restricted accounts, and administrator sessions both with and without MFA. Prove access rules using ordinary clients; use privileged clients only for fixture setup and inspection.
 - Isolate fixtures by run and clean up only that run's records. Destructive resets need task authorisation and target verification; preserve demonstration data and the real spending ledger.
 - Keep credentials and session state out of Git; inspect logs, traces, and screenshots for private data before sharing.
+- Live Auth email is an opt-in browser check. Use the authorised inbox and private mailbox relay under the approved arrangement. Routine provider-generated test links establish callback behaviour. Actual receipt requires the live email spec and its recorded mailbox evidence. See the [live email spec](../../tests/e2e/email-delivery.spec.ts) and [OI-003](../../OPEN_ITEMS.md#oi-003).
 - Mock AI in routine suites. Live checks follow the [spending and test arrangement](../SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) and [ADR-009](../adr/ADR-009-shared-ai-spending-ledger.md); fixture budgets grant no spending permission.
 
 ## Required critical coverage
@@ -71,9 +68,10 @@ Cover affected rules with valid, invalid, and concurrent cases under NFR-MAINT-0
 
 - Record the commit, commands, target, fixtures, runtime and browser versions, requirement IDs, and pass/fail/unverified outcomes. Include failures and timeouts in performance evidence; use REQUIREMENTS.md's thresholds.
 - Each AI workflow needs controlled live integration evidence. Faculty review and usability findings require the activities and participants specified in the requirements.
-- [CI workflow](../../.github/workflows/ci.yml) defines the `Checks` job for pull requests and pushes to `main`. It uses Ubuntu, pinned Node.js/npm versions, cached npm downloads, and `npm ci`, then runs the current commands above. New commits cancel superseded runs on the same ref.
-- Initial CI needs no project secrets and performs no hosted integration or paid AI checks. Behavioural suites remain pending the test setup above; add them when implemented. Restrict future hosted credentials to trusted runs and keep paid AI outside routine CI.
-- After the workflow is committed and pushed, check its first GitHub Actions run. A repository owner must enable Actions if repository policy disables it. To enforce checks before merging, select `Checks` in the `main` branch protection or ruleset after its first run; the workflow alone does not prevent merges.
+- The `Checks` job runs on pull requests and pushes to `main`. It uses Ubuntu, pinned Node.js/npm versions, and `npm ci`, then runs lint, Next.js type generation, TypeScript, unit tests, and build. New commits cancel superseded runs on the same ref. See the [CI workflow](../../.github/workflows/ci.yml).
+- The project owner can require `Checks` through the `main` ruleset or branch protection. Keep hosted credentials in trusted runs and paid AI outside routine CI.
+- The demo release workflow uses the `demo-auth-release` environment and runs on manual dispatch from `main`. It checks both hosted Auth configurations and the demo callback templates, runs focused callback and hosted integration checks, and verifies the demo migration history and required schema. The workflow can apply pending demo migrations using the separate migration credential. It then archives the verified source commit. Use the full recorded SHA when promoting a staged demo build. See the [demo release workflow](../../.github/workflows/demo-release.yml) and [release gate](../../scripts/check-release-auth.mjs).
+- Record the release-gate result, actual email delivery, and browser or manual evidence under their applicable open items. Each check supports its own acceptance criteria. See [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 
 ## References
 

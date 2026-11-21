@@ -2,7 +2,7 @@
 
 **Status:** Approved system-design baseline. Outstanding inputs, implementation, and evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Last updated:** 2026-11-18
+**Last updated:** 2026-11-21
 
 ## Purpose and ownership
 
@@ -18,19 +18,23 @@ Inputs and generated outputs use Zod for shape validation and the responsible ba
 
 ## Identity verification and recovery
 
-Supabase Auth owns email/password authentication, email confirmation, password-recovery authorisations, credentials, sessions, and factors. Student or professor registration establishes one linked application profile and a pending application without granting an application role. Trusted administrator provisioning establishes its profile and protected access separately. Each identity must have its single linked profile before protected application use; creating an Auth identity alone does not establish approved access. Record identities and uniqueness constraints allow a provisioning submission to be retried without duplicating that submission's records.
+Supabase Auth owns email/password authentication, email confirmation, password-recovery authorisations, credentials, sessions, and factors. A student or professor submits a signup with the requested role. When Auth confirms that identity's email, a database trigger provisions the linked profile, pending application, and pending access record in the same database operation. Uniqueness constraints preserve one set of records on repeat provisioning. Trusted administrator provisioning establishes its profile and protected access through the separate workflow below.
 
-Email confirmation and administrator approval remain separate checks. A confirmed applicant can read their own application status; student or professor functions require both a verified identity and current approved, active access. An administrator's approval does not bypass email verification, and email confirmation does not approve the application. Public registration cannot provision administrators.
+Email confirmation and administrator approval are separate checks. A confirmed applicant signs in with a password to read their own application status. The applicant can refresh the status and use the displayed continuation to the authorised role home after approval. Student or professor functions require a verified identity, a live password-authenticated session, and current approved, active access. Public registration can request the student or professor role only.
 
-Password recovery uses Supabase Auth's validated recovery flow. The backend accepts a password change only under the applicable valid Auth authorisation. Invalid or expired recovery authorisations cannot change the password. Auth handles credential storage; application records and ordinary logs contain no password copy or recovery token. Confirmation and recovery callbacks must validate the received authorisation and permit only configured application destinations.
+For a well-formed link, the confirmation and recovery callbacks present a form on `GET`. An explicit same-origin `POST` redeems the link for its intended purpose with an isolated Supabase Auth client, then redirects to a fixed application destination. The application uses the configured HTTPS origin for public callbacks and supports HTTP on loopback for local development. See the [callback origin check](../src/lib/accounts/email-link.ts).
 
-Confirmation and password-recovery emails use Resend's free plan through Supabase Auth custom SMTP, with a verified sender domain controlled by the project and no additional spend under the [approved email arrangement](TECH_STACK.md#authentication-email-arrangement). Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed. The remaining domain input, configuration, and live delivery evidence are tracked in [OI-003](../OPEN_ITEMS.md#oi-003) and must be completed before the affected authentication workflows are complete.
+Confirmation verifies the email, attempts to revoke the temporary Auth session, and preserves the browser's existing sign-in state. The in-flight confirmation guard rejects overlapping submissions for the same link in one application process. The resend screen uses a browser-scoped 60-second cooldown maintained by the application. Supabase Auth owns delivery and its limits. Valid resend submissions receive the same guidance across account states. See the [confirmation callback](../src/app/auth/confirm/route.ts) and [resend action](../src/app/actions/registration.ts).
+
+Password recovery validates the provider's authorisation before showing the reset form. The browser receives a short-lived HttpOnly handle. Postgres binds the encrypted Auth authorisation to one form for up to ten minutes, subject to the earlier token expiry. Application instances share the recovery store and a server-only encryption key. The backend verifies the identity, session, form, and expiry, then atomically claims the record before submitting the password replacement to Auth. A transient lookup failure before the claim offers retry. A successful replacement returns the user to password sign-in. Auth stores the password, and the recovery store records the link fingerprint and sealed session authorisation. Keep raw passwords and link tokens out of application records and ordinary logs. See the [recovery records](DATA_MODEL.md#identity-and-personalisation) and [recovery implementation](../src/lib/accounts/password-recovery.ts).
+
+Confirmation and password-recovery emails use the approved no-cost custom SMTP arrangement. Record actual message receipt and the callback journey for each applicable hosted target under OI-003. See the [email arrangement](TECH_STACK.md#authentication-email-arrangement) and [delivery evidence](../OPEN_ITEMS.md#oi-003).
 
 ## Administrator MFA
 
-Administrators use Supabase Auth authenticator-app codes (TOTP). Administrative operations require verified MFA at `aal2` as well as the current administrator role, approval, and active status. A password-only session cannot approve applications, moderate content, change roles, or perform other administrator operations.
+Administrators use Supabase Auth authenticator-app codes (TOTP). The trusted setup command checks the intended project and confirmed target identity. A registered operator authorises setup through a live session. The command enrols and verifies the factor before assigning the role and binding that factor to the account. The assignment and operator-attributed audit event commit together. See the [trusted provisioning command](../scripts/provision-trusted-administrator.ts).
 
-An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support.
+A password-authenticated administrator opens the dedicated browser challenge for the already enrolled factor. Administrative operations require the current approved, active administrator role and a live `aal2` session verified with that bound factor. UI routing, backend operations, and database permissions enforce this boundary. Auth owns the factors and their secrets. See the [challenge rules](../src/lib/access/mfa.ts) and [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa).
 
 Lost-authenticator recovery is a manual trusted-setup operation authorised by the project owner. The owner verifies the administrator's university ID and account email in person without retaining an ID copy. Once the recovery request is verified, revoke all of that administrator's sessions before resetting the factor. Confirm revocation before proceeding; an uncertain result does not authorise the reset or restore access.
 
@@ -40,7 +44,7 @@ After the factor reset, require fresh sign-in and TOTP enrolment and verificatio
 
 For each protected user operation, verify the Supabase credential and check current account status, the operation's applicable role and approval requirements, ownership, and applicable MFA. The limited application-status and identity flows do not grant approved-role functions. Confirm that the verified token's `session_id` still identifies the same user's live `auth.sessions` record. Signed-token validity alone is insufficient for the next-operation restriction required by FR-AUTH-06 and NFR-SEC-01.
 
-Current-device sign-out revokes that Supabase Auth session and clears its browser session cookies. The server-side revocation must succeed before sign-out is reported as complete. Subsequent protected operations using the former session are denied even if its access token has not yet expired. Supabase documents the [live session check](https://supabase.com/docs/guides/auth/sessions) needed for this guarantee.
+Current-device sign-out verifies the caller's Auth session independently of application-role eligibility. When the session is live, the backend revokes it and confirms its absence before clearing the browser session cookies. If Auth already confirms the session has ended, the backend clears the stale cookies. An uncertain result leaves the user a retry action. Subsequent protected operations reject the former session even while its access token is within its original lifetime. See the [sign-out implementation](../src/lib/access/revoke-session.ts) and [Supabase session documentation](https://supabase.com/docs/guides/auth/sessions).
 
 Protected Server Components, Server Actions, Route Handlers, direct database access, and private-file access enforce the current checks. Database grants and RLS must not leave a direct route that accepts a revoked session or outdated role after the backend refuses it. Narrow internal lookups may inspect protected access state and Auth session records without granting ordinary clients general access to those tables. They derive identity from verified authentication context and follow the database-function privilege rules in DATA_MODEL.md.
 
@@ -60,9 +64,9 @@ The handler returns the file bytes through the authorised request rather than is
 | --- | --- |
 | Server Components | Load initial page data by calling the shared backend directly. |
 | Server Actions | Handle form submissions and mutations, including short requests that persist background work and return a job reference. |
-| Route Handlers | Handle file transfers and job-status requests. |
+| Route Handlers | Handle Auth email callbacks, protected file transfers, and job-status requests. |
 
-Each entry point authenticates and authorises its caller, validates untrusted input, and invokes the same backend rule owners. Server Components do not need an HTTP call to the application's own Route Handlers to reuse those rules. The separate worker imports the shared implementations directly.
+Each protected entry point authenticates and authorises its caller, validates untrusted input, and invokes the same backend rule owners. Server Components do not need an HTTP call to the application's own Route Handlers to reuse those rules. The separate worker imports the shared implementations directly.
 
 An AI or OCR request returns after durable job creation; it does not keep a Server Action open until processing completes. File transfers follow the authenticated delivery boundary above and their own validation. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
@@ -104,6 +108,7 @@ Related database state changes commit together. Shared backend rules prepare the
 
 | Operation | Approved consistency boundary |
 | --- | --- |
+| Application decision | Recheck the live administrator session and the pending application. Commit the application decision, current access state, audit event, and applicable applicant-facing rejection reason together. A later submission returns the existing decision. |
 | Course publication | Check the current draft revision, lesson review, reviewed assessments, and complete policies before freezing the published version and selecting it for new enrollments. A stale or incomplete publication request does not replace the existing published version. |
 | Assessment finalisation | Verify attempt ownership, the applicable reviewed assessment version, and valid complete answers. Persist submitted answers, backend-calculated results, and topic outcomes consistently. Repeated submission uses the attempt identity and preserves the existing authoritative result. |
 | Course completion | Evaluate the student's pinned version, stored lesson and assessment evidence, and prerequisite completions. Create the unique verified completion record atomically. The badge is derived from that same record, with no separate award write. |

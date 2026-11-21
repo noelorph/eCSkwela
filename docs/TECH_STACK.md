@@ -2,7 +2,7 @@
 
 **Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Last updated:** 2026-11-18
+**Last updated:** 2026-11-21
 
 ## Purpose and scope
 
@@ -30,10 +30,10 @@ The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves arc
 | Runtime schema validation | Zod | Defines reusable schemas for untrusted API inputs and generated JSON. Catalogue checks, prerequisite rules, and cycle detection remain shared backend business rules. |
 | Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](../OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
 | Identity service | Supabase Auth | Provides email confirmation, password recovery, sessions, and administrator TOTP MFA. Application approval, account status, roles, and ownership remain backend-controlled decisions. SYSTEM_DESIGN.md defines current access and live-session checks. |
-| Authentication email delivery | Resend free plan through Supabase Auth custom SMTP | Sends confirmation and password-recovery emails from a verified domain controlled by the project. The authentication email arrangement below defines the no-additional-spend constraint; setup and delivery evidence remain under OI-003. |
+| Authentication email delivery | Resend free plan through Supabase Auth custom SMTP | Sends confirmation and password-recovery emails from a verified domain controlled by the project. OI-003 records observed delivery and remaining verification for the approved no-cost arrangement. |
 | Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
-| Verified server contexts | `@supabase/server` | Verifies credentials and supplies appropriate server contexts. Identity verification does not replace current account-status, role, ownership, or MFA checks. Privileged access remains restricted to authorised backend work. |
+| Verified server contexts | `@supabase/server` | Approved for credential verification and scoped server contexts. The Phase 1 composition is described under the package baseline. Current account, ownership, and MFA checks apply independently of credential verification. |
 | Data queries | `@supabase/supabase-js` | Provides the selected data-access client. Backend operations and database access restrictions continue to enforce the approved business boundaries. |
 | Schema migration tooling | Supabase CLI with version-controlled SQL migrations | Tracks database changes using the selected database platform's tooling. Entity definitions and migration conventions belong in `DATA_MODEL.md`. |
 | Text-lesson authoring | Markdown editor with preview | Keeps imported and manually authored lessons editable, including headings, code blocks, and tables. Original files and source references remain separate preserved records. |
@@ -45,7 +45,7 @@ The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves arc
 | Business-rule and integration tests | Vitest | Tests shared backend rules and critical integration behaviour, including authorisation, grading, completion, graph validation, imports, and history preservation. |
 | Complete workflow tests | Playwright | Verifies administrator, professor, and student journeys in a real browser. Includes behaviour that unit tests cannot establish. |
 | Automated accessibility checks | `@axe-core/playwright` | Adds automated accessibility checks to browser workflows. Manual keyboard and screen-reader checks remain required. |
-| Static and build checks | ESLint, TypeScript checks, and the Next.js build | Retains the existing lint and build tools and adds explicit type verification to the required check suite during implementation. |
+| Static and build checks | ESLint, TypeScript checks, and the Next.js build | The repository provides separate lint, typecheck, and build commands. The typecheck generates the Next.js route types before running TypeScript. |
 | Initial demonstration arrangement | Local application and worker; hosted Supabase and live OpenAI | Uses the development machine as the initial demonstration environment. Requires internet access. Services outside OpenAI must stay within available free allocations; any additional paid service requires a separate decision. |
 | Isolated database testing | Existing hosted `eCSkwela-test` project | Separate target for migration, permission, and integration tests, with its own data, Auth users, Storage, Queues, and credentials. A local Supabase/Docker stack is excluded. |
 
@@ -59,7 +59,7 @@ The approved authentication email provider is Resend's free plan, configured as 
 
 The sender must use a domain whose DNS records the project can control and verify. A GitHub Student Developer Pack domain offer is a possible no-cost route, conditional on student approval, eligibility, redemption, available domain terms, and suitable DNS control; it is not an established resource. Recheck the [student offers](https://education.github.com/pack), [Resend domain requirements](https://resend.com/docs/dashboard/domains/introduction), and [current plan limits](https://resend.com/pricing) before setup.
 
-No additional spend is authorised for domain registration or renewal, provider upgrades, or overages. Remain within verified free allocations; if no suitable no-cost arrangement is available, email setup remains incomplete. Any later proposal for additional service cost requires the separate OI-006 decision. [OI-003](../OPEN_ITEMS.md#oi-003) tracks the remaining domain input, SMTP configuration, and live delivery evidence. Provider selection alone does not establish working confirmation or password recovery.
+Use verified free allocations for domain and service costs. A later proposal for paid registration, renewal, provider upgrades, or overages requires the separate OI-006 decision. Record SMTP configuration and actual receipt for the intended environment, including confirmation and recovery link behaviour. See [OI-003](../OPEN_ITEMS.md#oi-003) for the isolated test result and remaining demo verification.
 
 ## AI pricing and verification baseline
 
@@ -71,7 +71,7 @@ Structured outputs constrain the response shape. The application still handles r
 
 ## Existing package baseline
 
-These declarations were read from [package.json](../package.json) on 2026-11-16. The application selections above are approved; this inventory does not independently approve every installed package or its eventual role. Exact dependency resolution remains in [package-lock.json](../package-lock.json).
+The Phase 1 inventory reflects the declarations at commit `4c4e2bc` on 2026-11-21. The exact dependency resolution is recorded in the lockfile. See [package.json](../package.json) and [package-lock.json](../package-lock.json).
 
 | Packages | Declared version |
 | --- | --- |
@@ -82,12 +82,16 @@ These declarations were read from [package.json](../package.json) on 2026-11-16.
 | `@supabase/supabase-js` | `2.119.0` |
 | `@supabase/ssr` | `0.12.7` |
 | `@supabase/server` | `1.9.2` |
+| `zod` | `4.6.7` |
+| `vitest` | `4.1.12` |
+| `@playwright/test` | `1.65.0` |
+| `@axe-core/playwright` | `4.14.0` |
 | `eslint` | `^9` |
 | `eslint-config-next` | `16.4.6` |
 
-The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](../OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
+Phase 1 uses `@supabase/ssr` for cookie-aware clients and session refresh. The access module verifies the user through `@supabase/supabase-js` `getUser()` and reads current access through the database. `@supabase/server` is declared for the approved composition. The implementation status of that composition is tracked in OI-015. See the [server client](../src/lib/supabase/server.ts), [current access module](../src/lib/access/require-current-access.ts), and [OI-015](../OPEN_ITEMS.md#oi-015).
 
-The observed local runtime was Node.js `24.22.1` with npm `11.19.1`. These observations establish the starting environment, not a compatibility or performance result. Exact hardware, operating system, network, browser versions, and measurements must accompany later verification evidence.
+The CI and demo release workflows pin Node.js `24.22.1` and npm `11.19.1`. The demo release workflow also pins Supabase CLI `3.2.0`, the version recorded in the Phase 1 tooling evidence. Record the exact runtime, browser, and measurement environment used for verification. See [CI](../.github/workflows/ci.yml), the [demo release workflow](../.github/workflows/demo-release.yml), and [testing standards](standards/TESTING.md).
 
 A local Supabase stack is excluded for the development machine because of its Docker resource and thermal impact. The approved isolated database target is the existing hosted `eCSkwela-test` project. This constraint does not change the approved local Next.js application and worker with hosted Supabase; OCR and other worker tasks still consume local CPU.
 

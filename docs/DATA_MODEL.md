@@ -2,9 +2,9 @@
 
 **Status:** Approved data-model baseline. Delivery status and human inputs are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Document version:** 1.3
+**Document version:** 1.4
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-21
 
 ## Purpose and ownership
 
@@ -12,7 +12,7 @@ The data model preserves the distinction between student claims and assessed evi
 
 [GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
 
-The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
+The logical relationships and record catalogue describe the approved prototype model. The identity catalogue also records the physical constraints and supporting records implemented in Phase 1. SYSTEM_DESIGN.md owns workflow contracts and limits. See [OPEN_ITEMS.md](../OPEN_ITEMS.md) for implementation, operational work, content inputs, and evidence.
 
 Entity diagrams show logical relationships. Derived badges and the evidence-snapshot component do not imply additional mutable award tables or a second graph store; the principal record catalogue defines their approved representation.
 
@@ -33,7 +33,7 @@ Entity diagrams show logical relationships. Derived badges and the evidence-snap
 | Account application | Belongs to an application profile and records a requested student or professor role and the administrator's decision. Application history remains separate from current account access. |
 | Account access state | An approved account has one active role: student, professor, or administrator. Approval and suspension are distinct conditions. Authorisation fields use protected server-only records, separate from user-editable profile fields. |
 
-An application profile has one identity and can have application-history records. A requested role is not an approved role. Administrator provisioning remains restricted to trusted setup or an authorised administrator, and role changes preserve historical learning records. See FR-AUTH-01–04 and FR-ROLE-01–04.
+An application profile has one identity and retains its application history. Phase 1 allows one application per profile. The application records the requested role and the decision, while protected access records hold the assigned role and current status. Administrator provisioning remains restricted to trusted setup or an authorised administrator, and role changes preserve historical learning records. See FR-AUTH-01–04 and FR-ROLE-01–04.
 
 A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
@@ -41,7 +41,7 @@ A unique identity reference prevents duplicate profiles. The provisioning and re
 
 | Required input | Storage responsibility |
 | --- | --- |
-| Full name | Application profile. |
+| Full name | Application profile. Phase 1 trims the name and limits it to 200 UTF-16 code units. |
 | Email | Supabase Auth identity and its verification workflow. |
 | Password | Supabase Auth credential handling; no application password copy. |
 | Requested student or professor role | Account application. The request does not grant the role. |
@@ -189,15 +189,19 @@ The `private` schema below is server-only and excluded from direct Data API expo
 
 | Record | Principal fields | Integrity requirements |
 | --- | --- | --- |
-| `profiles` | `id`, `full_name`, `created_at`, `updated_at` | Primary key `id` references the Auth user's primary key. Full name is nonblank. One profile per application identity. |
-| `private.account_access` | `profile_id`, `role?`, `approval_status`, `account_status`, `updated_at` | One access record per profile. Approved access requires a valid assigned role and an active account. Applicants cannot self-assign authorisation fields. |
-| `account_applications` | `id`, `profile_id`, `requested_role`, `status`, `reviewed_by?`, `reviewed_at?`, `created_at` | Requested role is student or professor. Reviewed decisions retain the authorised reviewer and time. |
+| `profiles` | `id`, `full_name`, `created_at`, `updated_at` | Primary key `id` references the Auth user. The name is nonblank and at most 200 UTF-16 code units. Current approved access and ownership govern profile reads and full-name updates. |
+| `private.account_access` | `profile_id`, `role?`, `approval_status`, `account_status`, `administrator_factor_id?`, `updated_at` | One access record per profile. Approved access requires a valid assigned role and an active account. Administrative access also requires a live session verified with the bound Auth factor. |
+| `account_applications` | `id`, `profile_id`, `requested_role`, `status`, `reviewed_by?`, `reviewed_at?`, `created_at` | At most one application per profile in Phase 1. Requested role is student or professor. Reviewed decisions retain the authorised reviewer and time in protected columns. Applicant reads select permitted fields under row-level security. |
+| `private.applicant_rejection_reasons` | `application_id`, `reason` | One applicant-facing reason per rejected application. The stored reason has 1–500 characters after trimming. Scoped operations return it to the applicant or authorised administrator. Legacy decisions without a row use the default rejection message. |
+| `private.administrator_provisioning_operators` | `user_id` | Trusted setup registers the Auth identities permitted to authorise administrator provisioning. |
+| `private.administrator_setup_authorizations` | `id`, `operator_id`, `operator_session_id`, `target_id`, `reason`, `expires_at` | Ties the setup reference and target to a live registered operator session. The authorisation expires after 15 minutes and is consumed when assignment succeeds. The audit event records the operator. |
+| `private.password_recoveries` | `handle_digest`, `token_fingerprint`, `session_id`, `form_id`, `sealed_session?`, `expires_at` | Unique handle digest, token fingerprint, and Auth session reference. The record holds encrypted Auth authorisation for one form until the earlier of ten minutes or token expiry. Claiming the record clears the ciphertext and keeps the fingerprint until expiry. |
 | `specialisations` | `id`, `slug`, `name` | Unique slug; seed the twelve supported areas defined in REQUIREMENTS.md. |
 | `topics` | `id`, `slug`, `name` | Unique slug and nonblank label; reviewed mappings supply the educational meaning. |
 | `student_interests` | `id`, `student_id`, `text`, `topic_id?`, `updated_at` | Student ownership, nonblank text, optional canonical topic. Preserve unmatched interests. |
 | `student_claimed_skills` | `id`, `student_id`, `text`, `topic_id?`, `updated_at` | Student ownership and optional topic mapping. These records are claims, not assessed results. |
 
-Email, password, verification, sessions, and authentication factors remain Auth-managed. SYSTEM_DESIGN.md requires live Auth session checks for protected user operations; application tables do not introduce a second session or TOTP-secret store. An account application can be pending, approved, or rejected. Current account access separately records approval and active, suspended, or deactivated status. Trusted administrator provisioning must establish the same protected access state and audit evidence without relying on a public application for an administrator role.
+Email, password, verification, sessions, and authentication factors remain Auth-managed. The bound authenticator ID is a reference to an Auth factor. The recovery record holds a temporary authorisation to update the Auth password and uses a live Auth session check before it can be claimed. An application can be pending, approved, or rejected. Current access separately records approval and active, suspended, or deactivated account status. See the [identity workflow](SYSTEM_DESIGN.md#identity-verification-and-recovery) and [administrator MFA](SYSTEM_DESIGN.md#administrator-mfa).
 
 ### Content and learning records
 
@@ -248,7 +252,7 @@ The same source counts support result displays and grading. Display rounding mus
 | `processing_jobs` | `id`, `owner_id`, `kind`, `request_key`, `retry_of_job_id?`, source/target references, input draft revision, state, queue reference, result/failure metadata, non-AI retry count, execution token and claim expiry, acceptance/deadline/execution times, cumulative active time | Owns application processing status. SYSTEM_DESIGN.md defines states, polling, deadlines, claim renewal, and retry rules. Only a current claim can commit; internal claim metadata remains restricted to the backend. Explicit paid retries link to their prior job. Request keys prevent duplicate job creation within the owner's operation scope. Native queue identifiers retain their provider type. Version/revision checks prevent stale results from replacing newer saved work. |
 | `private.ai_budgets` | `id`, allocation scope, USD limit, demonstration reserve and spending-phase settings | One governing allocation for the prototype's real paid work. The approved total is $5; SYSTEM_DESIGN.md owns phase ceilings, held amounts, release rules, and the real-ledger environment. Delivery status is tracked in OPEN_ITEMS.md. |
 | `private.ai_calls` | `id`, `job_id`, `budget_id`, `spending_phase`, paid-attempt reference, model, provider request reference, usage and pricing snapshots, reserved/actual USD amounts, outcome and times | Retains a reservation for each proposed paid call and records its actual or unresolved outcome. The phase binds the call to its applicable released ceiling. Costs and token counts are nonnegative. At most one paid attempt per job; a user-requested paid retry uses a new job linked to the prior operation and the same governing budget. Queue redelivery does not authorise another paid attempt. |
-| `private.audit_events` | `id`, `actor_id`, `action`, target type/identifier, required reason, safe metadata, `created_at` | Append-only administrative history. Retains identifiers and reasons even when a permitted draft deletion removes its target. No unnecessary personal content or credentials. |
+| `private.audit_events` | `id`, `actor_id`, `action`, `target_type`, `target_id`, `reason`, `metadata`, `created_at` | Append-only administrative history. New Phase 1 application decisions record the reviewer and new administrator assignments record the registered operator. Retains identifiers and reasons even when a permitted draft deletion removes its target. Keep metadata limited to the operation. |
 
 Version-scoped foreign keys, including composite foreign keys where needed, must enforce that course versions, lessons, questions, options, attempts, and path nodes belong to their stated parents. Required supporting version references belong in the actual migration. Uniqueness, foreign keys, and ordinary value checks are database constraints; cross-record scoring, publication, prerequisite, and graph rules retain their shared backend owners and transactional safeguards.
 
@@ -279,7 +283,7 @@ These are approved model constraints and preservation requirements. [OPEN_ITEMS.
 | Learning evidence | Preserve submitted attempts, answers, results, completion records, and badges. |
 | Unpublished draft versions | May be permanently deleted when unreferenced, without deleting a published version or related learning history. |
 
-There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](../OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
+Preserve the durable records listed above during the prototype. Temporary password-recovery records expire under the identity workflow and expired rows are cleared when a later recovery record is stored. Retained records and files remain subject to role and ownership checks. Post-evaluation retention and permanent-erasure procedures are deferred under [OI-032](../OPEN_ITEMS.md#oi-032).
 
 ## Database conventions and standards
 
@@ -301,9 +305,9 @@ Supabase CLI-managed, version-controlled SQL migrations are approved in `TECH_ST
 
 Keep reproducible sample inserts separate from schema migrations. Seeds identify sample accounts and content, cover the agreed twelve areas, and preserve the distinction between functional professor-role review and real academic evaluation. Attempts and achievements seeded as isolated test fixtures must be labelled as such and cannot be reported as actual student accomplishments. Fixture usage cannot be reported as live AI spending or independent review evidence. Credentials are not committed as seed data.
 
-Verify migrations, constraints, role and ownership restrictions, and reproducible sample data against the approved hosted `eCSkwela-test` project identified in TECH_STACK.md. Document the target and versions actually used. Test resets and seeds are restricted to that isolated target and do not erase demonstration data or the real paid-call ledger. This workflow does not require a local Supabase/Docker stack. Applying migrations and proving checks remain implementation work.
+Verify migrations, constraints, role and ownership restrictions, and reproducible sample data against the approved hosted `eCSkwela-test` project identified in TECH_STACK.md. Document the target and versions actually used. Restrict test resets and seeds to that isolated target and preserve demonstration data and the real paid-call ledger. The demo release gate checks the exact release migration history and inspects the required Auth and recovery schema on the demo target. See the [release workflow](../.github/workflows/demo-release.yml).
 
-**Applied database migration history:** None created or applied by this task. The version history below describes this document, not deployed schema versions.
+The Phase 1 source ledger at `4c4e2bc` contains 13 SQL migrations through `20261121041442_share_password_recovery.sql`. Record the applied versions and verification for each target under OI-014 and OI-023. The table below records this document's version history. See the [source ledger](../supabase/migrations), [database work](../OPEN_ITEMS.md#oi-014), and [hosted readiness](../OPEN_ITEMS.md#oi-023).
 
 | Document version | Date | Approved change |
 | --- | --- | --- |
@@ -315,6 +319,7 @@ Verify migrations, constraints, role and ownership restrictions, and reproducibl
 | 1.1 | 2026-11-16 | Selected the existing hosted eCSkwela-test project for isolated database tests; excluded a local Supabase/Docker stack and clarified test-fixture evidence labels. |
 | 1.2 | 2026-11-16 | Integrated approved system contracts: live-session access, recommendation snapshots and graph fields, processing claims/deadlines/retry history, extraction confirmation, review invalidation, completion policies, and private video metadata. Detailed behaviour remains owned by SYSTEM_DESIGN.md. |
 | 1.3 | 2026-11-17 | Reconciled decision status and moved outstanding work to OPEN_ITEMS.md. Approved entities, record fields, constraints, and prototype preservation policies remain unchanged. |
+| 1.4 | 2026-11-21 | Recorded the Phase 1 identity schema, administrator factor binding and provisioning, temporary recovery records, and migration ledger. |
 
 ## Open items
 

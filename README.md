@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# eCSkwela
 
-## Getting Started
+eCSkwela is an AI-assisted supplementary learning platform for computer science students. The prototype is designed to use interests, self-reported skills, diagnostic results, and course performance to recommend an explained sequence of available courses. See [GOALS.md](GOALS.md) and [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
-First, run the development server:
+Phase 1 provides student and professor registration, email confirmation, application status, administrator review, password sign-in and recovery, and profile settings. Administrators enrol an authenticator through trusted setup and verify it at sign-in. The development roadmap and open-items register record delivery and verification status. See [ROADMAP.md](ROADMAP.md) and [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Local application
+
+Use Node.js `24.22.1` and npm `11.19.1`, the versions pinned in CI. Application development uses hosted Supabase. Hosted integration and browser tests use the separate `eCSkwela-test` project. See the [approved environments](docs/TECH_STACK.md#approved-supabase-environments).
+
+```sh
+npm ci
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For a new setup, create `.env.local` from `.env.example` and supply the intended environment values.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the intended hosted project's URL and publishable key.
+- Set `PASSWORD_RECOVERY_ENCRYPTION_KEY` to a server-only base64url value generated from 32 random bytes. Use the same value across application instances for that environment. See [.env.example](.env.example).
+- For public email callbacks, set `APP_ORIGIN` to the exact HTTPS origin without a path or trailing slash. Align the hosted Auth Site URL and templates with `/auth/confirm` and `/auth/recovery`. Loopback development can omit `APP_ORIGIN`. See the [identity workflow](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery).
+- Keep keys and other credentials in the local or hosted environment. Trusted administrator provisioning uses a separate owner-operated command. See [administrator MFA](docs/SYSTEM_DESIGN.md#administrator-mfa).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sh
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000) to sign in or apply for a student or professor account.
 
-To learn more about Next.js, take a look at the following resources:
+## Verification and demonstration
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run lint, typecheck, unit tests, and build from the repository root. The testing standards describe the guarded hosted integration and Chromium setup and the live email checks. See [TESTING.md](docs/standards/TESTING.md).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The manual demo release workflow checks hosted Auth, callbacks, and the release schema before it packages the verified source commit. Rehearsal and acceptance depend on the recorded evidence for the applicable open items. See the [demo release workflow](.github/workflows/demo-release.yml) and [acceptance evidence](docs/REQUIREMENTS.md#acceptance-evidence).

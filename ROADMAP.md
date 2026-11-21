@@ -1,8 +1,8 @@
 # eCSkwela roadmap
 
-**Updated:** November 17, 2026 · **Finish target:** November 25 · **Demonstration:** November 26
+**Updated:** November 21, 2026 · **Finish target:** November 25 · **Demonstration:** November 26
 
-**Starting point:** Specifications and application scaffold exist. The product milestones below remain unverified. Target dates are provisional and at risk.
+Phase 1 account and access workflows, schema migrations, and guarded tests are in the repository. Earlier test results are recorded against their original runs. The demonstration target dates are provisional and at risk.
 
 Foundation → Learning → Files and processing → AI and paths → Evaluation and demonstration
 
@@ -11,6 +11,8 @@ Check off an outcome only when its linked open items contain supporting evidence
 ## 1. Foundation and access · November 17–18
 
 **Milestone:** Each role can securely access its part of the application.
+
+The earlier isolated runs cover the foundation schema, role and session checks, account journeys, and live Auth mail. Release verification for the subsequent Auth and UI changes and representative human review are pending. Administrator factor reset is unavailable under the recorded recovery decision. See the [technical checks](OPEN_ITEMS.md#oi-024), [email evidence](OPEN_ITEMS.md#oi-003), [accessibility review](OPEN_ITEMS.md#oi-029), and [MFA recovery decision](OPEN_ITEMS.md#oi-004).
 
 - [ ] Development and isolated test environments are reproducible; automated checks run. ([Tooling](OPEN_ITEMS.md#oi-013), [setup](OPEN_ITEMS.md#oi-022), [hosted readiness](OPEN_ITEMS.md#oi-023))
 - [ ] Initial database records and role/ownership protections work. ([Database](OPEN_ITEMS.md#oi-014))

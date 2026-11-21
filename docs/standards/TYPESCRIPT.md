@@ -13,7 +13,7 @@ Applies to the application and worker. See [CODING_STANDARDS.md](CODING_STANDARD
 ## Types that explain the data
 
 - Infer obvious local values and component return types. Declare parameter and return types for exported business operations and shared helpers, including `Promise<T>` for asynchronous results.
-- Keep types beside their implementation or schema; export only what callers need. Reuse generated database types once schema/type generation exists.
+- Keep types beside their implementation or schema and export only what callers need. Reuse the generated public schema types for database callers. Regenerate them from the same hosted test target after verifying schema changes. See [database.types.ts](../../src/lib/supabase/database.types.ts) and the [migration workflow](../DATA_MODEL.md#migrations-and-version-history).
 - Use `type` for unions and aliases, and `interface` for extensible object contracts. Prefer plain data shapes to data-only classes or elaborate generics.
 - Represent alternatives with discriminated unions and narrow by their discriminator. Handle every variant; use a `never` check when a switch must remain exhaustive.
 - Use optional properties for omitted values and `T | null` for explicit nulls. Preserve provider representations unless a caller needs conversion.
@@ -37,8 +37,6 @@ const missingEvidence = { status: "unknown" } satisfies TopicEvidence;
 - Type annotations, `as`, and `satisfies` do not validate runtime data. Parse at the boundary, then call the responsible backend rules for access, references, and state transitions.
 - Do not use `any`, double assertions, non-null assertions, or `@ts-ignore` to hide missing checks. Isolate unavoidable library-typing exceptions with a reason; use `@ts-expect-error` only for a documented, intentional error.
 - Validate required environment values before use. Send only authorised, serialisable data across client and JSON boundaries; keep privileged clients server-side.
-
-Zod example (dependency setup pending):
 
 ```ts
 import { z } from "zod";

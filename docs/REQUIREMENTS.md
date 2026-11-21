@@ -2,9 +2,9 @@
 
 **Project Name:** eCSkwela
 
-**Version:** 1.1
+**Version:** 1.2
 
-**Last Updated:** 2026-11-17
+**Last Updated:** 2026-11-21
 
 ## Scope and constraints
 
@@ -91,6 +91,8 @@ Each specialisation needs at least one small, working demonstration path. Course
 #### FR-AUTH-01: Registration
 
 The system **SHALL** accept registration with the required information and a requested student or professor role. Registration **MUST NOT** grant approved-user access or an administrator role by itself.
+
+Verify the full registration journey from valid signup through email confirmation. In Phase 1, confirming the signup email provisions the linked profile and pending application. Check the stored application and requested role after confirmation, and verify the applicant can view that status after password sign-in. Record signup submission, email delivery, and application creation as distinct observations. See the [identity workflow](SYSTEM_DESIGN.md#identity-verification-and-recovery).
 
 **Acceptance Criteria:**
 
