@@ -1,0 +1,142 @@
+/* Next can retain inactive routes with display: none after navigation. */
+body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.phase-one-page,
+.account-site-header:has(~ .phase-one-page:not([hidden], [style*="display: none"])) {
+  --access-canvas: #e8edf3;
+  --access-surface: #fff;
+  --access-ink: #172033;
+  --access-body: #46536a;
+  --access-border: #d7dfe9;
+  --access-control: #64748b;
+  --access-primary: #171c23;
+  --access-accent: #1d4ed8;
+  --access-selected: #eaf0fc;
+  --access-quiet: #f1f4f8;
+  --access-danger: #9f2525;
+  --access-danger-surface: #fce8e7;
+  --access-target: 2.75rem;
+  --access-radius-control: 0.75rem;
+  --access-radius-panel: 1.5rem;
+}
+
+.phase-one-page {
+  flex: 1;
+  padding: 1rem;
+  background: var(--access-canvas);
+  color: var(--access-ink);
+  font: 1rem/1.5 var(--font-geist-sans), sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.account-site-header:has(~ .phase-one-page:not([hidden], [style*="display: none"])) {
+  justify-content: flex-start;
+  background: var(--access-surface);
+  color: var(--access-ink);
+  border-color: var(--access-border);
+  font: 600 1.125rem/1.25 var(--font-geist-sans), sans-serif;
+
+  &::before {
+    content: "</>" / "";
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 0.625rem;
+    background: var(--access-primary);
+    color: var(--access-surface);
+    font-size: 0.875rem;
+  }
+
+  & .account-menu {
+    margin-inline-start: auto;
+  }
+}
+
+.phase-one-panel {
+  max-inline-size: 35rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border: 1px solid var(--access-border);
+  border-radius: var(--access-radius-panel);
+  background: var(--access-surface);
+}
+
+.phase-one-heading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.phase-one-heading h1 {
+  inline-size: fit-content;
+  border-radius: 0.25rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 2.125rem;
+  letter-spacing: -0.025em;
+}
+
+.phase-one-heading p {
+  color: var(--access-body);
+}
+
+.phase-one-page :focus-visible {
+  outline: 2px solid var(--access-accent);
+  outline-offset: 2px;
+}
+
+.phase-one-page [data-phase-one-action="primary"] {
+  --access-action-background: var(--access-primary);
+  --access-action-hover: var(--access-body);
+  --access-action-color: var(--access-surface);
+}
+
+.phase-one-page [data-phase-one-action="secondary"] {
+  --access-action-border: var(--access-control);
+}
+
+.phase-one-page :is(button, a):where([data-phase-one-action], [data-phase-one-action] button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--access-target);
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--access-action-border, transparent);
+  border-radius: 999px;
+  background: var(--access-action-background, var(--access-surface));
+  color: var(--access-action-color, var(--access-ink));
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.phase-one-page button[data-phase-one-action]:disabled,
+.phase-one-page [data-phase-one-action] button:disabled {
+  background: var(--access-quiet);
+  color: var(--access-body);
+  cursor: wait;
+}
+
+@media (hover: hover) {
+  .phase-one-page :is(button, a):where([data-phase-one-action], [data-phase-one-action] button):not(:disabled):hover {
+    background: var(--access-action-hover, var(--access-quiet));
+  }
+}
+
+@media (min-width: 40rem) {
+  .phase-one-page,
+  .phase-one-panel {
+    padding: 2rem;
+  }
+
+  .phase-one-heading h1 {
+    font-size: 2.125rem;
+    line-height: 2.5rem;
+  }
+}

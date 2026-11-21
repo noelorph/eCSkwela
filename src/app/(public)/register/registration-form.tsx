@@ -59,7 +59,7 @@ export function RegistrationForm() {
           {roleError}
         </p>}
       </fieldset>
-      <button className={styles.submit} type="submit" disabled={pending}>
+      <button data-phase-one-action="primary" type="submit" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </button>
     </form>

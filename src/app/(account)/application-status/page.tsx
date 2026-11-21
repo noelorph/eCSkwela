@@ -9,6 +9,8 @@ import { createClient } from "@/src/lib/supabase/server";
 import { SignOutForm } from "@/src/components/account/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "./refresh-status-button";
+import "@/src/styles/phase-one.css";
+import styles from "./application-status.module.css";
 
 async function refreshApplicationStatus() {
   "use server";
@@ -18,7 +20,18 @@ async function refreshApplicationStatus() {
 export const metadata = { title: "Application status" };
 
 export default function ApplicationStatusPage() {
-  return <Suspense fallback={<p role="status">Checking your application…</p>}><ApplicationStatus /></Suspense>;
+  return (
+    <main className="phase-one-page">
+      <div className={`phase-one-panel ${styles.panel}`}>
+        <div className="phase-one-heading">
+          <PageTitle>Application status</PageTitle>
+        </div>
+        <Suspense fallback={<p className={styles.copy} role="status">Checking your application…</p>}>
+          <ApplicationStatus />
+        </Suspense>
+      </div>
+    </main>
+  );
 }
 
 async function ApplicationStatus() {
@@ -37,11 +50,14 @@ async function ApplicationStatus() {
     .eq("profile_id", identity.user.id)
     .maybeSingle();
   if (applicationError) {
-    return <main className="account-surface">
-      <PageTitle>Application status</PageTitle>
-      <p role="alert">Application status could not be loaded.</p>
-      <RetryButton />
-    </main>;
+    return (
+      <>
+        <p role="alert">Application status could not be loaded.</p>
+        <div className={styles.actions} data-phase-one-action="primary">
+          <RetryButton />
+        </div>
+      </>
+    );
   }
   if (!application || application.status !== (role ? "approved" : state)) {
     redirect("/restricted");
@@ -58,26 +74,39 @@ async function ApplicationStatus() {
     : null;
 
   return (
-    <main className="account-surface">
-      <PageTitle>Application status</PageTitle>
-      <dl>
-        <dt>Requested role</dt>
-        <dd>{application.requested_role === "student" ? "Student" : "Professor"}</dd>
-        <dt>Status</dt>
-        <dd className={state === "pending" ? "account-pending" : undefined}>{status}</dd>
+    <>
+      <p className={styles.copy}>
+        {state === "pending" && (
+          <>Your {application.requested_role} application is pending review. We’ll let you know when a decision is available.</>
+        )}
+        {state === "rejected" && "Your application was not approved."}
+        {role && <>Your application is approved. You can continue to your {role} home.</>}
+      </p>
+      <dl className={styles.facts}>
+        <div>
+          <dt>Requested role</dt>
+          <dd>{application.requested_role === "student" ? "Student" : "Professor"}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd aria-live="polite">
+            <span className={styles.status} data-status={application.status}>{status}</span>
+          </dd>
+        </div>
       </dl>
-      {state === "pending" && <p>Your {application.requested_role} application is pending review. We’ll let you know when a decision is available.</p>}
-      {state === "rejected" && <>
-        <p>Your application was not approved.</p>
-        {reason && <p>{reason}</p>}
-      </>}
-      {role && <p>Your application is approved. You can continue to your {role} home.</p>}
-      {role ? <Link href={`/${role}`}>Continue</Link> : (
-        <form action={refreshApplicationStatus}>
-          <RefreshStatusButton />
-        </form>
-      )}
-      <SignOutForm />
-    </main>
+      {reason && <p className={styles.reason}>{reason}</p>}
+      <div className={styles.actions}>
+        {role ? (
+          <Link data-phase-one-action="primary" href={`/${role}`}>Continue</Link>
+        ) : (
+          <form data-phase-one-action="primary" action={refreshApplicationStatus}>
+            <RefreshStatusButton />
+          </form>
+        )}
+        <div className={styles.signOut} data-phase-one-action="secondary">
+          <SignOutForm />
+        </div>
+      </div>
+    </>
   );
 }
