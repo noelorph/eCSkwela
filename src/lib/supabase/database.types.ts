@@ -98,6 +98,7 @@ export type Database = {
       }
       current_access_role: { Args: never; Returns: string }
       current_administrator_factor: { Args: never; Returns: string }
+      current_auth_session_is_live: { Args: never; Returns: boolean }
       review_application_decision: {
         Args: {
           application_id: string

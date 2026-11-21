@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  logging: {
+    incomingRequests: { ignore: [/^\/auth\/(?:confirm|recovery)(?:\/|\?|$)/] },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

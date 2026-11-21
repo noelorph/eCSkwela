@@ -14,14 +14,14 @@ export async function revokeCurrentSession(): Promise<boolean> {
   const token = session.session.access_token;
   const { url, key } = staged;
   const verifier = createApiClient(url, key, { accessToken: async () => token });
-  const before = await verifier.rpc("sign_in_access_state");
-  if (before.error || typeof before.data !== "string") return false;
+  const before = await verifier.rpc("current_auth_session_is_live");
+  if (before.error || before.data !== true) return false;
 
   const revocation = await client.auth.signOut({ scope: "local" });
   if (revocation.error) return false;
 
-  const after = await verifier.rpc("sign_in_access_state");
-  if (after.error || after.data !== null) return false;
+  const after = await verifier.rpc("current_auth_session_is_live");
+  if (after.error || after.data !== false) return false;
 
   commitCookies();
   return true;

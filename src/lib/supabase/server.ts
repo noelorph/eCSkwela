@@ -13,7 +13,7 @@ function getServerCredentials(): { url: string; key: string } {
   return { url, key };
 }
 
-export function createRecoveryAuthClient(): SupabaseClient {
+export function createIsolatedAuthClient(): SupabaseClient {
   const { url, key } = getServerCredentials();
   return createApiClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

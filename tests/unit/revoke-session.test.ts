@@ -12,7 +12,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: createVerifier }));
 
 const signOut = vi.fn();
 const getSession = vi.fn();
-const accessState = vi.fn();
+const sessionIsLive = vi.fn();
 const commitCookies = vi.fn();
 
 beforeEach(() => {
@@ -30,28 +30,28 @@ beforeEach(() => {
     url: "https://example.test",
     key: "fixture",
   });
-  createVerifier.mockReturnValue({ rpc: accessState });
-  accessState.mockResolvedValueOnce({ data: "student", error: null });
+  createVerifier.mockReturnValue({ rpc: sessionIsLive });
+  sessionIsLive.mockResolvedValueOnce({ data: true, error: null });
   signOut.mockResolvedValue({ error: null });
 });
 
-test("FR-AUTH-04 ordering commits cookies only after server revocation and denial are confirmed", async () => {
-  accessState.mockResolvedValueOnce({ data: null, error: null });
+test("FR-AUTH-06 commits cookies only after the live Auth session is confirmed revoked", async () => {
+  sessionIsLive.mockResolvedValueOnce({ data: false, error: null });
 
   await expect(revokeCurrentSession()).resolves.toBe(true);
   expect(createClient).toHaveBeenCalledWith({ deferCookieWrites: true });
   expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-  expect(accessState).toHaveBeenCalledTimes(2);
-  expect(accessState.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
-  expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(accessState.mock.invocationCallOrder[1]);
-  expect(accessState.mock.invocationCallOrder[1]).toBeLessThan(commitCookies.mock.invocationCallOrder[0]);
+  expect(sessionIsLive.mock.calls).toEqual([["current_auth_session_is_live"], ["current_auth_session_is_live"]]);
+  expect(sessionIsLive.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
+  expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(sessionIsLive.mock.invocationCallOrder[1]);
+  expect(sessionIsLive.mock.invocationCallOrder[1]).toBeLessThan(commitCookies.mock.invocationCallOrder[0]);
 });
 
 test("FR-AUTH-04 leaves cookies intact when remote sign-out fails", async () => {
   signOut.mockResolvedValue({ error: new Error("Sign-out failed") });
 
   await expect(revokeCurrentSession()).resolves.toBe(false);
-  expect(accessState).toHaveBeenCalledTimes(1);
+  expect(sessionIsLive).toHaveBeenCalledTimes(1);
   expect(commitCookies).not.toHaveBeenCalled();
 });
 
@@ -64,11 +64,20 @@ test("FR-AUTH-04 fails closed when the verified identity has no session", async 
   expect(commitCookies).not.toHaveBeenCalled();
 });
 
+test("FR-AUTH-06 keeps cookies intact when the Auth session is already absent", async () => {
+  sessionIsLive.mockReset().mockResolvedValue({ data: false, error: null });
+
+  await expect(revokeCurrentSession()).resolves.toBe(false);
+  expect(signOut).not.toHaveBeenCalled();
+  expect(commitCookies).not.toHaveBeenCalled();
+});
+
 test.each([
-  { data: "student", error: null },
+  { data: true, error: null },
+  { data: null, error: null },
   { data: null, error: new Error("Session verification failed") },
 ])("FR-AUTH-04 leaves cookies intact when revocation cannot be confirmed (%#)", async (result) => {
-  accessState.mockResolvedValueOnce(result);
+  sessionIsLive.mockResolvedValueOnce(result);
 
   await expect(revokeCurrentSession()).resolves.toBe(false);
   expect(signOut).toHaveBeenCalledOnce();

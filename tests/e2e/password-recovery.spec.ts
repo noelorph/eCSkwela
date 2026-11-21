@@ -32,13 +32,18 @@ test("FR-AUTH-05 accepts a provider recovery link once without granting app acce
     await expect(page).toHaveURL(/\/reset-password\/invalid$/);
     const invalidHash = randomUUID().replaceAll("-", "").padEnd(56, "0");
     await page.goto(`/auth/recovery?type=recovery&token_hash=${invalidHash}`);
+    const continueToReset = page.getByRole("button", { name: "Continue to reset password", exact: true });
+    await continueToReset.click();
     await expect(page).toHaveURL(/\/reset-password\/invalid$/);
     await expect(page.getByLabel("New password")).toHaveCount(0);
 
     const token = await createFixtureRecoveryToken(runId, email);
     const href = `/auth/recovery?type=recovery&token_hash=${encodeURIComponent(token)}`;
     await page.goto(href).catch(() => { throw new Error("Could not open the fixture recovery route"); });
-    await expect(page).toHaveURL(/\/reset-password$/);
+    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+    expect((await page.context().cookies()).some(({ name }) => name === "ecskwela-password-recovery")).toBe(false);
+    await continueToReset.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reset-password");
     expect((await page.context().cookies()).some(({ name }) => /^sb-.*-auth-token/.test(name))).toBe(false);
     await page.reload();
     await page.setViewportSize({ width: 320, height: 700 });
@@ -65,7 +70,8 @@ test("FR-AUTH-05 accepts a provider recovery link once without granting app acce
     await expect(page.getByRole("status").filter({ hasText: "Password updated" })).toBeVisible();
 
     await page.goto(href).catch(() => { throw new Error("Could not open the consumed fixture recovery route"); });
-    await expect(page).toHaveURL(/\/reset-password\/invalid$/);
+    await continueToReset.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reset-password/invalid");
     await expect(page.getByLabel("New password")).toHaveCount(0);
 
     const oldLogin = await client.auth.signInWithPassword({ email, password: oldPassword });

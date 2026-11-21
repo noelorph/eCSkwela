@@ -89,13 +89,14 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
     return href.href;
   }
 
-  async function visitLink(target: Page, href: string, expectedPath: string) {
+  async function visitLink(target: Page, href: string, button: string, expectedPath: string) {
     try {
       await target.goto(href, { timeout: 15_000 });
     } catch {
       throw new Error("Browser could not open the delivered Auth link");
     }
-    expect(new URL(target.url()).pathname).toBe(expectedPath);
+    await target.getByRole("button", { name: button, exact: true }).click();
+    await expect.poll(() => new URL(target.url()).pathname).toBe(expectedPath);
   }
 
   async function requestReset(target: Page) {
@@ -144,7 +145,7 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
 
     const confirmation = deliveredLink(1, "/auth/confirm", "email");
     if (confirmation) {
-      await visitLink(page, confirmation, "/confirm-email/verified");
+      await visitLink(page, confirmation, "Confirm email", "/confirm-email/verified");
       await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
     } else {
       // Continue checking SMTP delivery even when the callback template fails.
@@ -158,7 +159,7 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
 
     const isolated = await browser.newPage();
     try {
-      if (confirmation) await visitLink(isolated, confirmation, "/confirm-email/invalid");
+      if (confirmation) await visitLink(isolated, confirmation, "Confirm email", "/confirm-email/invalid");
       // Recovery uses the same per-address mail interval as confirmation.
       await expect.poll(async () => {
         const user = await findRecipient();
@@ -170,12 +171,12 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
       await expect.poll(() => messages.size, { timeout: 90_000 }).toBe(3);
       const recovery = deliveredLink(2, "/auth/recovery", "recovery");
       if (!recovery) return;
-      await visitLink(page, recovery, "/reset-password");
+      await visitLink(page, recovery, "Continue to reset password", "/reset-password");
       await page.getByLabel("New password").fill(newPassword);
       await page.getByLabel("Confirm password").fill(newPassword);
       await page.getByRole("button", { name: "Update password" }).click();
       await expect(page.getByRole("status").filter({ hasText: "Password updated" })).toBeVisible();
-      await visitLink(isolated, recovery, "/reset-password/invalid");
+      await visitLink(isolated, recovery, "Continue to reset password", "/reset-password/invalid");
     } finally {
       await isolated.close();
     }

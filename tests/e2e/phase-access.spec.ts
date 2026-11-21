@@ -97,7 +97,8 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
     const token = await createFixtureRecoveryToken(runId, studentEmail);
     await page.goto(`/auth/recovery?type=recovery&token_hash=${encodeURIComponent(token)}`)
       .catch(() => { throw new Error("Could not open the fixture recovery route"); });
-    await expect(page).toHaveURL(/\/reset-password$/);
+    await page.getByRole("button", { name: "Continue to reset password", exact: true }).click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reset-password");
     await expectAccessiblePage(page);
     await page.getByLabel("New password").fill(recoveredPassword);
     await page.getByLabel("Confirm password").fill(recoveredPassword);
