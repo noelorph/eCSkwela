@@ -5,7 +5,7 @@ import { submitAndCheckPending } from "../support/pending-request";
 import { withProviderCondition } from "../support/provider-failure";
 
 const publicForms = [
-  { id: "E01", path: "/register", title: "Register", field: "Full name", submit: "Create account" },
+  { id: "E01", path: "/register", title: "Create your account", field: "Full name", submit: "Create account" },
   { id: "E02", path: "/confirm-email", title: "Check your email", field: "Email address", submit: "Resend confirmation email" },
   { id: "E03", path: "/sign-in", title: "Sign in", field: "Email address", submit: "Sign in" },
   { id: "E05", path: "/forgot-password", title: "Reset your password", field: "Email address", submit: "Send reset link" },

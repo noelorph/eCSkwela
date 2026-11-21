@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessiblePage } from "../support/accessibility";
 
 const publicScreens = [
-  { path: "/register", heading: "Register", firstField: "Full name", action: "Create account" },
+  { path: "/register", heading: "Create your account", firstField: "Full name", action: "Create account" },
   { path: "/sign-in", heading: "Sign in", firstField: "Email address", action: "Sign in" },
   { path: "/forgot-password", heading: "Reset your password", firstField: "Email address", action: "Send reset link" },
   { path: "/confirm-email", heading: "Check your email", firstField: "Email address", action: "Resend confirmation email" },

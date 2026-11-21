@@ -1,0 +1,242 @@
+/* Next can retain inactive routes with display: none after navigation. */
+:global(body):has(> .page:not([hidden], [style*="display: none"])) {
+  --access-canvas: #e8edf3;
+  --access-surface: #fff;
+  --access-ink: #172033;
+  --access-body: #46536a;
+  --access-border: #d7dfe9;
+  --access-control: #64748b;
+  --access-primary: #171c23;
+  --access-accent: #1d4ed8;
+  --access-selected: #eaf0fc;
+  --access-quiet: #f1f4f8;
+  --access-danger: #9f2525;
+  --access-danger-surface: #fce8e7;
+  --access-target: 2.75rem;
+  --access-radius-control: 0.75rem;
+  --access-radius-panel: 1.5rem;
+
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.page {
+  flex: 1;
+  padding: 1rem;
+  background: var(--access-canvas);
+  color: var(--access-ink);
+  font: 1rem/1.5 var(--font-geist-sans), sans-serif;
+  overflow-wrap: anywhere;
+}
+
+:global(.account-site-header):has(~ .page:not([hidden], [style*="display: none"])) {
+  justify-content: flex-start;
+  background: var(--access-surface);
+  color: var(--access-ink);
+  border-color: var(--access-border);
+  font: 600 1.125rem/1.25 var(--font-geist-sans), sans-serif;
+
+  &::before {
+    content: "</>" / "";
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 0.625rem;
+    background: var(--access-primary);
+    color: var(--access-surface);
+    font-size: 0.875rem;
+  }
+
+  & :global(.account-menu) {
+    margin-inline-start: auto;
+  }
+}
+
+.panel {
+  max-inline-size: 35rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border: 1px solid var(--access-border);
+  border-radius: var(--access-radius-panel);
+  background: var(--access-surface);
+}
+
+.heading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.heading h1 {
+  inline-size: fit-content;
+  border-radius: 0.25rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 2.125rem;
+  letter-spacing: -0.025em;
+}
+
+.heading p {
+  color: var(--access-body);
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+}
+
+.form label,
+.form legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.form :global(.account-field) {
+  min-inline-size: 0;
+}
+
+.form :global(.account-field) input {
+  inline-size: 100%;
+  min-block-size: var(--access-target);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--access-control);
+  border-radius: var(--access-radius-control);
+  background: var(--access-surface);
+}
+
+.form input[aria-invalid="true"],
+.form fieldset[aria-invalid="true"] .roleOption {
+  border-color: var(--access-danger);
+}
+
+.roleOptions {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.roleOption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: var(--access-target);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--access-control);
+  border-radius: var(--access-radius-control);
+  cursor: pointer;
+}
+
+.roleOption input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--access-accent);
+}
+
+.roleOption:has(input:checked) {
+  border-color: var(--access-accent);
+  background: var(--access-selected);
+}
+
+.submit {
+  min-block-size: var(--access-target);
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  background: var(--access-primary);
+  color: var(--access-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  background: var(--access-quiet);
+  color: var(--access-body);
+  cursor: wait;
+}
+
+@media (hover: hover) {
+  .roleOption:hover {
+    border-color: var(--access-accent);
+  }
+
+  .submit:enabled:hover {
+    background: var(--access-body);
+  }
+}
+
+.errorSummary {
+  padding: 0.75rem 1rem;
+  border-radius: var(--access-radius-control);
+  background: var(--access-danger-surface);
+  color: var(--access-danger);
+  font-size: 0.875rem;
+}
+
+.errorSummary [role="alert"] {
+  font-weight: 600;
+}
+
+.errorSummary ul {
+  margin-block-start: 0.25rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+.errorSummary a,
+.signIn {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.form :global(.account-field-error),
+.roleError {
+  color: var(--access-danger);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.roleError {
+  margin-block-start: 0.5rem;
+}
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--access-target);
+  margin-block-start: 0.5rem;
+  color: var(--access-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.page :focus-visible,
+.roleOption:has(input:focus-visible) {
+  outline: 2px solid var(--access-accent);
+  outline-offset: 2px;
+}
+
+.roleOption input:focus-visible {
+  outline: none;
+}
+
+@media (min-width: 40rem) {
+  .page,
+  .panel {
+    padding: 2rem;
+  }
+
+  .heading h1 {
+    font-size: 2.125rem;
+    line-height: 2.5rem;
+  }
+
+  .roleOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}

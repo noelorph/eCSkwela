@@ -11,13 +11,23 @@ import { expect, test } from "@playwright/test";
 
 test("FR-AUTH-01 exposes only student and professor application roles", async ({ page }) => {
   await page.goto("/register");
-  await expect(page.getByRole("heading", { name: "Register" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   const roles = page.getByRole("group", { name: "Requested role" });
   await expect(roles.getByRole("radio")).toHaveCount(2);
   await expect(roles.getByRole("radio", { name: "Student", exact: true })).not.toBeChecked();
   const professor = roles.getByRole("radio", { name: "Professor", exact: true });
   await professor.check();
   await expect(professor).toBeChecked();
+});
+
+test("FR-AUTH-01 clears the registration password after returning from sign-in", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await page.getByRole("link", { name: "Back to sign in" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByRole("main").getByLabel("Password", { exact: true })).toHaveValue("");
 });
 
 test("FR-AUTH-01 routes malformed confirmation to the local recovery screen", async ({ page }) => {
