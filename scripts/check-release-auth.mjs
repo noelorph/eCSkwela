@@ -9,6 +9,7 @@ const projects = {
   "eCSkwela-test": testRef,
 };
 const passwordSessionMigration = "supabase/migrations/20261120174351_require_password_authenticated_sessions.sql";
+const passwordRecoveryMigration = "supabase/migrations/20261121041442_share_password_recovery.sql";
 const schemaQuery = readFileSync(new URL("./check-demo-schema.sql", import.meta.url), "utf8");
 
 const requiredSettings = {
@@ -62,6 +63,9 @@ function releaseMigrations(sha) {
   const paths = git("ls-tree", "-r", "--name-only", sha, "--", "supabase/migrations").split("\n");
   if (!paths.includes(passwordSessionMigration)) {
     throw new Error("The password-session migration is missing from the release commit.");
+  }
+  if (!paths.includes(passwordRecoveryMigration)) {
+    throw new Error("The password-recovery migration is missing from the release commit.");
   }
   const versions = paths.filter((path) => path.endsWith(".sql")).map((path) => {
     const match = /^supabase\/migrations\/(\d{14})_[a-z0-9_]+\.sql$/.exec(path);
@@ -226,7 +230,8 @@ export async function runAuthReleaseGate(env = process.env, applyMigrations = fa
     if (demoPending.length) throw new Error(`Demo is missing release migrations: ${demoPending.join(", ")}.`);
     record(`Demo migration history matches all ${versions.length} release migrations through ${versions.at(-1)}.`);
     await checkDemoSchema(token);
-    record("Demo foundation tables, row-level security, session functions, and confirmation trigger passed.");
+    record("Demo foundation and recovery tables, row-level security, session and recovery functions, and confirmation trigger passed.");
+    report.push("- Promote only a staged Vercel production deployment whose full Git commit SHA matches the commit above.");
     return 0;
   } catch (error) {
     const failure = `Auth release gate failed. ${error.message}`;

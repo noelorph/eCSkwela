@@ -14,8 +14,16 @@ const testProject = "hoshihrcjuklyyhacktd";
 const migrations = [
   "supabase/migrations/20261119035003_foundation_access.sql",
   "supabase/migrations/20261120174351_require_password_authenticated_sessions.sql",
+  "supabase/migrations/20261121041442_share_password_recovery.sql",
 ];
-const history = [{ version: "20261119035003" }, { version: "20261120174351" }];
+const history = [{ version: "20261119035003" }, { version: "20261120174351" }, { version: "20261121041442" }];
+const recoveryChecks = [
+  "private.password_recoveries",
+  "public.store_password_recovery()",
+  "public.read_password_recovery()",
+  "public.claim_password_recovery()",
+];
+const schemaChecks = ["public.profiles", ...recoveryChecks].map((check_name) => ({ check_name, passed: true }));
 const baseUrl = "https://api.supabase.com/v1/projects";
 const demoHistoryUrl = `${baseUrl}/${demo}/database/migrations`;
 const schemaUrl = `${baseUrl}/${demo}/database/query/read-only`;
@@ -64,7 +72,7 @@ beforeEach(() => {
     endpoints.set(`${baseUrl}/${project}/config/auth`, validSettings);
     endpoints.set(`${baseUrl}/${project}/database/migrations`, history);
   }
-  endpoints.set(schemaUrl, [{ check_name: "public.profiles", passed: true }]);
+  endpoints.set(schemaUrl, schemaChecks);
   request.mockReset().mockImplementation(async (url: string) => {
     const body = endpoints.get(url);
     if (body === undefined) throw new Error("Unexpected Management API request");
@@ -99,7 +107,12 @@ describe("FR-AUTH-01 and FR-AUTH-05 demo release gate", () => {
     ]);
     const [, queryRequest] = request.mock.calls.at(-1) ?? [];
     expect(queryRequest.method).toBe("POST");
-    expect(JSON.parse(queryRequest.body).query).toContain("('private', 'audit_events')");
+    const { query } = JSON.parse(queryRequest.body);
+    expect(query).toContain("('private', 'audit_events')");
+    for (const check of recoveryChecks) {
+      const [schema, name] = check.replace("()", "").split(".");
+      expect(query).toContain(`('${schema}', '${name}'`);
+    }
 
     expect(spawn.mock.calls.map(([, args]) => args)).toEqual([
       ["--run", "test:unit", "--", "confirmation-route.test.ts"],
@@ -113,7 +126,8 @@ describe("FR-AUTH-01 and FR-AUTH-05 demo release gate", () => {
     }
 
     expect(summary()).toContain(commit);
-    expect(summary()).toContain("Demo foundation tables, row-level security, session functions, and confirmation trigger passed.");
+    expect(summary()).toContain("Demo foundation and recovery tables, row-level security, session and recovery functions, and confirmation trigger passed.");
+    expect(summary()).toContain("full Git commit SHA matches the commit above");
     expect(summary()).toContain("foundation schema): passed");
     expect(summary()).not.toContain(fixtureEnvironment.SUPABASE_ACCESS_TOKEN);
   });
@@ -146,6 +160,14 @@ describe("FR-AUTH-01 and FR-AUTH-05 demo release gate", () => {
     expect(await run()).toBe(1);
     expect(request).not.toHaveBeenCalled();
     expect(summary()).toContain("password-session migration is missing");
+  });
+
+  test("blocks when the password-recovery migration is outside the release commit", async () => {
+    git.mockImplementation((_, [, command]) => command === "rev-parse" ? commit :
+      command === "ls-tree" ? migrations.slice(0, 2).join("\n") : "");
+    expect(await run()).toBe(1);
+    expect(request).not.toHaveBeenCalled();
+    expect(summary()).toContain("password-recovery migration is missing");
   });
 
   test("reports mismatched Auth policy and a separate HTTP failure without disclosing upstream fields", async () => {
@@ -197,13 +219,27 @@ describe("FR-AUTH-01 and FR-AUTH-05 demo release gate", () => {
     endpoints.set(demoHistoryUrl, []);
     expect(await run()).toBe(1);
     expect(spawn).toHaveBeenCalledTimes(2);
-    expect(summary()).toContain("Demo is missing release migrations: 20261119035003, 20261120174351");
+    expect(summary()).toContain("Demo is missing release migrations: 20261119035003, 20261120174351, 20261121041442");
   });
 
   test("blocks a demo database with missing application tables even if migration history matches", async () => {
     endpoints.set(schemaUrl, [{ check_name: "public.profiles", passed: false }]);
     expect(await run()).toBe(1);
     expect(summary()).toContain("Demo schema checks failed for public.profiles");
+  });
+
+  test.each([
+    ["missing recovery table", "private.password_recoveries"],
+    ["missing recovery signature", "public.store_password_recovery()"],
+    ["incorrect recovery grants", "public.read_password_recovery()"],
+  ])("fails the gate with %s even if migration history matches", async (_, failedCheck) => {
+    endpoints.set(schemaUrl, schemaChecks.map((row) => ({ ...row, passed: row.check_name !== failedCheck })));
+    expect(await run({}, true)).toBe(1);
+    expect(request.mock.calls.at(-1)?.[0]).toBe(schemaUrl);
+    expect(spawn).toHaveBeenCalledTimes(2);
+    expect(summary()).toContain("Demo migration history matches all");
+    expect(summary()).toContain(`Demo schema checks failed for ${failedCheck}.`);
+    expect(summary()).not.toContain("Promote only a staged Vercel production deployment");
   });
 
   test("dry-runs pending migrations against demo, pushes, then rechecks history and live schema", async () => {
