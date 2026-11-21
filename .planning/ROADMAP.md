@@ -2,7 +2,7 @@
 
 ## Overview
 
-Deliver the approved supplementary-learning prototype through the five natural source milestones: secure access, manual reviewed courses and learning, private files and processing, controlled AI and accepted learning paths, then integrated evaluation and demonstration. All 56 formal requirements have one completion-owning phase; no requirement is deferred and no feature is marked implemented or verified. Full acceptance remains in [REQUIREMENTS.md](REQUIREMENTS.md) and its owning sources.
+Deliver the approved supplementary-learning prototype through five milestones covering secure access, manual reviewed courses and learning, private files and processing, controlled AI and accepted learning paths, and integrated evaluation and demonstration. Each of the 56 formal requirements has one completion-owning phase. [REQUIREMENTS.md](REQUIREMENTS.md) and its owning sources define full acceptance.
 
 Granularity: **standard** (read-only default; no config exists). Phase IDs: **sequential**. The source [root roadmap](../ROADMAP.md) remains provisional, at risk, and unverified. Its windows—November 17–18, 19–20, 21–22, 22–23, and 24–25, 2026—are tentative context, not commitments or new estimates. The demonstration target is November 26, 2026.
 
@@ -10,7 +10,7 @@ Granularity: **standard** (read-only default; no config exists). Phase IDs: **se
 
 Integer phases are the planned work; decimal phases are reserved for later authorised insertions.
 
-- [ ] **Phase 1: Foundation and access** - Applicants and approved users can securely access their permitted account and profile workflows.
+- [x] **Phase 1: Foundation and access** - Applicants and approved users can securely access their permitted account and profile workflows. Completed 2026-11-21.
 - [ ] **Phase 2: Authoring and learning** - A professor can publish a reviewed manual text course and a student can study, receive authoritative results, and earn one verified completion badge.
 - [ ] **Phase 3: Files and processing** - Professors can offer private video lessons and turn supported documents into reviewable source content without losing saved work.
 - [ ] **Phase 4: AI and learning paths** - Students can receive, understand, accept, follow, and revise grounded paths while professors use reviewed AI drafts under enforced spending controls.
@@ -31,7 +31,7 @@ Integer phases are the planned work; decimal phases are reserved for later autho
 4. Each role can recover and change its password through a valid authorisation; expired or invalid recovery cannot change it, and the replaced password no longer permits sign-in.
 5. A user can save permitted profile changes without changing authorisation, then sign out of the current device; subsequent protected operations using that revoked session fail.
 
-Plans: 14/15 have summaries across 10 waves (37 tasks)
+Plans: 15/15 complete across 10 waves (37 tasks). The owner approved the phase, and the redesigned branch passed the isolated hosted and browser checks. [Phase verification](phases/01-foundation-and-access/01-VERIFICATION.md)
 **Wave 1**
 - [x] 01-01-PLAN.md — [Establish the verified test/tool boundary that every Phase 1 change depends on](phases/01-foundation-and-access/01-01-PLAN.md)
 
@@ -61,7 +61,7 @@ Plans: 14/15 have summaries across 10 waves (37 tasks)
 - [x] 01-10-PLAN.md — [Complete authenticated account settings, password change, account menu, remote-first sign-out, and expired-session handling](phases/01-foundation-and-access/01-10-PLAN.md)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 01-12-PLAN.md — [Converge all Phase 1 surfaces on the approved visual/accessibility contract and prove the complete cross-role journey](phases/01-foundation-and-access/01-12-PLAN.md)
+- [x] 01-12-PLAN.md — [Converge all Phase 1 surfaces on the approved visual/accessibility contract and prove the complete cross-role journey](phases/01-foundation-and-access/01-12-PLAN.md)
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [x] 01-09-PLAN.md — [Gate and prove the selected no-cost custom SMTP delivery path](phases/01-foundation-and-access/01-09-PLAN.md)
@@ -209,10 +209,10 @@ Execution order: 1 → 2 → 3 → 4 → 5. Phases 1, 2, and 3 have 15, 7, and 7
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 14/15 | In Progress|  |
+| 1. Foundation and access | 15/15 | Complete | 2026-11-21 |
 | 2. Authoring and learning | 0/7 | Planned | - |
 | 3. Files and processing | 0/7 | Planned | - |
 | 4. AI and learning paths | 0/TBD | Not started | - |
 | 5. Evaluation and demonstration | 0/TBD | Not started | - |
 
-**Coverage:** 56/56 formal requirements mapped exactly once. All phase criteria and implementation/evaluation evidence remain unverified.
+**Coverage:** 56/56 formal requirements mapped exactly once. Phase 1's isolated verification is recorded. Formal acceptance and release evidence follow the applicable requirements and open items.
