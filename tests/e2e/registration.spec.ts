@@ -4,6 +4,7 @@ import {
   assertHostedTestConfiguration,
   createFixtureConfirmation,
   createFixtureRunId,
+  createFixtureUser,
   deleteFixtureUser,
 } from "../support/hosted-project";
 import { expect, test } from "@playwright/test";
@@ -44,28 +45,42 @@ test("FR-AUTH-01 retains non-secret fields when server validation rejects regist
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
 test.describe("provider-generated confirmation link", () => {
-  test("FR-AUTH-01 confirms a link once across simultaneous browser requests and leaves the application pending", async ({ page, browser, baseURL }) => {
+  test("FR-AUTH-01 confirms a link on explicit submission and preserves the existing browser sign-in", async ({ page, browser, baseURL }) => {
     const run = createFixtureRunId();
     const email = `${run}-confirmation@example.com`;
     const password = randomUUID();
     const { userId, token } = await createFixtureConfirmation(run, email, password);
+    const fixtureIds = [userId];
     const other = await browser.newContext({ baseURL });
     try {
+      const signedIn = await other.newPage();
+      const existingEmail = `${run}-existing@example.com`;
+      fixtureIds.push(await createFixtureUser(run, existingEmail, password, {
+        full_name: "Existing Applicant", requested_role: "student",
+      }));
+      await signedIn.goto("/sign-in");
+      await signedIn.getByLabel("Email address", { exact: true }).fill(existingEmail);
+      await signedIn.getByLabel("Password", { exact: true }).fill(password);
+      await signedIn.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(signedIn).toHaveURL(/\/application-status$/);
+
+      const authCookies = async (context: typeof other) => (await context.cookies())
+        .filter(({ name }) => /^sb-.*-auth-token/.test(name));
+      const existingCookies = await authCookies(other);
+      expect(existingCookies.length).toBeGreaterThan(0);
       const href = `/auth/confirm?type=email&token_hash=${encodeURIComponent(token)}`;
-      const request = async (context: typeof other) => {
-        const response = await context.request.get(href, { maxRedirects: 0 })
-          .catch(() => { throw new Error("Could not open the fixture confirmation route"); });
-        return response.headers().location;
-      };
-      const results = await Promise.all([request(page.context()), request(other)]);
-      expect([...results].sort()).toEqual(["/confirm-email/invalid", "/confirm-email/verified"]);
-      const sessions = await Promise.all([page.context(), other].map(async (context) =>
-        (await context.cookies()).some(({ name }) => /^sb-.*-auth-token/.test(name)),
-      ));
-      expect(sessions).toEqual(results.map((result) => result === "/confirm-email/verified"));
-      expect(await request(other)).toBe("/confirm-email/invalid");
-      await page.goto("/confirm-email/verified");
-      await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+      const tabs = [page, signedIn];
+      await Promise.all(tabs.map((tab) => tab.goto(href).catch(() => {
+        throw new Error("Could not open the fixture confirmation route");
+      })));
+      await expect(page.getByRole("button", { name: "Confirm email", exact: true })).toBeVisible();
+      await signedIn.getByRole("button", { name: "Confirm email", exact: true }).click();
+      await expect.poll(() => new URL(signedIn.url()).pathname).toBe("/confirm-email/verified");
+      expect((await authCookies(page.context())).length).toBe(0);
+      const preservedCookies = await authCookies(other);
+      expect(JSON.stringify(preservedCookies) === JSON.stringify(existingCookies)).toBe(true);
+      await expect(signedIn.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+      await expect(signedIn.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
 
       const { origin, publishableKey } = assertHostedTestConfiguration();
       const client = createClient(origin, publishableKey, {
@@ -85,7 +100,7 @@ test.describe("provider-generated confirmation link", () => {
       expect(role.error).toBeNull();
       expect(role.data).toBeNull();
     } finally {
-      await Promise.all([other.close(), deleteFixtureUser(run, userId)]);
+      await Promise.all([other.close(), ...fixtureIds.map((id) => deleteFixtureUser(run, id))]);
     }
   });
 });

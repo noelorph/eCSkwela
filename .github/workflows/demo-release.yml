@@ -12,11 +12,11 @@ concurrency:
 
 jobs:
   auth-gate:
-    name: Hosted Auth release gate
+    name: Hosted Auth and schema release gate
     if: github.ref == 'refs/heads/main'
     environment: demo-auth-release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,15 +35,22 @@ jobs:
           npm install --global npm@11.19.1
           npm ci
 
-      - name: Verify hosted Auth policy and integration
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.2.0
+
+      - name: Check callbacks, migrate demo, and verify schema
         env:
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ECSKWELA_DEMO_MIGRATION_ACCESS_TOKEN: ${{ secrets.ECSKWELA_DEMO_MIGRATION_ACCESS_TOKEN }}
           NEXT_PUBLIC_SUPABASE_URL: https://hoshihrcjuklyyhacktd.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.ECSKWELA_TEST_PUBLISHABLE_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ECSKWELA_TEST_SERVICE_ROLE_KEY }}
           ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN: ${{ secrets.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN }}
           ECSKWELA_TEST_READINESS: ${{ vars.ECSKWELA_TEST_READINESS }}
-        run: npm run release:auth
+        run: npm run release:auth -- --apply-demo-migrations
 
   package-demo:
     name: Package demo source
@@ -58,7 +65,17 @@ jobs:
           persist-credentials: false
 
       - name: Archive verified sources
-        run: git archive --format=tar.gz --prefix=ecskwela/ --output="ecskwela-demo-${GITHUB_SHA}.tar.gz" "$GITHUB_SHA"
+        shell: bash
+        run: |
+          archive="ecskwela-demo-${GITHUB_SHA}.tar.gz"
+          git archive --format=tar.gz --prefix=ecskwela/ --output="$archive" "$GITHUB_SHA"
+          tar -tzf "$archive" > "$RUNNER_TEMP/demo-archive.txt"
+          git ls-tree -r --name-only "$GITHUB_SHA" -- supabase/migrations | while IFS= read -r path; do
+            if [[ "$path" == *.sql ]] && ! grep -Fxq "ecskwela/$path" "$RUNNER_TEMP/demo-archive.txt"; then
+              echo "Release archive is missing $path" >&2
+              exit 1
+            fi
+          done
 
       - name: Upload demo source archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

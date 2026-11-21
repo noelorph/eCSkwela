@@ -4,7 +4,8 @@ import { expect, test, vi } from "vitest";
 import { changeAccountPassword } from "../../src/lib/accounts/change-password";
 import { revokeCurrentSession } from "../../src/lib/access/revoke-session";
 import {
-  assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRunId, createFixtureUser, deleteFixtureUser,
+  assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRecoveryToken,
+  createFixtureRunId, createFixtureUser, deleteFixtureUser,
 } from "../support/hosted-project";
 import { authenticatorCode } from "../support/authenticator-code";
 
@@ -12,7 +13,7 @@ const createServerClient = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/lib/supabase/server", () => ({ createClient: createServerClient, hasAuthSessionCookie: async () => false }));
 
-test("FR-AUTH-05 and FR-AUTH-06 protect password changes and revoke only the current confirmed session", async () => {
+test("FR-AUTH-05/06 and NFR-SEC-01 require password authentication for access and revoke only the current session", async () => {
   const { origin, publishableKey } = assertHostedTestConfiguration();
   const options = { auth: { persistSession: false, autoRefreshToken: false } };
   const runId = createFixtureRunId();
@@ -45,6 +46,32 @@ test("FR-AUTH-05 and FR-AUTH-06 protect password changes and revoke only the cur
     expect((await reviewer.rpc("review_application_decision", {
       application_id: application.data.id, decision: "approved", decision_reason: runId,
     })).error).toBeNull();
+
+    const recoveryClient = createClient(origin, publishableKey, options);
+    const recoveryToken = await createFixtureRecoveryToken(runId, email);
+    const recovery = await recoveryClient.auth.verifyOtp({ type: "recovery", token_hash: recoveryToken });
+    const recoveryAccessToken = recovery.data.session?.access_token;
+    if (recovery.error || !recoveryAccessToken || recovery.data.user?.id !== owner) {
+      throw new Error("Could not verify the fixture recovery session");
+    }
+    expect(await recoveryClient.rpc("sign_in_access_state")).toMatchObject({ data: null, error: null });
+    expect(await recoveryClient.rpc("current_access_role")).toMatchObject({ data: null, error: null });
+    expect(await recoveryClient.from("account_applications").select("id").eq("profile_id", owner))
+      .toMatchObject({ data: [], error: null });
+    expect(await recoveryClient.from("profiles").select("id").eq("id", owner))
+      .toMatchObject({ data: [], error: null });
+    expect(await recoveryClient.from("profiles").update({ full_name: "Denied recovery write" }).eq("id", owner).select("id"))
+      .toMatchObject({ data: [], error: null });
+
+    const recoverySession = createClient(origin, publishableKey, { accessToken: async () => recoveryAccessToken });
+    expect(await recoverySession.rpc("current_auth_session_is_live")).toMatchObject({ data: true, error: null });
+    const commitRecoveryCookies = vi.fn();
+    createServerClient.mockResolvedValue({ client: recoveryClient, url: origin, key: publishableKey, commitCookies: commitRecoveryCookies });
+    expect(await revokeCurrentSession()).toBe(true);
+    expect(commitRecoveryCookies).toHaveBeenCalledTimes(1);
+    expect(await recoverySession.rpc("current_auth_session_is_live")).toMatchObject({ data: false, error: null });
+    expect(await client.from("profiles").select("full_name").eq("id", owner).single())
+      .toMatchObject({ data: { full_name: "Account Session Fixture" }, error: null });
 
     expect(await changeAccountPassword({ ...fields, confirmation: "different" }, client))
       .toMatchObject({ status: "invalid", fields: { confirmation: expect.any(String) } });

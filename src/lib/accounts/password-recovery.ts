@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createRecoveryAuthClient } from "@/src/lib/supabase/server";
+import { createIsolatedAuthClient } from "@/src/lib/supabase/server";
 import { passwordResetSchema } from "@/src/lib/validation/password";
 
 export const recoveryCookie = "ecskwela-password-recovery";
@@ -49,7 +49,7 @@ export async function beginPasswordRecovery(
 
   verifying.add(fingerprint);
   try {
-    const client = createRecoveryAuthClient();
+    const client = createIsolatedAuthClient();
     const { data, error } = await client.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
     if (error || !data.session || !data.user) return null;
 

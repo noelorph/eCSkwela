@@ -1,31 +1,148 @@
-import { expect, test, vi } from "vitest";
-import { GET, HEAD } from "../../src/app/auth/confirm/route";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as confirmation from "../../src/app/auth/confirm/route";
+import * as recovery from "../../src/app/auth/recovery/route";
 
-const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient }));
+const { createIsolatedAuthClient, beginPasswordRecovery } = vi.hoisted(() => ({
+  createIsolatedAuthClient: vi.fn(),
+  beginPasswordRecovery: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/src/lib/supabase/server", () => ({ createIsolatedAuthClient }));
+vi.mock("@/src/lib/accounts/password-recovery", () => ({
+  beginPasswordRecovery,
+  recoveryCookie: "ecskwela-password-recovery",
+  recoveryCookiePath: "/reset-password",
+}));
 
-test("FR-AUTH-01 sends only one overlapping exchange to Auth and commits only its session", async () => {
-  const commitCookies = vi.fn();
+const origin = process.env.APP_ORIGIN || "https://example.test";
+const otherOrigin = new URL(origin);
+otherOrigin.port = otherOrigin.port === "444" ? "445" : "444";
+const token = "a".repeat(56);
+const flows = [
+  { path: "/auth/confirm", type: "email", invalid: "/confirm-email/invalid", button: "Confirm email", route: confirmation },
+  { path: "/auth/recovery", type: "recovery", invalid: "/reset-password/invalid", button: "Continue to reset password", route: recovery },
+];
+
+function post(path: string, type: string, requestOrigin: string | null = origin, tokenHash = token): Request {
+  const headers = new Headers({ cookie: "sb-fixture-auth-token=existing" });
+  if (requestOrigin !== null) headers.set("origin", requestOrigin);
+  return new Request(`${origin}${path}`, {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ type, token_hash: tokenHash }),
+  });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("APP_ORIGIN", origin);
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+test.each(flows)("FR-AUTH-01/05 GET displays a private form and HEAD is inert for $type links", async ({ path, type, invalid, button, route }) => {
+  const landing = route.GET(new Request(`${origin}${path}?type=${type}&token_hash=${token}`));
+  expect(landing.status).toBe(200);
+  expect(landing.headers.get("cache-control")).toBe("no-store");
+  expect(landing.headers.get("referrer-policy")).toBe("strict-origin");
+  expect(landing.headers.get("set-cookie")).toBeNull();
+  expect(await landing.text()).toContain(`<button type="submit">${button}</button>`);
+
+  const malformed = route.GET(new Request(`${origin}${path}?type=${type}&token_hash=${token}%0A`));
+  expect(malformed.headers.get("location")).toBe(invalid);
+  expect(route.HEAD().status).toBe(405);
+  expect(route.HEAD().headers.get("cache-control")).toBe("no-store");
+  expect(createIsolatedAuthClient).not.toHaveBeenCalled();
+  expect(beginPasswordRecovery).not.toHaveBeenCalled();
+});
+
+test.each(flows)("FR-AUTH-01/05 refuses invalid POST origins and fields for $type links", async ({ path, type, invalid, route }) => {
+  const duplicate = new URLSearchParams({ type, token_hash: token });
+  duplicate.append("token_hash", token);
+  for (const request of [
+    post(path, type, null),
+    post(path, type, "null"),
+    post(path, type, otherOrigin.origin),
+    post(path, type, `http://${new URL(origin).host}`),
+    post(path, "magiclink"),
+    post(path, type, origin, "a".repeat(512)),
+    new Request(`${origin}${path}`, { method: "POST", headers: { origin }, body: duplicate }),
+    new Request(`${origin}${path}?type=${type}&token_hash=${token}`, { method: "POST", headers: { origin }, body: "" }),
+  ]) {
+    const response = await route.POST(request);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(invalid);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  }
+  expect(createIsolatedAuthClient).not.toHaveBeenCalled();
+  expect(beginPasswordRecovery).not.toHaveBeenCalled();
+});
+
+test("FR-AUTH-01 accepts one overlapping signup verification and revokes only its isolated session", async () => {
   const authorized = { data: { session: {}, user: { email_confirmed_at: "2026-11-19" } }, error: null };
   const provider = Promise.withResolvers<typeof authorized>();
-  const verifyOtp = vi.fn().mockReturnValueOnce(provider.promise)
-    .mockResolvedValueOnce({ data: { session: null, user: null }, error: { code: "otp_expired" } });
-  createClient.mockResolvedValue({ client: { auth: { verifyOtp } }, commitCookies });
+  const exchangeStarted = Promise.withResolvers<void>();
+  const verifyOtp = vi.fn().mockImplementationOnce(() => {
+    exchangeStarted.resolve();
+    return provider.promise;
+  });
+  const signOut = vi.fn().mockResolvedValue({ error: null });
+  createIsolatedAuthClient.mockReturnValue({ auth: { verifyOtp, signOut } });
 
-  const request = new Request("https://example.test/auth/confirm?type=email&token_hash=fixture");
-  expect(HEAD().status).toBe(405);
-  expect(verifyOtp).not.toHaveBeenCalled();
-
-  const first = GET(request);
+  const first = confirmation.POST(post("/auth/confirm", "email"));
+  await exchangeStarted.promise;
   try {
-    expect((await GET(request)).headers.get("location")).toBe("/confirm-email/invalid");
-    expect(verifyOtp).toHaveBeenCalledTimes(1);
-    expect(commitCookies).not.toHaveBeenCalled();
+    expect((await confirmation.POST(post("/auth/confirm", "signup"))).headers.get("location")).toBe("/confirm-email/invalid");
+    expect(verifyOtp).toHaveBeenCalledExactlyOnceWith({ type: "signup", token_hash: token });
+    expect(signOut).not.toHaveBeenCalled();
   } finally {
     provider.resolve(authorized);
-    await first;
   }
-  expect((await first).headers.get("location")).toBe("/confirm-email/verified");
-  expect((await GET(request)).headers.get("location")).toBe("/confirm-email/invalid");
-  expect(commitCookies).toHaveBeenCalledTimes(1);
+  const response = await first;
+  expect(response.headers.get("location")).toBe("/confirm-email/verified");
+  expect(response.headers.get("set-cookie")).toBeNull();
+  expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+});
+
+test("FR-AUTH-05 POST stores only an opaque, path-scoped recovery handle", async () => {
+  beginPasswordRecovery.mockResolvedValue({ handle: "isolated-handle", maxAge: 600 });
+  const response = await recovery.POST(post("/auth/recovery", "recovery"));
+  expect(beginPasswordRecovery).toHaveBeenCalledExactlyOnceWith(token);
+  expect(response.headers.get("location")).toBe("/reset-password");
+  expect(response.headers.get("set-cookie")).toMatch(/^ecskwela-password-recovery=isolated-handle; Path=\/reset-password;.*Secure; HttpOnly; SameSite=lax$/);
+  expect(response.headers.get("set-cookie")).not.toContain(token);
+});
+
+test("FR-AUTH-01/05 uses the loopback request host and ignores forwarded origin headers", async () => {
+  vi.stubEnv("APP_ORIGIN", undefined);
+  const localOrigin = "http://127.0.0.1:3100";
+  const request = (requestOrigin: string) => new Request("http://localhost:3100/auth/recovery", {
+    method: "POST",
+    headers: { host: "127.0.0.1:3100", origin: requestOrigin, "x-forwarded-host": "example.test" },
+    body: new URLSearchParams({ type: "recovery", token_hash: token }),
+  });
+  beginPasswordRecovery.mockResolvedValue({ handle: "isolated-handle", maxAge: 600 });
+
+  expect((await recovery.POST(request("http://example.test"))).headers.get("location")).toBe("/reset-password/invalid");
+  const response = await recovery.POST(request(localOrigin));
+  expect(response.headers.get("location")).toBe("/reset-password");
+  expect(response.headers.get("set-cookie")).not.toContain("Secure");
+  expect(beginPasswordRecovery).toHaveBeenCalledTimes(1);
+});
+
+test("FR-AUTH-05 accepts configured HTTP origins only for loopback", async () => {
+  const request = (origin: string) => new Request(`${origin}/auth/recovery`, {
+    method: "POST",
+    headers: { origin },
+    body: new URLSearchParams({ type: "recovery", token_hash: token }),
+  });
+  vi.stubEnv("APP_ORIGIN", "http://example.test");
+  expect((await recovery.POST(request("http://example.test"))).headers.get("location")).toBe("/reset-password/invalid");
+  expect(beginPasswordRecovery).not.toHaveBeenCalled();
+
+  vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+  beginPasswordRecovery.mockResolvedValue({ handle: "isolated-handle", maxAge: 600 });
+  expect((await recovery.POST(request("http://localhost:3000"))).headers.get("location")).toBe("/reset-password");
 });

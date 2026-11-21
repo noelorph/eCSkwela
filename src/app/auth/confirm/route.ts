@@ -1,49 +1,44 @@
 import { createHash } from "node:crypto";
-import { NextResponse } from "next/server";
-import { createClient } from "@/src/lib/supabase/server";
+import type { NextResponse } from "next/server";
+import { emailLinkHead, emailLinkPrompt, emailLinkRedirect, readEmailLinkSubmission } from "@/src/lib/accounts/email-link";
+import { createIsolatedAuthClient } from "@/src/lib/supabase/server";
 
 const MAX_CONFIRMATIONS_IN_FLIGHT = 256;
 const confirming = new Set<string>();
 
-function confirmationRedirect(outcome: "invalid" | "verified"): NextResponse {
-  return new NextResponse(null, {
-    status: 303,
-    headers: {
-      Location: `/confirm-email/${outcome}`,
-      "Cache-Control": "no-store",
-      "Referrer-Policy": "no-referrer",
-    },
-  });
+export function GET(request: Request): NextResponse {
+  return emailLinkPrompt(request, "signup");
 }
 
-export async function GET(request: Request): Promise<NextResponse> {
-  const params = new URL(request.url).searchParams;
-  const tokenHash = params.get("token_hash");
-  if (!tokenHash || tokenHash.length > 512 || params.get("type") !== "email") {
-    return confirmationRedirect("invalid");
-  }
+export async function POST(request: Request): Promise<NextResponse> {
+  const submission = await readEmailLinkSubmission(request, "signup");
+  if (!submission) return emailLinkRedirect("/confirm-email/invalid");
 
-  // Reserve the link before contacting Auth, which can accept concurrent exchanges.
-  const fingerprint = createHash("sha256").update(tokenHash).digest("hex");
+  // shortcut: only guards this process, use a shared guard before running multiple instances.
+  const fingerprint = createHash("sha256").update(submission.token).digest("hex");
   if (confirming.has(fingerprint) || confirming.size >= MAX_CONFIRMATIONS_IN_FLIGHT) {
-    return confirmationRedirect("invalid");
+    return emailLinkRedirect("/confirm-email/invalid");
   }
 
   confirming.add(fingerprint);
   try {
-    const { client, commitCookies } = await createClient({ deferCookieWrites: true });
-    const { data, error } = await client.auth.verifyOtp({ type: "email", token_hash: tokenHash });
-    if (error || !data.session || !data.user?.email_confirmed_at) return confirmationRedirect("invalid");
-    commitCookies();
-    return confirmationRedirect("verified");
+    const client = createIsolatedAuthClient();
+    const { data, error } = await client.auth.verifyOtp({ type: "signup", token_hash: submission.token });
+    if (data.session) {
+      const revocation = await client.auth.signOut({ scope: "local" }).catch(() => ({ error: true }));
+      if (revocation.error) console.warn("Could not confirm revocation of the email confirmation session");
+    }
+    return emailLinkRedirect(!error && data.user?.email_confirmed_at
+      ? "/confirm-email/verified"
+      : "/confirm-email/invalid");
   } catch {
     console.warn("Email confirmation did not complete");
-    return confirmationRedirect("invalid");
+    return emailLinkRedirect("/confirm-email/invalid");
   } finally {
     confirming.delete(fingerprint);
   }
 }
 
 export function HEAD(): Response {
-  return new Response(null, { status: 405, headers: { Allow: "GET" } });
+  return emailLinkHead();
 }

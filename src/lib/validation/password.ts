@@ -10,8 +10,6 @@ export const newPasswordSchema = z.string().max(MAX_PASSWORD_LENGTH).refine(
   PASSWORD_LENGTH_MESSAGE,
 );
 
-export const recoveryToken = z.string().regex(/^(pkce_)?[0-9a-f]{56}$/i);
-
 export const passwordResetSchema = z.strictObject({
   password: newPasswordSchema,
   confirmation: z.string().min(1).max(MAX_PASSWORD_LENGTH),

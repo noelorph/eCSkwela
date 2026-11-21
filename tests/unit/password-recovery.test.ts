@@ -6,9 +6,9 @@ import {
   replaceRecoveredPassword,
 } from "../../src/lib/accounts/password-recovery";
 
-const { createRecoveryAuthClient } = vi.hoisted(() => ({ createRecoveryAuthClient: vi.fn() }));
+const { createIsolatedAuthClient } = vi.hoisted(() => ({ createIsolatedAuthClient: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createRecoveryAuthClient }));
+vi.mock("@/src/lib/supabase/server", () => ({ createIsolatedAuthClient }));
 
 const getUser = vi.fn();
 const verifyOtp = vi.fn();
@@ -20,7 +20,7 @@ const password = { password: "new-password", confirmation: "new-password" };
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers();
-  createRecoveryAuthClient.mockReturnValue({ auth: { getUser, verifyOtp, updateUser, signOut } });
+  createIsolatedAuthClient.mockReturnValue({ auth: { getUser, verifyOtp, updateUser, signOut } });
   getUser.mockResolvedValue({ data: { user }, error: null });
   signOut.mockResolvedValue({ error: null });
   updateUser.mockResolvedValue({ error: null });
