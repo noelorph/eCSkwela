@@ -9,6 +9,7 @@ export default function RestrictedPage() {
     <main className="account-surface">
       <PageTitle>This account cannot access approved features</PageTitle>
       <p>Use one of the available account actions below.</p>
+      <Link href="/sign-in">Sign in</Link>
       <Link href="/forgot-password">Request password reset</Link>
       <SignOutForm />
     </main>

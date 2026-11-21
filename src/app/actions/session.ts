@@ -3,11 +3,13 @@
 import { redirect } from "next/navigation";
 import { revokeCurrentSession } from "@/src/lib/access/revoke-session";
 
+const unconfirmedSignOut = "We could not confirm sign-out. Try again.";
+
 export async function signOut(): Promise<string> {
   try {
-    if (!await revokeCurrentSession()) return "We could not confirm sign-out. You are still signed in. Try again.";
+    if (!await revokeCurrentSession()) return unconfirmedSignOut;
   } catch {
-    return "We could not confirm sign-out. You are still signed in. Try again.";
+    return unconfirmedSignOut;
   }
   redirect("/sign-in");
 }

@@ -176,7 +176,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
         await expect(admin.getByRole("heading", { name: "This account cannot access approved features" })).toBeVisible();
       });
       await expect(admin.getByRole("main").getByRole("alert"))
-        .toHaveText("We could not confirm sign-out. You are still signed in. Try again.");
+        .toHaveText("We could not confirm sign-out. Try again.");
       await expect(admin.getByRole("button", { name: "Retry sign-out", exact: true })).toBeEnabled();
     });
     await admin.goto("/mfa");

@@ -1,4 +1,5 @@
 import { PageTitle } from "@/src/components/ui/page-title";
+import { RetryButton } from "@/src/components/ui/retry-button";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -15,7 +16,20 @@ export default function ResetPage() {
 async function RecoveryContent() {
   await connection();
   const handle = (await cookies()).get(recoveryCookie)?.value;
-  const formId = handle ? await readPasswordRecoveryForm(handle) : null;
+  if (!handle) redirect("/reset-password/invalid");
+
+  let formId: string | null;
+  try {
+    formId = await readPasswordRecoveryForm(handle);
+  } catch {
+    return (
+      <main className="account-surface account-surface-auth">
+        <PageTitle>Choose a new password</PageTitle>
+        <p role="alert">We could not check your reset link. Try again.</p>
+        <RetryButton />
+      </main>
+    );
+  }
   if (!formId) redirect("/reset-password/invalid");
 
   return (

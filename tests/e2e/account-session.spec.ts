@@ -151,7 +151,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await withProviderCondition("sign-out", async () => {
         await submitAndCheckPending(page, signOut, "Signing out…");
         await expect(page.getByRole("banner").getByRole("alert"))
-          .toHaveText("We could not confirm sign-out. You are still signed in. Try again.");
+          .toHaveText("We could not confirm sign-out. Try again.");
         await expect(page).toHaveURL(/\/settings\/profile$/);
         await expect(name).toHaveValue("Saved fixture name");
         await expect(retry).toBeEnabled();

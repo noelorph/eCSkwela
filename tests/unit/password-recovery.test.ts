@@ -92,7 +92,7 @@ test("FR-AUTH-05 a different server key cannot read or consume a recovery", asyn
 
   vi.stubEnv("PASSWORD_RECOVERY_ENCRYPTION_KEY", randomBytes(32).toString("base64url"));
   await expect(readPasswordRecoveryForm(recovery.handle)).resolves.toBeNull();
-  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("failed");
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("invalid-link");
   expect(updatePasswordWithAccessToken).not.toHaveBeenCalled();
 
   vi.stubEnv("PASSWORD_RECOVERY_ENCRYPTION_KEY", recoveryKey);
@@ -160,11 +160,51 @@ test("FR-AUTH-05 a fresh application instance can read and claim the recovery on
   await expect(readPasswordRecoveryForm(recovery.handle)).resolves.toBeNull();
 });
 
-test("FR-AUTH-05 a rejected provider update leaves the recovery consumed", async () => {
+test.each(["recovery store", "Auth lookup"])("FR-AUTH-05 retries a pre-claim %s failure with the same recovery", async (lookup) => {
   const recovery = await beginPasswordRecovery(randomUUID());
   if (!recovery) throw new Error("Expected an authorized fixture");
   const formId = await readPasswordRecoveryForm(recovery.handle);
-  updatePasswordWithAccessToken.mockResolvedValue(false);
+  const failLookup = () => {
+    if (lookup === "recovery store") {
+      rpc.mockReturnValueOnce({ maybeSingle: async () => ({ error: new Error("Unavailable"), data: null }) });
+    } else {
+      getUser.mockResolvedValueOnce({ error: { code: "unexpected_failure" }, data: { user: null } });
+    }
+  };
+
+  failLookup();
+  await expect(readPasswordRecoveryForm(recovery.handle)).rejects.toThrow("lookup did not complete");
+  failLookup();
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("retry");
+  expect(rpc.mock.calls.some(([name]) => name === "claim_password_recovery")).toBe(false);
+  expect(updatePasswordWithAccessToken).not.toHaveBeenCalled();
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("changed");
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("invalid-link");
+});
+
+test("FR-AUTH-05 a lost claim response does not retry the password update or restore the recovery", async () => {
+  const recovery = await beginPasswordRecovery(randomUUID());
+  if (!recovery) throw new Error("Expected an authorized fixture");
+  const formId = await readPasswordRecoveryForm(recovery.handle);
+  const respond = rpc.getMockImplementation();
+  rpc.mockImplementationOnce((name, args) => respond?.(name, args));
+  rpc.mockImplementationOnce(async (name, args) => {
+    expect(name).toBe("claim_password_recovery");
+    expect(respond?.(name, args)).toEqual({ data: true, error: null });
+    throw new Error("Claim response lost");
+  });
+
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("failed");
+  await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("invalid-link");
+  expect(updatePasswordWithAccessToken).not.toHaveBeenCalled();
+});
+
+test.each(["rejected", "unconfirmed"])("FR-AUTH-05 a %s update leaves the recovery consumed", async (outcome) => {
+  const recovery = await beginPasswordRecovery(randomUUID());
+  if (!recovery) throw new Error("Expected an authorized fixture");
+  const formId = await readPasswordRecoveryForm(recovery.handle);
+  if (outcome === "rejected") updatePasswordWithAccessToken.mockResolvedValue(false);
+  else updatePasswordWithAccessToken.mockRejectedValue(new Error("Update response lost"));
 
   await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("failed");
   await expect(replaceRecoveredPassword(recovery.handle, formId, password)).resolves.toBe("invalid-link");

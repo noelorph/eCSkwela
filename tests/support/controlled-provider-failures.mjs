@@ -6,6 +6,8 @@ const testOrigin = "https://hoshihrcjuklyyhacktd.supabase.co";
 const testEndpoints = new Map([
   ["POST /auth/v1/logout", "sign-out"],
   ["POST /auth/v1/resend", "resend"],
+  ["POST /rest/v1/rpc/current_auth_session_is_live", "session-check"],
+  ["POST /rest/v1/rpc/read_password_recovery", "recovery-read"],
   ["GET /rest/v1/profiles", "profile-read"],
   ["GET /rest/v1/account_applications", "application-read"],
   ["POST /rest/v1/rpc/review_applications", "review-queue"],
@@ -41,6 +43,7 @@ async function waitForRelease(marker) {
 
 if (failureDirectory && process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") === testOrigin) {
   const fetchProvider = globalThis.fetch;
+  let loseSignOutVerification = false;
   globalThis.fetch = async (input, options) => {
     const request = input instanceof Request ? input : null;
     const url = URL.parse(request?.url ?? String(input));
@@ -48,6 +51,17 @@ if (failureDirectory && process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
     const endpoint = url?.origin === testOrigin && testEndpoints.get(`${method} ${url.pathname}`);
     if (endpoint && await marked(endpoint)) {
       return Response.json({ message: "Controlled test provider failure" }, { status: 503 });
+    }
+    if (endpoint === "sign-out" && await marked("sign-out-verification")) {
+      const response = await fetchProvider(input, options);
+      loseSignOutVerification = response.ok;
+      return response;
+    }
+    if (endpoint === "session-check" && loseSignOutVerification) {
+      if (await marked("sign-out-verification")) {
+        return Response.json({ message: "Controlled test verification failure" }, { status: 503 });
+      }
+      loseSignOutVerification = false;
     }
     if (endpoint === "review-queue" && await marked("review-empty")) return Response.json([]);
     if (endpoint === "review-queue" && await marked("review-incomplete")) {

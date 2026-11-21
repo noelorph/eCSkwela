@@ -1,6 +1,6 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createIsolatedAuthClient, updatePasswordWithAccessToken } from "@/src/lib/supabase/server";
 import { passwordResetSchema } from "@/src/lib/validation/password";
@@ -49,9 +49,9 @@ function sealSession(key: Buffer, credentials: RecoveryCredentials): string {
   return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
 }
 
-function unsealSession(handle: string, sealedSession: string): RecoveryCredentials {
+function unsealSession(key: Buffer, sealedSession: string): RecoveryCredentials {
   const bytes = Buffer.from(sealedSession, "base64url");
-  const decipher = createDecipheriv("aes-256-gcm", recoveryEncryptionKey(handle), bytes.subarray(0, ivBytes));
+  const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, ivBytes));
   decipher.setAuthTag(bytes.subarray(ivBytes, ivBytes + tagBytes));
   const plaintext = Buffer.concat([decipher.update(bytes.subarray(ivBytes + tagBytes)), decipher.final()]);
   const credentials: unknown = JSON.parse(plaintext.toString("utf8"));
@@ -104,57 +104,68 @@ export async function beginPasswordRecovery(
   }
 }
 
-async function loadRecovery(client: SupabaseClient, handleDigest: string): Promise<RecoveryRecord | null> {
+async function loadRecovery(client: SupabaseClient, handle: string, handleDigest: string, formId?: string): Promise<{
+  recovery: RecoveryRecord;
+  credentials: RecoveryCredentials;
+} | null> {
   const { data, error } = await client.rpc("read_password_recovery", { target_handle_digest: handleDigest }).maybeSingle();
   if (error) throw new Error("Recovery store lookup did not complete");
   if (!data) return null;
   const recovery = recoveryRecordSchema.parse(data);
-  return Date.parse(recovery.expires_at) > Date.now() ? recovery : null;
+  const expiresAt = Date.parse(recovery.expires_at);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() ||
+      (formId !== undefined && formId !== recovery.form_id)) return null;
+
+  const key = recoveryEncryptionKey(handle);
+  let credentials: RecoveryCredentials;
+  try {
+    credentials = unsealSession(key, recovery.sealed_session);
+  } catch {
+    return null;
+  }
+  const identity = await client.auth.getUser(credentials.accessToken);
+  if (identity.error) {
+    if (isAuthSessionMissingError(identity.error) || identity.error.code === "session_not_found" ||
+        identity.error.code === "session_expired" || identity.error.code === "user_not_found" ||
+        identity.error.code === "bad_jwt") return null;
+    throw new Error("Recovery session lookup did not complete");
+  }
+  if (identity.data.user?.id !== credentials.userId || expiresAt <= Date.now()) return null;
+  return { recovery, credentials };
 }
 
 export async function readPasswordRecoveryForm(handle: string): Promise<string | null> {
   if (!handlePattern.test(handle)) return null;
-
-  try {
-    const client = createIsolatedAuthClient();
-    const recovery = await loadRecovery(client, digest(handle));
-    if (!recovery) return null;
-    const credentials = unsealSession(handle, recovery.sealed_session);
-    const { data, error } = await client.auth.getUser(credentials.accessToken);
-    if (error || data.user?.id !== credentials.userId || Date.parse(recovery.expires_at) <= Date.now()) return null;
-    return recovery.form_id;
-  } catch {
-    console.warn("Password recovery session validation did not complete");
-    return null;
-  }
+  const result = await loadRecovery(createIsolatedAuthClient(), handle, digest(handle));
+  return result?.recovery.form_id ?? null;
 }
 
 export async function replaceRecoveredPassword(
   handle: string,
   formId: unknown,
   input: unknown,
-): Promise<"invalid-link" | "invalid-password" | "changed" | "failed"> {
+): Promise<"invalid-link" | "invalid-password" | "retry" | "changed" | "failed"> {
   if (!handlePattern.test(handle) || typeof formId !== "string") return "invalid-link";
 
+  let claimStarted = false;
   try {
     const client = createIsolatedAuthClient();
     const handleDigest = digest(handle);
-    const recovery = await loadRecovery(client, handleDigest);
-    if (!recovery || recovery.form_id !== formId) return "invalid-link";
-
-    const credentials = unsealSession(handle, recovery.sealed_session);
-    const { data, error } = await client.auth.getUser(credentials.accessToken);
-    if (error || data.user?.id !== credentials.userId || Date.parse(recovery.expires_at) <= Date.now()) return "invalid-link";
+    const result = await loadRecovery(client, handle, handleDigest, formId);
+    if (!result) return "invalid-link";
+    const { recovery, credentials } = result;
 
     const password = passwordResetSchema.safeParse(input);
     if (!password.success) return "invalid-password";
 
-    const claim = await createIsolatedAuthClient(credentials.accessToken).rpc("claim_password_recovery", {
+    const claimClient = createIsolatedAuthClient(credentials.accessToken);
+    claimStarted = true;
+    const claim = await claimClient.rpc("claim_password_recovery", {
       target_handle_digest: handleDigest,
       target_form_id: formId,
     });
-    if (claim.error) throw new Error("Recovery store claim did not complete");
-    if (claim.data !== true) return "invalid-link";
+    if (claim.error || typeof claim.data !== "boolean") throw new Error("Recovery store claim did not complete");
+    if (!claim.data) return "invalid-link";
 
     try {
       if (Date.parse(recovery.expires_at) <= Date.now()) return "invalid-link";
@@ -165,6 +176,6 @@ export async function replaceRecoveredPassword(
     }
   } catch {
     console.warn("Password recovery update did not complete");
-    return "failed";
+    return claimStarted ? "failed" : "retry";
   }
 }

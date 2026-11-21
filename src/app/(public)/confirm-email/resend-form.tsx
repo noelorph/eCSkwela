@@ -4,9 +4,10 @@ import { Field } from "@/src/components/ui/field";
 import { Feedback } from "@/src/components/ui/feedback";
 import { useActionState, useEffect, useState } from "react";
 import { resendConfirmation } from "@/src/app/actions/registration";
+import type { ConfirmationCooldown } from "@/src/lib/accounts/confirmation-resend";
 
-export function ResendForm() {
-  const [result, action, pending] = useActionState(resendConfirmation, { message: "" });
+export function ResendForm({ initialRetry }: { initialRetry?: ConfirmationCooldown }) {
+  const [result, action, pending] = useActionState(resendConfirmation, { message: "", retry: initialRetry });
   const [email, setEmail] = useState("");
   const [now, setNow] = useState<number | null>(null);
   const retry = result.retry;
@@ -22,8 +23,7 @@ export function ResendForm() {
 
   return (
     <form action={action}>
-      {(result.emailError || result.failed) && <Feedback kind="error" focus
-        fields={result.emailError ? [{ id: "resend-email", label: "Email address" }] : undefined}>
+      {result.emailError && <Feedback kind="error" focus fields={[{ id: "resend-email", label: "Email address" }]}>
         {result.message}
       </Feedback>}
       <Field id="resend-email" label="Email address" name="email" type="email" autoComplete="email" required
@@ -31,7 +31,7 @@ export function ResendForm() {
       <button type="submit" disabled={pending || remaining > 0}>
         {pending ? "Resending confirmation email…" : "Resend confirmation email"}
       </button>
-      {!result.emailError && !result.failed && <Feedback kind="status">{result.message}</Feedback>}
+      {!result.emailError && <Feedback kind="status">{result.message}</Feedback>}
       {remaining > 0 && <p>Available in {remaining} {remaining === 1 ? "second" : "seconds"}.</p>}
     </form>
   );

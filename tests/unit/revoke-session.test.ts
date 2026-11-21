@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
 import { revokeCurrentSession } from "../../src/lib/access/revoke-session";
 
@@ -8,25 +9,32 @@ const { createClient, createVerifier } = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/lib/supabase/server", () => ({ createClient }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: createVerifier }));
+vi.mock("@supabase/supabase-js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@supabase/supabase-js")>(),
+  createClient: createVerifier,
+}));
 
 const signOut = vi.fn();
+const getUser = vi.fn();
 const getSession = vi.fn();
 const sessionIsLive = vi.fn();
 const commitCookies = vi.fn();
+const clearSessionCookies = vi.fn();
 
 beforeEach(() => {
   vi.resetAllMocks();
   getSession.mockResolvedValue({ data: { session: { access_token: "fixture" } }, error: null });
+  getUser.mockResolvedValue({ data: { user: {} }, error: null });
   createClient.mockResolvedValue({
     client: {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: {} }, error: null }),
+        getUser,
         getSession,
         signOut,
       },
     },
     commitCookies,
+    clearSessionCookies,
     url: "https://example.test",
     key: "fixture",
   });
@@ -64,12 +72,32 @@ test("FR-AUTH-04 fails closed when the verified identity has no session", async 
   expect(commitCookies).not.toHaveBeenCalled();
 });
 
-test("FR-AUTH-06 keeps cookies intact when the Auth session is already absent", async () => {
+test("FR-AUTH-06 clears stale cookies when the database confirms the session is absent", async () => {
   sessionIsLive.mockReset().mockResolvedValue({ data: false, error: null });
 
-  await expect(revokeCurrentSession()).resolves.toBe(false);
+  await expect(revokeCurrentSession()).resolves.toBe(true);
+  expect(clearSessionCookies).toHaveBeenCalledOnce();
   expect(signOut).not.toHaveBeenCalled();
   expect(commitCookies).not.toHaveBeenCalled();
+});
+
+test("FR-AUTH-06 clears stale cookies when Auth confirms the session is missing", async () => {
+  getUser.mockResolvedValue({ data: { user: null }, error: new AuthSessionMissingError() });
+  await expect(revokeCurrentSession()).resolves.toBe(true);
+  expect(clearSessionCookies).toHaveBeenCalledOnce();
+  expect(signOut).not.toHaveBeenCalled();
+  expect(getSession).not.toHaveBeenCalled();
+});
+
+test("FR-AUTH-06 retries sign-out after the revocation check returns an error", async () => {
+  sessionIsLive.mockResolvedValueOnce({ data: null, error: new Error("Verification unavailable") });
+  sessionIsLive.mockResolvedValueOnce({ data: false, error: null });
+  await expect(revokeCurrentSession()).resolves.toBe(false);
+  expect(clearSessionCookies).not.toHaveBeenCalled();
+  expect(commitCookies).not.toHaveBeenCalled();
+  await expect(revokeCurrentSession()).resolves.toBe(true);
+  expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+  expect(clearSessionCookies).toHaveBeenCalledOnce();
 });
 
 test.each([

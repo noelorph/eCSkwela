@@ -9,7 +9,7 @@ import { changeAccountPassword, type ChangePasswordResult } from "@/src/lib/acco
 import { PASSWORD_LENGTH_MESSAGE } from "@/src/lib/validation/password";
 
 const resetEmail = z.string().trim().pipe(z.email().max(254));
-const confirmation = "If an account matches this email, we sent a password reset link.";
+const confirmation = "Check your inbox and spam folder for a password reset link. If it does not arrive, try again later.";
 
 type ResetRequestResult = { message: string; emailError?: string };
 
@@ -27,7 +27,11 @@ export async function requestPasswordReset(_previous: ResetRequestResult, form: 
   return { message: confirmation };
 }
 
-export async function resetPassword(formId: string, _previous: string, form: FormData): Promise<string> {
+type ResetPasswordResult = { message: string; invalidPassword?: true };
+
+export async function resetPassword(
+  formId: string, _previous: ResetPasswordResult, form: FormData,
+): Promise<ResetPasswordResult> {
   const cookieStore = await cookies();
   const handle = cookieStore.get(recoveryCookie)?.value;
   if (!handle) redirect("/reset-password/invalid");
@@ -36,7 +40,10 @@ export async function resetPassword(formId: string, _previous: string, form: For
     password: form.get("password"),
     confirmation: form.get("confirmation"),
   });
-  if (outcome === "invalid-password") return `Enter matching passwords. ${PASSWORD_LENGTH_MESSAGE}`;
+  if (outcome === "invalid-password") {
+    return { message: `Enter matching passwords. ${PASSWORD_LENGTH_MESSAGE}`, invalidPassword: true };
+  }
+  if (outcome === "retry") return { message: "We could not check your reset link. Try again." };
   if (outcome === "invalid-link") redirect("/reset-password/invalid");
 
   cookieStore.set(recoveryCookie, "", { maxAge: 0, path: recoveryCookiePath });

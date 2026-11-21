@@ -189,7 +189,14 @@ test("NFR-UX-01 E12 keeps expiry guidance and a fresh sign-in action reachable",
   await expectAccessiblePage(page);
 });
 
-test("FR-AUTH-01 E02 announces a controlled resend failure and preserves the email for retry", async ({ page }) => {
+test("FR-AUTH-06 gives a signed-out visitor a direct path from restricted access to sign-in", async ({ page }) => {
+  await page.goto("/restricted");
+  await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("FR-AUTH-01 E02 keeps neutral resend feedback and a browser cooldown after a provider failure", async ({ page }) => {
   await page.goto("/confirm-email");
   const input = page.getByLabel("Email address", { exact: true });
   const email = `confirmation-${randomUUID()}@example.com`;
@@ -197,10 +204,13 @@ test("FR-AUTH-01 E02 announces a controlled resend failure and preserves the ema
   await input.fill(email);
   await withProviderCondition("resend", async () => {
     await resend.click();
-    const alert = page.getByRole("main").getByRole("alert");
-    await expect(alert).toHaveText("The resend request could not be completed. Try again.");
-    await expect(alert).toBeFocused();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
+      "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.",
+    );
     await expect(input).toHaveValue(email);
-    await expect(resend).toBeEnabled();
+    await expect(resend).toBeDisabled();
   });
+  await page.reload();
+  await expect(page.getByText(/^Available in [1-9]\d* seconds?\.$/)).toBeVisible();
+  await expect(resend).toBeDisabled();
 });

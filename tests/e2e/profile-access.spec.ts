@@ -196,17 +196,11 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     expect(revoked.error).toBeNull();
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("banner").getByRole("alert"))
-      .toHaveText("We could not confirm sign-out. You are still signed in. Try again.");
-    await expect(page.getByRole("button", { name: "Retry sign-out" })).toBeEnabled();
-    await expect(page).toHaveURL(/\/settings\/profile$/);
-    await page.reload();
-    await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
-    await expect(page.getByRole("main").getByRole("status")).toHaveText("Your session expired. Sign in again.");
+    await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
 
     await page.getByLabel("Email").fill(studentEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Profile settings" }).click();

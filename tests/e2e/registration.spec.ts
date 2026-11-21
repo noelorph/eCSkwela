@@ -44,6 +44,50 @@ test("FR-AUTH-01 retains non-secret fields when server validation rejects regist
 
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
+test("FR-AUTH-01 returns equivalent resend feedback and cookies across account states", async ({ page }) => {
+  const run = createFixtureRunId();
+  const password = randomUUID();
+  const confirmed = `${run}-confirmed@example.com`;
+  const unconfirmed = `${run}-unconfirmed@example.com`;
+  const unknown = `${run}-unknown@example.com`;
+  const fixtureIds: string[] = [];
+
+  try {
+    fixtureIds.push(await createFixtureUser(run, confirmed, password));
+    // Generating a signup link starts the provider cooldown without sending mail.
+    fixtureIds.push((await createFixtureConfirmation(run, unconfirmed, password)).userId);
+
+    for (const [state, email] of [["unknown", unknown], ["confirmed", confirmed], ["unconfirmed", unconfirmed]]) {
+      await test.step(state, async () => {
+        await page.context().clearCookies();
+        await page.goto("/confirm-email");
+        const main = page.getByRole("main");
+        await main.getByLabel("Email address", { exact: true }).fill(email);
+        const resend = main.getByRole("button", { name: "Resend confirmation email", exact: true });
+        const submitted = page.waitForResponse((response) =>
+          new URL(response.url()).pathname === "/confirm-email" && response.request().method() === "POST",
+        );
+        await resend.click();
+        const response = await submitted;
+        expect(response.status()).toBe(200);
+        await expect(main.getByRole("status")).toHaveText(
+          "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.",
+        );
+        await expect(main.getByText(/^Available in (?:[1-9]|[1-5]\d|60) seconds?\.$/)).toBeVisible();
+        await expect(resend).toBeDisabled();
+        const cookies = await response.headerValues("set-cookie");
+        expect.soft(cookies.length, "response writes only the browser cooldown cookie").toBe(1);
+        const cooldown = cookies.find((header) => header.startsWith("ecskwela-confirmation-resend="));
+        expect(cooldown?.toLowerCase().split(/;\s*/).slice(1)).toEqual(expect.arrayContaining([
+          "path=/confirm-email", "max-age=60", "httponly", "samesite=lax",
+        ]));
+      });
+    }
+  } finally {
+    await Promise.all(fixtureIds.map((id) => deleteFixtureUser(run, id)));
+  }
+});
+
 test.describe("provider-generated confirmation link", () => {
   test("FR-AUTH-01 confirms a link on explicit submission and preserves the existing browser sign-in", async ({ page, browser, baseURL }) => {
     const run = createFixtureRunId();
