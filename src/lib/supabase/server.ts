@@ -13,11 +13,29 @@ function getServerCredentials(): { url: string; key: string } {
   return { url, key };
 }
 
-export function createIsolatedAuthClient(): SupabaseClient {
+export function createIsolatedAuthClient(accessToken?: string): SupabaseClient {
   const { url, key } = getServerCredentials();
   return createApiClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
   });
+}
+
+export async function updatePasswordWithAccessToken(accessToken: string, password: string): Promise<boolean> {
+  const { url, key } = getServerCredentials();
+  // A recovery update must use the original access token without the SDK's automatic refresh.
+  const response = await fetch(new URL("/auth/v1/user", url), {
+    method: "PUT",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+    cache: "no-store",
+    redirect: "error",
+  });
+  return response.ok;
 }
 
 export async function hasAuthSessionCookie(): Promise<boolean> {
