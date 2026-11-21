@@ -200,7 +200,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
 
     await page.getByLabel("Email").fill(studentEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Profile settings" }).click();
