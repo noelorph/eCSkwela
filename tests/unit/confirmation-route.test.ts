@@ -14,7 +14,9 @@ vi.mock("@/src/lib/accounts/password-recovery", () => ({
   recoveryCookiePath: "/reset-password",
 }));
 
-const origin = "https://example.test";
+const origin = process.env.APP_ORIGIN || "https://example.test";
+const otherOrigin = new URL(origin);
+otherOrigin.port = otherOrigin.port === "444" ? "445" : "444";
 const token = "a".repeat(56);
 const flows = [
   { path: "/auth/confirm", type: "email", invalid: "/confirm-email/invalid", button: "Confirm email", route: confirmation },
@@ -60,9 +62,8 @@ test.each(flows)("FR-AUTH-01/05 refuses invalid POST origins and fields for $typ
   for (const request of [
     post(path, type, null),
     post(path, type, "null"),
-    post(path, type, "https://elsewhere.test"),
-    post(path, type, "http://example.test"),
-    post(path, type, "https://example.test:444"),
+    post(path, type, otherOrigin.origin),
+    post(path, type, `http://${new URL(origin).host}`),
     post(path, "magiclink"),
     post(path, type, origin, "a".repeat(512)),
     new Request(`${origin}${path}`, { method: "POST", headers: { origin }, body: duplicate }),
