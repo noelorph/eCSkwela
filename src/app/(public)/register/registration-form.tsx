@@ -29,8 +29,8 @@ export function RegistrationForm() {
   const roleError = result.fields?.requestedRole;
 
   return (
-    <form action={action} ref={clearPasswordOnHide} className={styles.form}>
-      {result.message && <div className={styles.errorSummary}>
+    <form action={action} ref={clearPasswordOnHide} className={`phase-one-form ${styles.form}`}>
+      {result.message && <div className="phase-one-error-summary">
         <Feedback kind="error" focus fields={fieldLinks.filter(({ key }) => result.fields?.[key])}>
           {result.message}
         </Feedback>

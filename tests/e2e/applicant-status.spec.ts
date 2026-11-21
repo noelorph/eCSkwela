@@ -35,6 +35,10 @@ test("E04 keeps the pending application and its actions readable during refresh"
     await expect(pending).toBeVisible();
     await expect(refresh).toBeEnabled();
     await expect(main.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+
+    await page.goto("/settings/profile");
+    await expect(main.getByText("Sign in with an approved account to view your profile.")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
   } finally {
     await deleteFixtureUser(run, id);
   }

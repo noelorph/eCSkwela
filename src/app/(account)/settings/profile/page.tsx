@@ -8,11 +8,28 @@ import { readProfile } from "@/src/lib/accounts/profile";
 import { AccountFacts } from "@/src/components/account/account-facts";
 import { ChangePasswordForm } from "@/src/components/account/change-password-form";
 import { ProfileForm } from "./profile-form";
+import "@/src/styles/phase-one.css";
+import styles from "./profile.module.css";
 
 export const metadata = { title: "Profile settings" };
 
 export default function ProfilePage() {
-  return <Suspense fallback={<p role="status">Loading profile…</p>}><ProfileContent /></Suspense>;
+  return (
+    <main className="phase-one-page">
+      <div className={styles.workspace}>
+        <div className="phase-one-heading">
+          <PageTitle>Profile settings</PageTitle>
+        </div>
+        <Suspense fallback={
+          <div className={`phase-one-panel ${styles.notice}`}>
+            <p role="status">Loading profile…</p>
+          </div>
+        }>
+          <ProfileContent />
+        </Suspense>
+      </div>
+    </main>
+  );
 }
 
 async function ProfileContent() {
@@ -20,25 +37,34 @@ async function ProfileContent() {
   const result = await readCurrentAccess();
   if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
   if (result.status !== "granted") {
-    return <main className="account-surface"><PageTitle>Profile</PageTitle><p>Sign in with an approved account to view your profile.</p></main>;
+    return (
+      <div className={`phase-one-panel ${styles.notice}`}>
+        <p>Sign in with an approved account to view your profile.</p>
+      </div>
+    );
   }
   let profile: Awaited<ReturnType<typeof readProfile>>;
   try {
     profile = await readProfile(result.access);
   } catch {
-    return <main className="account-surface">
-      <PageTitle>Profile</PageTitle>
-      <p role="alert">Profile details could not be loaded.</p>
-      <RetryButton />
-    </main>;
+    return (
+      <div className={`phase-one-panel ${styles.notice}`}>
+        <p role="alert">Profile details could not be loaded.</p>
+        <div className={styles.actions} data-phase-one-action="secondary">
+          <RetryButton />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <main className="account-surface">
-      <PageTitle>Profile</PageTitle>
-      <ProfileForm fullName={profile.fullName} />
-      <AccountFacts email={profile.email} role={profile.role} />
+    <>
+      <section className={`phase-one-panel ${styles.personalInformation}`} aria-labelledby="personal-information-heading">
+        <h2 id="personal-information-heading">Personal information</h2>
+        <ProfileForm fullName={profile.fullName} />
+        <AccountFacts email={profile.email} role={profile.role} />
+      </section>
       <ChangePasswordForm />
-    </main>
+    </>
   );
 }

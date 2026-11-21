@@ -77,6 +77,14 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await expect(facts.getByRole("definition")).toHaveText([email, "student", "Approved", "Active"]);
     await expect(facts.getByRole("textbox")).toHaveCount(0);
     await expectControlAtDoubleZoom(page, facts.getByRole("definition").first());
+
+    const newPassword = page.getByLabel("New password", { exact: true }).filter({ visible: true });
+    await newPassword.fill(replacement);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Student home" })).toBeVisible();
+    await page.goForward();
+    await expect(newPassword).toHaveValue("");
+
     await withProviderCondition("profile-loading", async () => {
       await page.goto("/settings/profile", { waitUntil: "commit" });
       await expect(page.getByRole("status")).toHaveText("Loading profile…");

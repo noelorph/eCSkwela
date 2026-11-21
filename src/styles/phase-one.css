@@ -56,6 +56,75 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   & .account-menu {
     margin-inline-start: auto;
   }
+
+  & .account-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.875rem;
+    border-color: var(--access-control);
+    border-radius: 999px;
+    background: var(--access-surface);
+    font-size: 0.875rem;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  & .account-menu-trigger::after {
+    content: "";
+    flex: none;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    margin-block-start: -0.1875rem;
+    border-inline-end: 1.5px solid;
+    border-block-end: 1.5px solid;
+    transform: rotate(45deg);
+  }
+
+  & .account-menu-actions {
+    inline-size: min(14rem, calc(100vw - 2rem));
+    border-color: var(--access-border);
+    border-radius: var(--access-radius-control);
+    background: var(--access-surface);
+    box-shadow: 0 0.5rem 1.25rem rgb(23 32 51 / 12%);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  & .account-menu-actions :is(a, button) {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: var(--access-target);
+    padding-inline: 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--access-ink);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  & .account-menu-actions button:disabled {
+    color: var(--access-body);
+    cursor: wait;
+  }
+
+  & .account-menu-actions [role="alert"] {
+    margin: 0.25rem 0.625rem;
+    color: var(--access-danger);
+  }
+
+  & .account-menu-trigger[aria-expanded="true"] {
+    background: var(--access-quiet);
+  }
+
+  @media (hover: hover) {
+    & :is(.account-menu-trigger, .account-menu-actions a, .account-menu-actions button:not(:disabled)):hover {
+      background: var(--access-quiet);
+    }
+  }
 }
 
 .phase-one-panel {
@@ -83,6 +152,72 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
 
 .phase-one-heading p {
   color: var(--access-body);
+}
+
+.phase-one-form {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.phase-one-form .account-field {
+  min-inline-size: 0;
+}
+
+.phase-one-form .account-field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.phase-one-form .account-field input {
+  inline-size: 100%;
+  min-block-size: var(--access-target);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--access-control);
+  border-radius: var(--access-radius-control);
+  background: var(--access-surface);
+}
+
+.phase-one-form .account-field input[aria-invalid="true"] {
+  border-color: var(--access-danger);
+}
+
+.phase-one-form .account-field-error {
+  color: var(--access-danger);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.phase-one-form [role="alert"] {
+  color: var(--access-danger);
+}
+
+.phase-one-form [role="status"] {
+  color: var(--account-success);
+}
+
+.phase-one-error-summary {
+  padding: 0.75rem 1rem;
+  border-radius: var(--access-radius-control);
+  background: var(--access-danger-surface);
+  color: var(--access-danger);
+  font-size: 0.875rem;
+}
+
+.phase-one-error-summary [role="alert"] {
+  font-weight: 600;
+}
+
+.phase-one-error-summary ul {
+  margin-block-start: 0.25rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+.phase-one-error-summary a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .phase-one-page :focus-visible {

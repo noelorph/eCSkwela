@@ -1,30 +1,14 @@
-.form {
-  display: grid;
-  gap: 1rem;
+.form:global(.phase-one-form) {
   margin-block-start: 1.5rem;
 }
 
-.form label,
+.roleOption,
 .form legend {
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25rem;
 }
 
-.form :global(.account-field) {
-  min-inline-size: 0;
-}
-
-.form :global(.account-field) input {
-  inline-size: 100%;
-  min-block-size: var(--access-target);
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--access-control);
-  border-radius: var(--access-radius-control);
-  background: var(--access-surface);
-}
-
-.form input[aria-invalid="true"],
 .form fieldset[aria-invalid="true"] .roleOption {
   border-color: var(--access-danger);
 }
@@ -64,39 +48,11 @@
   }
 }
 
-.errorSummary {
-  padding: 0.75rem 1rem;
-  border-radius: var(--access-radius-control);
-  background: var(--access-danger-surface);
-  color: var(--access-danger);
-  font-size: 0.875rem;
-}
-
-.errorSummary [role="alert"] {
-  font-weight: 600;
-}
-
-.errorSummary ul {
-  margin-block-start: 0.25rem;
-  padding-inline-start: 1.25rem;
-  list-style: disc;
-}
-
-.errorSummary a,
-.signIn {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.form :global(.account-field-error),
 .roleError {
+  margin-block-start: 0.5rem;
   color: var(--access-danger);
   font-size: 0.875rem;
   line-height: 1.25rem;
-}
-
-.roleError {
-  margin-block-start: 0.5rem;
 }
 
 .signIn {
@@ -107,6 +63,8 @@
   color: var(--access-accent);
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .roleOption:has(input:focus-visible) {
