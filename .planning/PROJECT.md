@@ -2,7 +2,9 @@
 
 ## What This Is
 
-eCSkwela is an AI-assisted supplementary learning platform for computer science students at one university. It aims to explain specialisation and course sequences using interests, self-reported skills, diagnostic results, and internal course performance so students can review and adopt paths, study published courses, and retain progress and completion badges. This scaffold records approved intent; it establishes no implemented or validated feature.
+eCSkwela is an AI-assisted supplementary learning platform for computer science students at one university. It aims to explain specialisation and course sequences using interests, self-reported skills, diagnostic results, and internal course performance so students can review and adopt paths, study published courses, and retain progress and completion badges.
+
+Phase 1 is closed after owner review and isolated verification of the redesigned account and access workflows. Phase 2 authoring and learning is ready to execute. Release and formal acceptance evidence follow the applicable open items. [Phase 1 verification](phases/01-foundation-and-access/01-VERIFICATION.md) · [Open items](../OPEN_ITEMS.md)
 
 ## Core Value
 
@@ -95,4 +97,4 @@ All ten choices below are **locked** and remain **Accepted**. Accepted means app
 After each phase, update planning requirements only from recorded implementation and verification evidence; preserve source ownership and documentation approval rules. Revisit project scope and decisions at phase/milestone transitions without inferring academic acceptance or changing locked ADRs.
 
 ---
-*Last updated: 2026-11-17 after approved new-mode document ingestion.*
+*Last updated 2026-11-21 after Phase 1 closeout.*

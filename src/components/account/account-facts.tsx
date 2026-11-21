@@ -1,12 +1,23 @@
 export function AccountFacts({ email, role }: { email: string; role: string }) {
   return (
-    <section aria-labelledby="account-facts-heading">
-      <h2 id="account-facts-heading">Account details</h2>
+    <section aria-label="Account details">
       <dl>
-        <dt>Email</dt><dd>{email}</dd>
-        <dt>Role</dt><dd>{role}</dd>
-        <dt>Approval status</dt><dd>Approved</dd>
-        <dt>Account status</dt><dd>Active</dd>
+        <div>
+          <dt>Email address</dt>
+          <dd>{email}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{role}</dd>
+        </div>
+        <div>
+          <dt>Approval status</dt>
+          <dd>Approved</dd>
+        </div>
+        <div>
+          <dt>Account status</dt>
+          <dd>Active</dd>
+        </div>
       </dl>
     </section>
   );

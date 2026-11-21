@@ -2,45 +2,45 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 01
-current_phase_name: Foundation and access
-status: executing
-stopped_at: Plan 01-12 automated UI and cross-role checks passed. Representative human review is pending.
-last_updated: "2026-11-19T14:44:03Z"
-last_activity: 2026-11-19
-last_activity_desc: Verified the Phase 01 UI matrix and cross-role journey
+current_phase: 02
+current_phase_name: Authoring and learning
+status: ready_to_execute
+stopped_at: Phase 01 closed after owner approval and isolated verification. Phase 02 is ready to execute.
+last_updated: "2026-11-21T15:57:21Z"
+last_activity: 2026-11-21
+last_activity_desc: Closed Phase 01 and advanced to the planned authoring and learning phase
 progress:
   total_phases: 5
-  completed_phases: 0
-  total_plans: 15
-  completed_plans: 14
-  percent: 93
+  completed_phases: 1
+  total_plans: 29
+  completed_plans: 15
+  percent: 52
 ---
 
 # Project State
 
 ## Project Reference
 
-See: [PROJECT.md](PROJECT.md) (updated 2026-11-17)
+See [PROJECT.md](PROJECT.md) (updated 2026-11-21).
 
 **Core value:** Students can review and adopt explained, prerequisite-aware supplementary learning paths grounded in their interests, distinct claimed skills, assessed evidence, and real published courses.
-**Current focus:** Phase 01 — foundation-and-access
+**Current focus:** Phase 02 — authoring and learning
 
 ## Current Position
 
-Phase: 01 (foundation-and-access) — EXECUTING
-Plan: 01-12
-Plans with summaries: 14 of 15
-Status: Plan 01-12 awaits representative human review
-Last activity: 2026-11-19 — Verified the Phase 01 UI matrix and cross-role journey
+Phase: 02 (authoring and learning) — READY TO EXECUTE
+Plan: 02-01
+Plans with summaries: 0 of 7 in Phase 02
+Status: Phase 01 complete. Phase 02 is planned and ready to execute.
+Last activity: 2026-11-21 — Closed Phase 01 after owner approval and isolated verification
 
-Progress: [█████████░] 93%
+Progress: [█████░░░░░] 52% across defined plans (15 of 29)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans with summaries: 14
+- Total plans with summaries: 15
 - Average duration: Not available
 - Total execution time: 0 hours
 
@@ -50,13 +50,13 @@ Progress: [█████████░] 93%
 | --- | --- | --- | --- |
 | - | - | - | - |
 
-**Recent work:** Completed Plans 01-15, 01-07, and 01-10. The Plan 01-12 cross-role journey and targeted UI retries passed.
+**Recent work:** Closed Plan 01-12 after the owner approved the Phase 01 review. Lint, TypeScript, the Webpack build, 97 unit tests, 19 hosted integration cases across runs, and 45 routine Chromium cases passed on the redesigned branch. [Phase 01 verification](phases/01-foundation-and-access/01-VERIFICATION.md)
 
 ## Accumulated Context
 
 ### Decisions
 
-All ten Accepted ADRs are locked in [PROJECT.md](PROJECT.md#key-decisions); implementation and outcomes remain unverified. Preserve the local application/separate worker, hosted environment isolation, immutable history, canonical relational graph, current-access boundary, and one spending ledger.
+All ten Accepted ADRs are locked in [PROJECT.md](PROJECT.md#key-decisions). Preserve the local application/separate worker, hosted environment isolation, immutable history, canonical relational graph, current-access boundary, and one spending ledger.
 
 ### Pending Todos
 
@@ -66,7 +66,7 @@ No separate session todos captured. [OPEN_ITEMS.md](../OPEN_ITEMS.md) remains th
 
 - Start early readiness/rubric and faculty/student arrangements under [OI-001](../OPEN_ITEMS.md#oi-001), [OI-002](../OPEN_ITEMS.md#oi-002), [OI-007](../OPEN_ITEMS.md#oi-007), and [OI-008](../OPEN_ITEMS.md#oi-008); independent implementation can proceed.
 - Authentication completion depends on [OI-003](../OPEN_ITEMS.md#oi-003) and [OI-004](../OPEN_ITEMS.md#oi-004). Publication/content, measurement, and live AI depend on their own [roadmap gates](ROADMAP.md#cross-phase-obligations-and-gates), including OI-021 before any paid generation.
-- November 26 demo target and provisional November 25 finish remain at risk and unverified. No feature validation, live service readiness, spending enforcement, or evaluation success is claimed.
+- The November 26 demo and provisional November 25 finish remain at risk. Release and formal acceptance depend on the applicable open items.
 
 ## Deferred Items
 
@@ -74,9 +74,9 @@ No separate session todos captured. [OPEN_ITEMS.md](../OPEN_ITEMS.md) remains th
 
 ## Session Continuity
 
-Last session: 2026-11-19
-Stopped at: Plan 01-12 automated verification passed. Review the representative public, applicant, member, and administrator screens.
-Resume file: .planning/phases/01-foundation-and-access/01-12-PLAN.md
+Last session: 2026-11-21
+Stopped at: Phase 01 complete. Phase 02 execution is ready to begin at Plan 02-01.
+Resume file: .planning/phases/02-authoring-and-learning/02-01-PLAN.md
 
 - Plan 01-10 verified account settings and remote-first sign-out. The owner approved enabling current-password enforcement in eCSkwela-test. Hosted wrong-password and recovery regressions passed.
 - Plan 01-15 verified dedicated current-session MFA setup and challenge. Plan 01-07 verified bounded administrative review, one decision and audit event, a stale browser tab, and mobile queue cards.
@@ -91,7 +91,7 @@ Resume file: .planning/phases/01-foundation-and-access/01-12-PLAN.md
 - Plan 01-08 checks the provider recovery authorization before rendering the form and permits one password replacement. The targeted run passed 43 unit tests, two hosted recovery tests, and the Chromium recovery and profile regression checks. Plan 01-09 subsequently verified live delivery.
 - Plan 01-09 passed. The authorized Gmail mailbox received signup, resend, and password-reset emails from the verified Resend domain. The hosted templates now point to the test app callbacks. Chromium verified the provider cooldown, confirmation and recovery replay denial, and password replacement. Gmail classified signup and resend as Spam and placed reset in the Inbox. The temporary Auth identity was removed. See the [plan summary](phases/01-foundation-and-access/01-09-SUMMARY.md).
 - Earlier consolidated verification: 41 unit tests, 10 hosted integration tests, and all 24 Chromium tests passed across the full and targeted runs. The production build ran through Playwright. Corrected request-time header rendering, role retention after rejected registration, and axe isolation for the rejected applicant context.
-- Plan 01-12 verified the cross-role Chromium journey, controlled provider retries and queue loading/empty states, authenticated content zoom, and public Chrome toolbar zoom at 200%. The [UI evidence](phases/01-foundation-and-access/01-12-UI-EVIDENCE.md) traces 132 applicable pairs and four collection dismissals. Lint, typecheck, 48 unit tests, 16 hosted integration tests, and 37 routine Chromium cases passed across the full run and targeted reruns. The production build used the Webpack fallback after Turbopack could not bind its internal port. Representative human review remains pending. The owner approved migration 20261119131609, which was applied to eCSkwela-test. The admin detail loads the recorded applicant-facing reason for rejected applications through the guarded RPC.
+- The November 19 Plan 01-12 run verified the cross-role Chromium journey, controlled provider retries and queue loading/empty states, authenticated content zoom, and public Chrome toolbar zoom at 200%. The [UI evidence](phases/01-foundation-and-access/01-12-UI-EVIDENCE.md) traces 132 applicable pairs and four collection dismissals. Lint, typecheck, 48 unit tests, 16 hosted integration tests, and 37 routine Chromium cases passed across the full run and targeted reruns. The production build used the Webpack fallback after Turbopack could not bind its internal port. The owner approved migration 20261119131609, which was applied to eCSkwela-test. The admin detail loads the recorded applicant-facing reason for rejected applications through the guarded RPC.
 - The independent journey also passes Chromium accessibility checks for the restricted screen reached before administrator MFA and 200% CSS reflow for the profile Save action.
 - Hosted account-status checks on 2026-11-19: an ordinary client signed in to an active approved student fixture, then reused its original session for both suspended and deactivated states. Each state returned restricted routing, no current role, and zero rows for profile reads and writes. A subsequent Chromium check used one signed-in browser session and verified both transitions redirect the next student-home request to the accessible restricted screen and hide the profile editor. Both checks used administrative fixture updates scoped by ID and run-labelled email. Direct database counts after scoped cleanup returned zero identities, sessions, profiles, applications, and access rows for each fixture. The Chromium run used a temporary harness and did not add a permanent spec.
 

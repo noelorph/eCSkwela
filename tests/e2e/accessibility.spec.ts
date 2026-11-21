@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessiblePage } from "../support/accessibility";
 
 const publicScreens = [
-  { path: "/register", heading: "Register", firstField: "Full name", action: "Create account" },
+  { path: "/register", heading: "Create your account", firstField: "Full name", action: "Create account" },
   { path: "/sign-in", heading: "Sign in", firstField: "Email address", action: "Sign in" },
   { path: "/forgot-password", heading: "Reset your password", firstField: "Email address", action: "Send reset link" },
   { path: "/confirm-email", heading: "Check your email", firstField: "Email address", action: "Resend confirmation email" },
@@ -13,10 +13,11 @@ for (const screen of publicScreens) {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(screen.path);
+    const input = page.getByLabel(screen.firstField, { exact: true });
+    await expect(input).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: screen.heading })).toBeFocused();
     await expect(page).toHaveTitle(`${screen.heading} | eCSkwela`);
     await page.keyboard.press("Tab");
-    const input = page.getByLabel(screen.firstField, { exact: true });
     await expect(input).toBeFocused();
     await expect(input).toHaveCSS("outline-style", "solid");
     expect(await page.locator("body").evaluate((body) => body.scrollWidth <= innerWidth)).toBe(true);

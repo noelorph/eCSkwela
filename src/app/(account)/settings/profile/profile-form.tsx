@@ -6,6 +6,7 @@ import { Feedback } from "@/src/components/ui/feedback";
 import { Field } from "@/src/components/ui/field";
 import { UNSAVED_PROFILE_NAME } from "@/src/lib/accounts/profile-draft";
 import type { ProfileSaveResult } from "@/src/lib/accounts/profile";
+import styles from "./profile.module.css";
 
 export function ProfileForm({ fullName }: { fullName: string }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -35,24 +36,32 @@ export function ProfileForm({ fullName }: { fullName: string }) {
   }, [dirty]);
 
   return (
-    <form action={action}>
-      {state.status === "invalid" && <Feedback kind="error" focus fields={[{ id: "full-name", label: "Full name" }]}>
-        Check your full name.
-      </Feedback>}
+    <form action={action} className="phase-one-form">
+      {state.status === "invalid" && <div className="phase-one-error-summary">
+        <Feedback kind="error" focus fields={[{ id: "full-name", label: "Full name" }]}>
+          Check your full name.
+        </Feedback>
+      </div>}
       <Field id="full-name" label="Full name" name="full_name" autoComplete="name" value={name}
         onChange={(event) => {
           setDraft(event.target.value);
         }} readOnly={pending} error={state.status === "invalid" ? state.message : undefined} maxLength={200} required />
-      {dirty && <p>You have unsaved name changes.</p>}
-      <button type="submit" disabled={pending}>{pending ? "Saving changes…" : "Save changes"}</button>
-      {dirty && (
-        <button type="button" disabled={pending} onClick={() => {
-          if (window.confirm("Discard unsaved name changes?")) setDraft(null);
-        }}>Discard changes</button>
-      )}
-      {state.status === "saved" && <p role="status">Profile saved.</p>}
-      {state.status === "denied" && <p role="alert">{state.message}</p>}
-      {state.status === "failed" && <p role="alert">Your profile could not be saved. Try again. Reference {state.reference}</p>}
+      {dirty && <p className={styles.unsaved}>You have unsaved name changes.</p>}
+      <div className={styles.actions}>
+        <button data-phase-one-action="primary" type="submit" disabled={pending}>
+          {pending ? "Saving changes…" : "Save changes"}
+        </button>
+        {dirty && (
+          <button data-phase-one-action="secondary" type="button" disabled={pending} onClick={() => {
+            if (window.confirm("Discard unsaved name changes?")) setDraft(null);
+          }}>Discard changes</button>
+        )}
+      </div>
+      {state.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Profile saved.</p>}
+      {state.status === "denied" && <Feedback kind="error">{state.message}</Feedback>}
+      {state.status === "failed" && <Feedback kind="error">
+        Your profile could not be saved. Try again. Reference {state.reference}
+      </Feedback>}
     </form>
   );
 }

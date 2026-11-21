@@ -5,12 +5,25 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { readPasswordRecoveryForm, recoveryCookie } from "@/src/lib/accounts/password-recovery";
+import "@/src/styles/phase-one.css";
 import { ResetForm } from "./reset-form";
 
 export const metadata = { title: "Choose a new password" };
 
 export default function ResetPage() {
-  return <Suspense fallback={<p role="status">Checking reset link…</p>}><RecoveryContent /></Suspense>;
+  return (
+    <main className="phase-one-page">
+      <div className="phase-one-panel">
+        <div className="phase-one-heading">
+          <PageTitle>Choose a new password</PageTitle>
+          <p>Enter your new password, then enter it again to confirm.</p>
+        </div>
+        <Suspense fallback={<p className="phase-one-notice" role="status">Checking reset link…</p>}>
+          <RecoveryContent />
+        </Suspense>
+      </div>
+    </main>
+  );
 }
 
 async function RecoveryContent() {
@@ -23,19 +36,13 @@ async function RecoveryContent() {
     formId = await readPasswordRecoveryForm(handle);
   } catch {
     return (
-      <main className="account-surface account-surface-auth">
-        <PageTitle>Choose a new password</PageTitle>
-        <p role="alert">We could not check your reset link. Try again.</p>
-        <RetryButton />
-      </main>
+      <div className="phase-one-actions">
+        <p className="phase-one-error-summary" role="alert">We could not check your reset link. Try again.</p>
+        <div data-phase-one-action="secondary"><RetryButton /></div>
+      </div>
     );
   }
   if (!formId) redirect("/reset-password/invalid");
 
-  return (
-    <main className="account-surface account-surface-auth">
-      <PageTitle>Choose a new password</PageTitle>
-      <ResetForm key={formId} formId={formId} />
-    </main>
-  );
+  return <ResetForm key={formId} formId={formId} />;
 }

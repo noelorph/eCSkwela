@@ -6,20 +6,45 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { loadReviewApplication } from "@/src/lib/accounts/applications";
+import "@/src/styles/phase-one.css";
+import styles from "../application-review.module.css";
 import { DecisionDialog } from "./decision-dialog";
 
 type Params = PageProps<"/admin/applications/[applicationId]">["params"];
 
 export const metadata = { title: "Review application" };
 
+const STATUS_LABELS = { pending: "Pending review", approved: "Approved", rejected: "Rejected" };
+
 export default function ApplicationPage({ params }: { params: Params }) {
   return (
-    <main className="account-surface">
-      <PageTitle>Review application</PageTitle>
-      <Suspense fallback={<p role="status">Loading application…</p>}>
-        <ApplicationDetail params={params} />
-      </Suspense>
+    <main className="phase-one-page">
+      <div className={styles.detail}>
+        <div className="phase-one-heading">
+          <PageTitle>Review application</PageTitle>
+          <p>Confirm the applicant’s details before recording a decision.</p>
+        </div>
+        <Suspense fallback={<ApplicationLoading />}>
+          <ApplicationDetail params={params} />
+        </Suspense>
+      </div>
     </main>
+  );
+}
+
+function ApplicationLoading() {
+  return (
+    <div className={styles.loading}>
+      <p role="status">Loading application…</p>
+      <div className={styles.record} aria-hidden="true">
+        <span className={styles.placeholder} />
+        <dl className={styles.facts}>
+          {["Email", "Requested role", "Submitted"].map((field) => (
+            <div key={field}><dt>{field}</dt><dd><span className={styles.placeholder} /></dd></div>
+          ))}
+        </dl>
+      </div>
+    </div>
   );
 }
 
@@ -31,11 +56,15 @@ async function ApplicationDetail({ params }: { params: Params }) {
   try {
     review = await loadReviewApplication(id.data);
   } catch {
-    return <>
-      <p role="alert">Application details could not be loaded.</p>
-      <RetryButton />
-      <Link href="/admin/applications">Return to pending applications</Link>
-    </>;
+    return (
+      <>
+        <div className={styles.message}>
+          <p role="alert">Application details could not be loaded.</p>
+          <div data-phase-one-action="secondary"><RetryButton /></div>
+        </div>
+        <ReturnLink />
+      </>
+    );
   }
   if (review.status === "denied") redirect("/restricted");
   if (review.status === "missing") notFound();
@@ -43,22 +72,39 @@ async function ApplicationDetail({ params }: { params: Params }) {
 
   return (
     <>
-      <dl>
-        <dt>Name</dt><dd>{application.full_name}</dd>
-        <dt>Email</dt><dd>{application.email}</dd>
-        <dt>Requested role</dt><dd>{application.requested_role}</dd>
-        <dt>Submitted</dt><dd><time dateTime={application.created_at}>
-          {new Date(application.created_at).toLocaleDateString()}</time></dd>
-        <dt>Status</dt><dd>{application.status}</dd>
-        {application.status === "rejected" && <>
-          <dt>Rejection reason</dt><dd>{rejectionReason ?? "No applicant-facing reason was recorded."}</dd>
-        </>}
-      </dl>
-      {application.status === "pending" ? <div className="application-review-actions">
-        <DecisionDialog id={application.id} applicant={application.full_name} role={application.requested_role} />
-      </div>
-        : <p role="status">This application was already decided. No changes were made.</p>}
-      <Link href="/admin/applications">Return to pending applications</Link>
+      <article className={styles.record} aria-labelledby={`applicant-${application.id}`}>
+        <div className={styles.recordHeading}>
+          <h2 id={`applicant-${application.id}`}>{application.full_name}</h2>
+          <dl>
+            <dt className="sr-only">Status</dt>
+            <dd className={styles.badge} data-status={application.status}>{STATUS_LABELS[application.status]}</dd>
+          </dl>
+        </div>
+        <dl className={styles.facts}>
+          <div><dt>Email</dt><dd>{application.email}</dd></div>
+          <div><dt>Requested role</dt><dd className={styles.role}>{application.requested_role}</dd></div>
+          <div>
+            <dt>Submitted</dt>
+            <dd><time dateTime={application.created_at}>{new Date(application.created_at).toLocaleDateString()}</time></dd>
+          </div>
+          {application.status === "rejected" && (
+            <div>
+              <dt>Rejection reason</dt>
+              <dd className={styles.reason}>{rejectionReason ?? "No applicant-facing reason was recorded."}</dd>
+            </div>
+          )}
+        </dl>
+        <div className={styles.recordFooter}>
+          {application.status === "pending"
+            ? <DecisionDialog id={application.id} applicant={application.full_name} role={application.requested_role} />
+            : <p role="status">This application was already decided. No changes were made.</p>}
+        </div>
+      </article>
+      <ReturnLink />
     </>
   );
+}
+
+function ReturnLink() {
+  return <Link className={styles.returnLink} href="/admin/applications">Return to pending applications</Link>;
 }

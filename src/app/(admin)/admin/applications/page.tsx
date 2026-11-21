@@ -3,31 +3,70 @@ import { PageTitle } from "@/src/components/ui/page-title";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { loadReviewApplications } from "@/src/lib/accounts/applications";
+import "@/src/styles/phase-one.css";
+import styles from "./application-review.module.css";
 
 export const metadata = { title: "Pending applications" };
 
+const PAGE_SIZE = 50;
+const TABLE_COLUMNS = ["Name", "Email", "Requested role", "Submitted", "Action"];
+
 export default function ApplicationsPage({ searchParams }: PageProps<"/admin/applications">) {
   return (
-    <main className="account-surface account-surface-wide">
-      <PageTitle>Pending applications</PageTitle>
-      <Suspense fallback={<ApplicationsLoading />}>
-        <ApplicationList query={searchParams} />
-      </Suspense>
+    <main className="phase-one-page">
+      <div className={styles.queue}>
+        <div className="phase-one-heading">
+          <PageTitle>Pending applications</PageTitle>
+          <p>Review requests for student and professor access.</p>
+        </div>
+        <Suspense fallback={<ApplicationsLoading />}>
+          <ApplicationList query={searchParams} />
+        </Suspense>
+      </div>
     </main>
   );
 }
 
-function ApplicationsLoading() {
+function ApplicationTable({ children, loading }: { children: ReactNode; loading?: boolean }) {
   return (
-    <div>
+    <div className={styles.table} aria-hidden={loading}>
+      <table>
+        <caption className="sr-only">Applications awaiting review</caption>
+        <thead>
+          <tr>{TABLE_COLUMNS.map((column) => <th scope="col" key={column}>{column}</th>)}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function ApplicationsLoading() {
+  const rows = Array.from({ length: 5 }, (_, index) => index);
+  return (
+    <div className={styles.loading}>
       <p role="status">Loading applications…</p>
-      <ul className="grid gap-3" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, index) => (
-          <li key={index} className="rounded-md border border-slate-300 p-3">
-            Name · Email · Requested role · Submitted
+      <ApplicationTable loading>
+        {rows.map((row) => (
+          <tr key={row}>
+            {TABLE_COLUMNS.map((column) => <td key={column}><span className={styles.placeholder} /></td>)}
+          </tr>
+        ))}
+      </ApplicationTable>
+      <ul className={styles.cards} aria-hidden="true">
+        {rows.map((row) => (
+          <li key={row}>
+            <dl className={styles.facts}>
+              {TABLE_COLUMNS.slice(0, -1).map((column) => (
+                <div key={column}>
+                  <dt>{column}</dt>
+                  <dd><span className={styles.placeholder} /></dd>
+                </div>
+              ))}
+            </dl>
           </li>
         ))}
       </ul>
@@ -44,70 +83,79 @@ async function ApplicationList({ query }: { query: PageProps<"/admin/application
   let decision: "pending" | "approved" | "rejected" | undefined;
   let applications: Awaited<ReturnType<typeof loadReviewApplications>>;
   try {
-    applications = await loadReviewApplications({ offset: (currentPage - 1) * 50 });
+    applications = await loadReviewApplications({ offset: (currentPage - 1) * PAGE_SIZE });
     if (applications && decidedId.success) {
       const recorded = await loadReviewApplications({ applicationId: decidedId.data });
       decision = recorded?.[0]?.status;
     }
   } catch {
     return (
-      <>
+      <div className={styles.message}>
         <p role="alert">Applications could not be loaded.</p>
-        <RetryButton />
-      </>
+        <div data-phase-one-action="secondary"><RetryButton /></div>
+      </div>
     );
   }
   if (!applications) redirect("/restricted");
 
+  const visibleApplications = applications.slice(0, PAGE_SIZE);
   return (
     <>
-      {(decision === "approved" || decision === "rejected") && <p role="status">Application {decision}.</p>}
-      {applications.length === 0 ? (
-        currentPage === 1
-          ? <><h2>No applications are waiting for review.</h2>
-            <p>New student and professor applications will appear here when they are submitted.</p></>
-          : <p>No pending applications on this page.</p>
+      {(decision === "approved" || decision === "rejected") && (
+        <p className={styles.success} role="status">Application {decision}.</p>
+      )}
+      {visibleApplications.length === 0 ? (
+        <div className={styles.message}>
+          {currentPage === 1
+            ? <><h2>No applications are waiting for review.</h2>
+              <p>New student and professor applications will appear here when they are submitted.</p></>
+            : <p>No pending applications on this page.</p>}
+        </div>
       ) : (
         <>
-        <div className="application-review-table">
-          <table>
-            <caption>Applications awaiting review</caption>
-            <thead><tr><th scope="col">Name</th><th scope="col">Email</th>
-              <th scope="col">Requested role</th><th scope="col">Submitted</th><th scope="col">Action</th></tr></thead>
-            <tbody>
-              {applications.slice(0, 50).map((item) => (
-                <tr key={item.id}>
-                  <td>{item.full_name}</td>
-                  <td>{item.email}</td>
-                  <td>{item.requested_role}</td>
-                  <td><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString()}</time></td>
-                  <td><Link href={`/admin/applications/${item.id}`} aria-label={`Open application for ${item.full_name}`}>Open application</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="application-review-cards" aria-label="Pending applications">
-          {applications.slice(0, 50).map((item) => (
-            <li key={item.id}>
-              <dl>
-                <dt>Name</dt><dd>{item.full_name}</dd>
-                <dt>Email</dt><dd>{item.email}</dd>
-                <dt>Requested role</dt><dd>{item.requested_role}</dd>
-                <dt>Submitted</dt><dd><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString()}</time></dd>
-              </dl>
-              <Link href={`/admin/applications/${item.id}`} aria-label={`Open application for ${item.full_name}`}>
-                Open application
-              </Link>
-            </li>
-          ))}
-        </ul>
+          <ApplicationTable>
+            {visibleApplications.map((item) => (
+              <tr key={item.id}>
+                <td>{item.full_name}</td>
+                <td>{item.email}</td>
+                <td className={styles.role}>{item.requested_role}</td>
+                <td><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString()}</time></td>
+                <td><OpenApplicationLink id={item.id} applicant={item.full_name} /></td>
+              </tr>
+            ))}
+          </ApplicationTable>
+          <ul className={styles.cards} aria-label="Pending applications" role="list">
+            {visibleApplications.map((item) => (
+              <li key={item.id}>
+                <dl className={styles.facts}>
+                  <div><dt>Name</dt><dd>{item.full_name}</dd></div>
+                  <div><dt>Email</dt><dd>{item.email}</dd></div>
+                  <div><dt>Requested role</dt><dd className={styles.role}>{item.requested_role}</dd></div>
+                  <div>
+                    <dt>Submitted</dt>
+                    <dd><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString()}</time></dd>
+                  </div>
+                </dl>
+                <OpenApplicationLink id={item.id} applicant={item.full_name} />
+              </li>
+            ))}
+          </ul>
         </>
       )}
-      <nav aria-label="Application pages">
-        {currentPage > 1 && <Link href={`?page=${currentPage - 1}`}>Previous page</Link>}
-        {applications.length > 50 && <Link href={`?page=${currentPage + 1}`}>Next page</Link>}
-      </nav>
+      {(currentPage > 1 || applications.length > PAGE_SIZE) && (
+        <nav className={styles.pagination} aria-label="Application pages">
+          {currentPage > 1 && <Link data-phase-one-action="secondary" href={`?page=${currentPage - 1}`}>Previous page</Link>}
+          {applications.length > PAGE_SIZE && <Link data-phase-one-action="secondary" href={`?page=${currentPage + 1}`}>Next page</Link>}
+        </nav>
+      )}
     </>
+  );
+}
+
+function OpenApplicationLink({ id, applicant }: { id: string; applicant: string }) {
+  return (
+    <Link data-phase-one-action="secondary" href={`/admin/applications/${id}`} aria-label={`Open application for ${applicant}`}>
+      Open application
+    </Link>
   );
 }

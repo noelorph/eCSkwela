@@ -1,0 +1,84 @@
+.form:global(.phase-one-form) {
+  margin-block-start: 1.5rem;
+}
+
+.roleOption,
+.form legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.form fieldset[aria-invalid="true"] .roleOption {
+  border-color: var(--access-danger);
+}
+
+.roleOptions {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.roleOption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: var(--access-target);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--access-control);
+  border-radius: var(--access-radius-control);
+  cursor: pointer;
+}
+
+.roleOption input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--access-accent);
+}
+
+.roleOption:has(input:checked) {
+  border-color: var(--access-accent);
+  background: var(--access-selected);
+}
+
+@media (hover: hover) {
+  .roleOption:hover {
+    border-color: var(--access-accent);
+  }
+}
+
+.roleError {
+  margin-block-start: 0.5rem;
+  color: var(--access-danger);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--access-target);
+  margin-block-start: 0.5rem;
+  color: var(--access-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.roleOption:has(input:focus-visible) {
+  outline: 2px solid var(--access-accent);
+  outline-offset: 2px;
+}
+
+.roleOption input:focus-visible {
+  outline: none;
+}
+
+@media (min-width: 40rem) {
+  .roleOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}

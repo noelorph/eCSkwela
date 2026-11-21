@@ -22,17 +22,20 @@ export function ResendForm({ initialRetry }: { initialRetry?: ConfirmationCooldo
   }, [remaining, now]);
 
   return (
-    <form action={action}>
-      {result.emailError && <Feedback kind="error" focus fields={[{ id: "resend-email", label: "Email address" }]}>
-        {result.message}
-      </Feedback>}
+    <form action={action} className="phase-one-form">
+      {result.emailError && <div className="phase-one-error-summary">
+        <Feedback kind="error" focus={!pending} fields={[{ id: "resend-email", label: "Email address" }]}>{result.message}</Feedback>
+      </div>}
+      {!result.emailError && result.message && <p className="phase-one-notice" role="status">{result.message}</p>}
       <Field id="resend-email" label="Email address" name="email" type="email" autoComplete="email" required
         error={result.emailError} value={email} onChange={(event) => setEmail(event.target.value)} />
-      <button type="submit" disabled={pending || remaining > 0}>
+      <button data-phase-one-action="primary" type="submit" disabled={pending || remaining > 0}
+        aria-describedby={remaining > 0 ? "resend-availability" : undefined}>
         {pending ? "Resending confirmation email…" : "Resend confirmation email"}
       </button>
-      {!result.emailError && <Feedback kind="status">{result.message}</Feedback>}
-      {remaining > 0 && <p>Available in {remaining} {remaining === 1 ? "second" : "seconds"}.</p>}
+      {remaining > 0 && <p className="phase-one-notice" data-tone="warning" id="resend-availability">
+        Available in {remaining} {remaining === 1 ? "second" : "seconds"}.
+      </p>}
     </form>
   );
 }

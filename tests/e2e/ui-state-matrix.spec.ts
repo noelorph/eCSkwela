@@ -5,7 +5,7 @@ import { submitAndCheckPending } from "../support/pending-request";
 import { withProviderCondition } from "../support/provider-failure";
 
 const publicForms = [
-  { id: "E01", path: "/register", title: "Register", field: "Full name", submit: "Create account" },
+  { id: "E01", path: "/register", title: "Create your account", field: "Full name", submit: "Create account" },
   { id: "E02", path: "/confirm-email", title: "Check your email", field: "Email address", submit: "Resend confirmation email" },
   { id: "E03", path: "/sign-in", title: "Sign in", field: "Email address", submit: "Sign in" },
   { id: "E05", path: "/forgot-password", title: "Reset your password", field: "Email address", submit: "Send reset link" },
@@ -51,6 +51,43 @@ for (const scenario of [{ id: "E03", query: "" }, { id: "E12", query: "?session=
     await expect(signIn).toBeEnabled();
   });
 }
+
+test("NFR-UX-01 E03 retains the email and clears the password when returning from recovery", async ({ page }) => {
+  await page.goto("/sign-in");
+  const main = page.getByRole("main");
+  const title = main.getByRole("heading", { level: 1, name: "Sign in", exact: true });
+  const email = main.getByRole("textbox", { name: "Email address", exact: true });
+  const password = main.getByLabel("Password", { exact: true });
+  const address = "returning-student@example.com";
+  await expect(title).toBeFocused();
+  await email.fill(address);
+  await password.fill("synthetic-password-for-navigation");
+  await expect(password).toHaveValue("synthetic-password-for-navigation");
+
+  await page.keyboard.press("Tab");
+  await expect(main.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(main.getByRole("link", { name: "Forgot password?", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(main.getByRole("heading", { level: 1, name: "Reset your password" })).toBeFocused();
+  const hiddenPassword = page.getByLabel("Password", { exact: true });
+  await expect(hiddenPassword).toHaveCount(1);
+  await expect(hiddenPassword).toBeHidden();
+  await expect(hiddenPassword).toHaveValue("");
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(title).toBeFocused();
+  await expect(email).toHaveValue(address);
+  await expect(password).toHaveValue("");
+  await page.keyboard.press("Tab");
+  await expect(email).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(password).toBeFocused();
+  await expect(password).toHaveCSS("outline-style", "solid");
+  await expect(main.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+});
 
 test("FR-AUTH-05 E07 exposes accessible recovery instructions when no reset session exists", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
