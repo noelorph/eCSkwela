@@ -4,10 +4,30 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { readMfaState } from "@/src/lib/access/mfa";
 import { createClient } from "@/src/lib/supabase/server";
+import "@/src/styles/phase-one.css";
+import styles from "./mfa.module.css";
 
-export function RecoveryGuidance() {
+export function MfaPanel({ title, description, children }: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
-    <details>
+    <main className="phase-one-page">
+      <div className="phase-one-panel">
+        <div className="phase-one-heading">
+          <PageTitle>{title}</PageTitle>
+          {description && <p>{description}</p>}
+        </div>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+export function RecoveryGuidance({ open = false }: { open?: boolean }) {
+  return (
+    <details className={styles.recovery} open={open || undefined}>
       <summary>Lost your authenticator?</summary>
       <p>Meet the project owner in person with your university ID and confirm your account email. The owner retains no copy of your ID.</p>
       <p>The owner must revoke all of your sessions and confirm revocation before any factor reset. Owner-assisted factor reset is currently unavailable.</p>
@@ -19,7 +39,11 @@ export function MfaView({ view, children }: {
   view?: "challenge" | "lost";
   children?: (factorId: string) => ReactNode;
 }) {
-  return <Suspense fallback={<p role="status">Checking administrator access…</p>}>
+  return <Suspense fallback={
+    <MfaPanel title={view === "lost" ? "Authenticator recovery" : "Administrator verification"}>
+      <p className="phase-one-notice" role="status">Checking administrator access…</p>
+    </MfaPanel>
+  }>
     <MfaContent view={view}>{children}</MfaContent>
   </Suspense>;
 }
@@ -33,11 +57,14 @@ async function MfaContent({ view, children }: {
   if (state.status === "denied") redirect("/restricted");
   if (state.status === "admin") redirect("/admin");
   if (state.status === "unavailable") {
-    return <main className="account-surface account-surface-auth">
-      <PageTitle>Administrator verification</PageTitle>
-      <p role="alert">Could not load your administrator authenticator. Contact the project owner for help.</p>
+    return <MfaPanel title="Administrator verification">
+      <div className="phase-one-actions">
+        <p className="phase-one-error-summary" role="alert">
+          Could not load your administrator authenticator. Contact the project owner for help.
+        </p>
+      </div>
       <RecoveryGuidance />
-    </main>;
+    </MfaPanel>;
   }
   if (!view) redirect("/mfa/challenge");
   return children?.(state.factorId);

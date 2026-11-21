@@ -10,14 +10,14 @@ export function ResetRequestForm() {
   const [email, setEmail] = useState("");
 
   return (
-    <form action={action}>
-      {result.emailError && <Feedback kind="error" focus fields={[{ id: "reset-email", label: "Email address" }]}>
-        {result.message}
-      </Feedback>}
+    <form action={action} className="phase-one-form">
+      {result.emailError && <div className="phase-one-error-summary">
+        <Feedback kind="error" focus={!pending} fields={[{ id: "reset-email", label: "Email address" }]}>{result.message}</Feedback>
+      </div>}
+      {!result.emailError && result.message && <p className="phase-one-notice" role="status">{result.message}</p>}
       <Field id="reset-email" label="Email address" name="email" type="email" autoComplete="email" required
         error={result.emailError} value={email} onChange={(event) => setEmail(event.target.value)} />
-      <button type="submit" disabled={pending}>{pending ? "Sending reset link…" : "Send reset link"}</button>
-      {!result.emailError && <Feedback kind="status">{result.message}</Feedback>}
+      <button data-phase-one-action="primary" type="submit" disabled={pending}>{pending ? "Sending reset link…" : "Send reset link"}</button>
     </form>
   );
 }

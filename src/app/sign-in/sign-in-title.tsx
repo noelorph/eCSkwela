@@ -7,7 +7,11 @@ const browserReady = () => true;
 const serverReady = () => false;
 const subscribe = () => () => {};
 
-export function SignInTitle({ sessionMessage, passwordChanged }: { sessionMessage?: string; passwordChanged: boolean }) {
+export function SignInTitle({ description, sessionMessage, passwordChanged }: {
+  description: string;
+  sessionMessage?: string;
+  passwordChanged: boolean;
+}) {
   const title = useRef<HTMLHeadingElement>(null);
 
   const hydrated = useSyncExternalStore(subscribe, browserReady, serverReady);
@@ -24,10 +28,13 @@ export function SignInTitle({ sessionMessage, passwordChanged }: { sessionMessag
 
   return (
     <>
-      <h1 ref={title} tabIndex={-1}>Sign in</h1>
-      {sessionMessage && <p role="status">{sessionMessage}{hydrated && window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true"
+      <div className="phase-one-heading">
+        <h1 ref={title} tabIndex={-1}>Sign in</h1>
+        <p>{description}</p>
+      </div>
+      {sessionMessage && <p className="phase-one-notice" data-tone="warning" role="status">{sessionMessage}{hydrated && window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true"
         ? " Unsaved name changes were discarded." : ""}</p>}
-      {passwordChanged && <p role="status">Password updated. Sign in with your new password.</p>}
+      {passwordChanged && <p className="phase-one-notice" data-tone="success" role="status">Password updated. Sign in with your new password.</p>}
     </>
   );
 }

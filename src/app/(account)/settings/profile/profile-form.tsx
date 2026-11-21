@@ -57,7 +57,7 @@ export function ProfileForm({ fullName }: { fullName: string }) {
           }}>Discard changes</button>
         )}
       </div>
-      {state.status === "saved" && <Feedback kind="status">Profile saved.</Feedback>}
+      {state.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Profile saved.</p>}
       {state.status === "denied" && <Feedback kind="error">{state.message}</Feedback>}
       {state.status === "failed" && <Feedback kind="error">
         Your profile could not be saved. Try again. Reference {state.reference}

@@ -22,6 +22,7 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   --access-success: #166534;
   --access-success-surface: #e1f5e8;
   --access-danger: #9f2525;
+  --access-danger-hover: #b91c1c;
   --access-danger-surface: #fce8e7;
   --access-target: 2.75rem;
   --access-radius-control: 0.75rem;
@@ -158,10 +159,62 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   color: var(--access-body);
 }
 
-.phase-one-form {
+.phase-one-notice {
+  padding: 0.75rem 1rem;
+  border-radius: var(--access-radius-control);
+  background: var(--access-quiet);
+  color: var(--access-body);
+  font-size: 0.875rem;
+}
+
+.phase-one-panel > .phase-one-heading + .phase-one-notice {
+  margin-block-start: 1rem;
+}
+
+.phase-one-notice[data-tone="warning"] {
+  background: var(--access-warning-surface);
+  color: var(--access-warning);
+}
+
+.phase-one-notice[data-tone="success"] {
+  background: var(--access-success-surface);
+  color: var(--access-success);
+}
+
+.phase-one-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  margin-block-start: 0.5rem;
+}
+
+.phase-one-link {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--access-target);
+  min-block-size: var(--access-target);
+  color: var(--access-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.phase-one-form,
+.phase-one-actions {
   display: grid;
   gap: 1rem;
   margin-block-start: 1rem;
+}
+
+.phase-one-actions form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.phase-one-actions form [role="alert"] {
+  color: var(--access-danger);
+  font-size: 0.875rem;
 }
 
 .phase-one-form .account-field {
@@ -187,6 +240,10 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   border-color: var(--access-danger);
 }
 
+.phase-one-form .account-field p:not(.account-field-error) {
+  color: var(--access-body);
+}
+
 .phase-one-form .account-field-error {
   color: var(--access-danger);
   font-size: 0.875rem;
@@ -195,10 +252,6 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
 
 .phase-one-form [role="alert"] {
   color: var(--access-danger);
-}
-
-.phase-one-form [role="status"] {
-  color: var(--account-success);
 }
 
 .phase-one-error-summary {
@@ -244,7 +297,7 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
 
 .phase-one-page [data-phase-one-action="destructive"] {
   --access-action-background: var(--access-danger);
-  --access-action-hover: var(--account-danger);
+  --access-action-hover: var(--access-danger-hover);
   --access-action-color: var(--access-surface);
 }
 

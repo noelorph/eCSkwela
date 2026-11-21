@@ -1,6 +1,9 @@
 "use client";
 
+import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
+import { Field } from "@/src/components/ui/field";
 import { Feedback } from "@/src/components/ui/feedback";
+import { PASSWORD_LENGTH_MESSAGE } from "@/src/lib/validation/password";
 import { useActionState } from "react";
 import { resetPassword } from "@/src/app/actions/password";
 
@@ -8,18 +11,19 @@ export function ResetForm({ formId }: { formId: string }) {
   const [{ message, invalidPassword }, action, pending] = useActionState(resetPassword.bind(null, formId), { message: "" });
 
   return (
-    <form action={action}>
-      <Feedback id="password-reset-error" kind="error" focus fields={invalidPassword ? [
-        { id: "new-password", label: "New password" },
-        { id: "confirm-password", label: "Confirm password" },
-      ] : undefined}>{message}</Feedback>
-      <label htmlFor="new-password">New password</label>
-      <input id="new-password" name="password" type="password" autoComplete="new-password"
-        aria-invalid={Boolean(invalidPassword)} aria-describedby={invalidPassword ? "password-reset-error" : undefined} required />
-      <label htmlFor="confirm-password">Confirm password</label>
-      <input id="confirm-password" name="confirmation" type="password" autoComplete="new-password"
-        aria-invalid={Boolean(invalidPassword)} aria-describedby={invalidPassword ? "password-reset-error" : undefined} required />
-      <button type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
+    <form action={action} ref={clearSensitiveFieldsOnHide} className="phase-one-form">
+      {message && <div className="phase-one-error-summary">
+        <Feedback kind="error" focus={!pending} fields={invalidPassword ? [
+          { id: "new-password", label: "New password" },
+          { id: "confirm-password", label: "Confirm password" },
+        ] : undefined}>{message}</Feedback>
+      </div>}
+      <Field id="new-password" label="New password" name="password" type="password" autoComplete="new-password"
+        aria-invalid={Boolean(invalidPassword)} error={invalidPassword ? message : undefined}
+        hint={invalidPassword ? undefined : PASSWORD_LENGTH_MESSAGE} required />
+      <Field id="confirm-password" label="Confirm password" name="confirmation" type="password" autoComplete="new-password"
+        aria-invalid={Boolean(invalidPassword)} error={invalidPassword ? message : undefined} required />
+      <button data-phase-one-action="primary" type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
     </form>
   );
 }

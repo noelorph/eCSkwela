@@ -1,5 +1,6 @@
 "use client";
 
+import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
 import { Feedback } from "@/src/components/ui/feedback";
 import { useActionState, useState } from "react";
@@ -14,13 +15,6 @@ const fieldLinks = [
   { key: "requestedRole", id: "requested-role-student", label: "Requested role" },
 ] as const;
 
-function clearPasswordOnHide(form: HTMLFormElement | null) {
-  const password = form?.elements.namedItem("password");
-  if (password instanceof HTMLInputElement) {
-    return () => { password.value = ""; };
-  }
-}
-
 export function RegistrationForm() {
   const [result, action, pending] = useActionState(register, { message: "" });
   const [fullName, setFullName] = useState("");
@@ -29,7 +23,7 @@ export function RegistrationForm() {
   const roleError = result.fields?.requestedRole;
 
   return (
-    <form action={action} ref={clearPasswordOnHide} className={`phase-one-form ${styles.form}`}>
+    <form action={action} ref={clearSensitiveFieldsOnHide} className={`phase-one-form ${styles.form}`}>
       {result.message && <div className="phase-one-error-summary">
         <Feedback kind="error" focus fields={fieldLinks.filter(({ key }) => result.fields?.[key])}>
           {result.message}
