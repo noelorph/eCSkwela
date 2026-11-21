@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { register, resendConfirmation } from "../../src/app/actions/registration";
 
-const { createClient, redirect } = vi.hoisted(() => ({
+const { createClient, createIsolatedAuthClient, redirect } = vi.hoisted(() => ({
   createClient: vi.fn(),
+  createIsolatedAuthClient: vi.fn(),
   redirect: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient }));
+vi.mock("@/src/lib/supabase/server", () => ({ createClient, createIsolatedAuthClient }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => cooldown ? { value: cooldown } : undefined, set: setCookie }),
@@ -27,7 +28,8 @@ beforeEach(() => {
   vi.setSystemTime(now);
   cooldown = undefined;
   setCookie.mockImplementation((_, value: string) => { cooldown = value; });
-  createClient.mockResolvedValue({ auth: { signUp, resend } });
+  createClient.mockResolvedValue({ auth: { signUp } });
+  createIsolatedAuthClient.mockReturnValue({ auth: { resend } });
   signUp.mockResolvedValue({ error: null });
   resend.mockResolvedValue({ error: null });
 });
@@ -104,6 +106,8 @@ test.each([
     message: resendMessage, retry: { seconds: 60, until: now + 60_000 },
   });
   expect(resend).toHaveBeenCalledExactlyOnceWith({ type: "signup", email });
+  expect(createIsolatedAuthClient).toHaveBeenCalledOnce();
+  expect(createClient).not.toHaveBeenCalled();
 });
 
 test("FR-AUTH-01 retains the same cooldown after transport failure and enforces it across email changes", async () => {

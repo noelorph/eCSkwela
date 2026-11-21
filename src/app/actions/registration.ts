@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import {
   readConfirmationCooldown, startConfirmationCooldown, type ConfirmationCooldown,
 } from "@/src/lib/accounts/confirmation-resend";
-import { createClient } from "@/src/lib/supabase/server";
+import { createClient, createIsolatedAuthClient } from "@/src/lib/supabase/server";
 import { registrationSchema } from "@/src/lib/validation/registration";
 import { PASSWORD_LENGTH_MESSAGE } from "@/src/lib/validation/password";
 
@@ -69,7 +69,7 @@ export async function resendConfirmation(_previous: ResendResult, form: FormData
 
   const retry = await startConfirmationCooldown();
   try {
-    const client = await createClient();
+    const client = createIsolatedAuthClient();
     await client.auth.resend({ type: "signup", email: input.data });
   } catch {
     // Delivery and provider errors share the same feedback for every address.
