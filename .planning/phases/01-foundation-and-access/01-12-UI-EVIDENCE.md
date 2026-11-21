@@ -39,7 +39,11 @@ The [UI specification](01-UI-SPEC.md#explicit-state-requirements) lists 132 appl
 | E21 Role homes | [Account session][settings] and the [cross-role journey][journey] exercise authorization loading, verified role routing and denial, approved-role guidance, and zoomed account actions. |
 | E22 Shared structure and feedback | [Public matrix][public] and [accessibility][a11y] exercise one leading heading and one main landmark, fixed reading order, pending and error feedback, linked field errors, retained input, and reflow. The structure is asserted as a single page shell. |
 
-The Chromium checks exercise 320 CSS pixels, 200% CSS content zoom, keyboard and focus behavior, and axe. The checkpoint also records the earlier Chrome toolbar zoom checks. Representative human review remains a separate checkpoint.
+The Chromium checks exercise 320 CSS pixels, 200% CSS content zoom, keyboard and focus behavior, and axe. The checkpoint also records the earlier Chrome toolbar zoom checks.
+
+## Human review
+
+On November 21, 2026, the project owner reported reviewing Phase 1 and approved it. This records the Plan 01-12 Task 2 human-review decision. The approval was at phase level.
 
 ## Verification
 
@@ -48,6 +52,16 @@ The November 19 working-tree run used Node.js 24.22.1, npm 11.19.1, Playwright 1
 The default Turbopack build could not bind its internal port in this execution environment. The browser runs used a Webpack production build via a temporary Playwright configuration. The first hosted browser run exposed assertions that included Next.js's route announcer and a hidden cached route. Scoping the selectors to the active main region resolved those failures. Centering the controls before the 200% viewport measurement resolved a fractional-pixel intersection failure while preserving the full-visibility assertion.
 
 The final administrator rerun passed both the state and stale-decision browser tests after separating the approval and rejection controls on desktop and stacking them with a visible gap on narrow screens. The local [review captures](</private/tmp/ecskwela-phase01-review.PljUgI>) use disposable fixtures at 1280 and 320 CSS pixels.
+
+### Redesigned branch
+
+Source commit `897a7344b02c20e39e1117675cc4f6aae4b9ce52` was checked with Node.js 24.22.1, npm 11.19.1, and Playwright 1.65.0 with Chromium 159.0.8154.6. `npm run lint`, `npm run typecheck`, and `npm run test:unit` passed, including 97 unit tests. The hosted migration ledger on `eCSkwela-test` (`hoshihrcjuklyyhacktd`) matched all 13 source migrations. The read-only catalog query passed all 14 checks on that test project.
+
+Playwright ran the full Chromium project with its Webpack production build. All 45 routine cases passed in 5.9 minutes. The opt-in actual-mail test was skipped. Chromium crashed before assertions in the sandbox on the first attempt. The passing run used the same tests outside the sandbox against the isolated project with a disposable provisioning operator and run-scoped fixtures.
+
+The initial hosted integration run lacked a registered fixture operator. With one registered, `npm run test:integration` passed 17 of 19 cases. Hosted Auth returned HTTP 429 during the sign-in/MFA file. Both cases passed with `npm run test:integration -- --maxWorkers=1 tests/integration/sign-in-mfa.test.ts` after the browser run. All 19 hosted cases have passing results across the runs. The scoped cleanup removed the disposable operator; a read-only query confirmed zero remaining identity, operator, and session records for that fixture.
+
+The November 21 [demo release workflow](https://github.com/noelorph/eCSkwela/actions/runs/44887584803) passed on `7728314140a7fc0a4ccbe80c2356272a27575af7`, before the redesigned branch. Current demo release and actual email acceptance follow [OI-003](../../../OPEN_ITEMS.md#oi-003), [OI-015](../../../OPEN_ITEMS.md#oi-015), and [OI-024](../../../OPEN_ITEMS.md#oi-024).
 
 [public]: ../../../tests/e2e/ui-state-matrix.spec.ts
 [a11y]: ../../../tests/e2e/accessibility.spec.ts

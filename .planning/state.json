@@ -1,12 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": null,
+  "milestone": "v1.0",
   "phases": [
     {
       "number": "1",
       "name": "Foundation and access",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "2",
@@ -30,9 +30,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 1 of 5 · 0% · executing"
+    "command": "$gsd-execute-phase 2",
+    "label": "Execute Phase 2",
+    "reason": "Phase 1 complete · Phase 2 planned and ready to execute"
   },
-  "updated_at": "2026-11-18T16:49:21.185Z"
+  "updated_at": "2026-11-21T15:57:21.000Z"
 }
