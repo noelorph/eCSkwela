@@ -16,7 +16,7 @@ export function SignInForm() {
         <Feedback kind="error" focus={!pending}>{message}</Feedback>
       </div>}
       <Field
-        id="email"
+        id="sign-in-email"
         label="Email address"
         name="email"
         type="email"
@@ -25,7 +25,7 @@ export function SignInForm() {
         onChange={(event) => setEmail(event.target.value)}
         required
       />
-      <Field id="password" label="Password" name="password" type="password" autoComplete="current-password" required />
+      <Field id="sign-in-password" label="Password" name="password" type="password" autoComplete="current-password" required />
       <button data-phase-one-action="primary" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
     </form>
   );

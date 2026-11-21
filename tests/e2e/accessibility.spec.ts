@@ -13,10 +13,11 @@ for (const screen of publicScreens) {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(screen.path);
+    const input = page.getByLabel(screen.firstField, { exact: true });
+    await expect(input).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: screen.heading })).toBeFocused();
     await expect(page).toHaveTitle(`${screen.heading} | eCSkwela`);
     await page.keyboard.press("Tab");
-    const input = page.getByLabel(screen.firstField, { exact: true });
     await expect(input).toBeFocused();
     await expect(input).toHaveCSS("outline-style", "solid");
     expect(await page.locator("body").evaluate((body) => body.scrollWidth <= innerWidth)).toBe(true);

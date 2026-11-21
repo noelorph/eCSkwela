@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useCallback, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { reviewApplication } from "@/src/app/actions/applications";
 import { Feedback } from "@/src/components/ui/feedback";
@@ -10,6 +10,17 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const dialogId = useId();
+  const attachDialog = useCallback((element: HTMLDialogElement | null) => {
+    if (!element) return;
+    dialog.current = element;
+    // Back navigation can hide this route while the native top layer stays open.
+    return () => {
+      opener.current = null;
+      dialog.current = null;
+      element.close();
+    };
+  }, []);
   const [decision, setDecision] = useState<"approved" | "rejected">("approved");
   const [reason, setReason] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);
@@ -26,7 +37,8 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
   const pendingLabel = isRejection ? "Rejecting application…" : "Approving application…";
   const showError = showFeedback && !pending;
   const invalid = showError && result.status === "invalid";
-  const description = [isRejection && "rejection-reason-help", invalid && "decision-reason-error"]
+  const reasonId = `${dialogId}-reason`;
+  const description = [isRejection && `${reasonId}-help`, invalid && `${reasonId}-error`]
     .filter(Boolean).join(" ");
 
   function open(value: typeof decision, button: HTMLButtonElement) {
@@ -51,9 +63,9 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
       </div>
       <dialog
         className={styles.dialog}
-        ref={dialog}
-        aria-labelledby="decision-heading"
-        aria-describedby="decision-context"
+        ref={attachDialog}
+        aria-labelledby={`${dialogId}-heading`}
+        aria-describedby={`${dialogId}-context`}
         onCancel={(event) => { if (pending) event.preventDefault(); }}
         onClose={() => opener.current?.focus()}
         onKeyDown={(event) => {
@@ -71,15 +83,15 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
           }
         }}
       >
-        <h2 ref={title} id="decision-heading" tabIndex={-1}>{actionLabel}</h2>
-        <p className={styles.dialogContext} id="decision-context">{isRejection
+        <h2 ref={title} id={`${dialogId}-heading`} tabIndex={-1}>{actionLabel}</h2>
+        <p className={styles.dialogContext} id={`${dialogId}-context`}>{isRejection
           ? `Reject ${applicant}’s ${role} application? The applicant will see the reason you provide.`
           : `Approve ${applicant}’s ${role} application?`}</p>
         <form className="phase-one-form" action={action}>
           {showError && (
             <div className="phase-one-error-summary">
               <Feedback kind="error" focus
-                fields={invalid ? [{ id: "decision-reason", label: "Review reason" }] : undefined}>
+                fields={invalid ? [{ id: reasonId, label: "Review reason" }] : undefined}>
                 {invalid ? "There is a problem with your submission. Review the highlighted fields." : result.message}
               </Feedback>
             </div>
@@ -87,12 +99,12 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
           <input type="hidden" name="application_id" value={id} />
           <input type="hidden" name="decision" value={decision} />
           <div className="account-field">
-            <label htmlFor="decision-reason">Review reason</label>
-            {isRejection && <p className={styles.help} id="rejection-reason-help">The applicant will see this reason.</p>}
-            <textarea id="decision-reason" name="reason" rows={4} maxLength={500} required
+            <label htmlFor={reasonId}>Review reason</label>
+            {isRejection && <p className={styles.help} id={`${reasonId}-help`}>The applicant will see this reason.</p>}
+            <textarea id={reasonId} name="reason" rows={4} maxLength={500} required
               value={reason} onChange={(event) => setReason(event.target.value)} readOnly={pending}
               aria-invalid={invalid || undefined} aria-describedby={description || undefined} />
-            {invalid && <p id="decision-reason-error" className="account-field-error">{result.message}</p>}
+            {invalid && <p id={`${reasonId}-error`} className="account-field-error">{result.message}</p>}
           </div>
           <div className={styles.dialogActions}>
             <button type="button" data-phase-one-action="secondary" disabled={pending}

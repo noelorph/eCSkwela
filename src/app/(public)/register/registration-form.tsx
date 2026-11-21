@@ -9,9 +9,9 @@ import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/src/lib/validation/p
 import styles from "./registration.module.css";
 
 const fieldLinks = [
-  { key: "fullName", id: "full-name", label: "Full name" },
-  { key: "email", id: "email", label: "Email address" },
-  { key: "password", id: "password", label: "Password" },
+  { key: "fullName", id: "registration-full-name", label: "Full name" },
+  { key: "email", id: "registration-email", label: "Email address" },
+  { key: "password", id: "registration-password", label: "Password" },
   { key: "requestedRole", id: "requested-role-student", label: "Requested role" },
 ] as const;
 
@@ -29,11 +29,11 @@ export function RegistrationForm() {
           {result.message}
         </Feedback>
       </div>}
-      <Field id="full-name" label="Full name" name="full_name" autoComplete="name" maxLength={200}
+      <Field id="registration-full-name" label="Full name" name="full_name" autoComplete="name" maxLength={200}
         error={result.fields?.fullName} value={fullName} onChange={(event) => setFullName(event.target.value)} required />
-      <Field id="email" label="Email address" name="email" type="email" autoComplete="email"
+      <Field id="registration-email" label="Email address" name="email" type="email" autoComplete="email"
         error={result.fields?.email} value={email} onChange={(event) => setEmail(event.target.value)} required />
-      <Field id="password" label="Password" name="password" type="password" autoComplete="new-password"
+      <Field id="registration-password" label="Password" name="password" type="password" autoComplete="new-password"
         error={result.fields?.password} minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} required />
       <fieldset aria-invalid={roleError ? true : undefined} aria-describedby={roleError ? "requested-role-error" : undefined}>
         <legend>Requested role</legend>

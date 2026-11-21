@@ -171,6 +171,15 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       detailPath = href;
       await detail.click();
       await expect(page).toHaveURL((url) => url.pathname === detailPath);
+      await page.getByRole("button", { name: "Approve application", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Approve application" })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/admin\/applications$/);
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+      await detail.focus();
+      await expect(detail).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL((url) => url.pathname === detailPath);
     });
 
     await test.step("E18 detail and E19 confirmation concern one named applicant", async () => {

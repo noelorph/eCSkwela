@@ -72,9 +72,9 @@ async function ApplicationDetail({ params }: { params: Params }) {
 
   return (
     <>
-      <article className={styles.record} aria-labelledby="applicant-name">
+      <article className={styles.record} aria-labelledby={`applicant-${application.id}`}>
         <div className={styles.recordHeading}>
-          <h2 id="applicant-name">{application.full_name}</h2>
+          <h2 id={`applicant-${application.id}`}>{application.full_name}</h2>
           <dl>
             <dt className="sr-only">Status</dt>
             <dd className={styles.badge} data-status={application.status}>{STATUS_LABELS[application.status]}</dd>
