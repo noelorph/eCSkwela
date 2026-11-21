@@ -78,7 +78,10 @@ test("FR-AUTH-05 accepts one recovery exchange and one password replacement", as
     expect([...outcomes].sort()).toEqual(["changed", "invalid-link"]);
     await expect(readPasswordRecoveryForm(recovery.handle)).resolves.toBeNull();
     if (!recoveryAccessToken) throw new Error("Expected a fixture recovery update request");
-    expect((await client.auth.getUser(recoveryAccessToken)).error?.code).toBe("session_not_found");
+    const revokedSession = createClient(origin, publishableKey, {
+      accessToken: async () => recoveryAccessToken ?? null,
+    });
+    expect(await revokedSession.rpc("current_auth_session_is_live")).toMatchObject({ data: false, error: null });
 
     const winningPassword = outcomes[0] === "changed" ? firstPassword : secondPassword;
     const losingPassword = outcomes[0] === "changed" ? secondPassword : firstPassword;
