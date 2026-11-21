@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -41,6 +42,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: origin,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
       SUPABASE_SERVICE_ROLE_KEY: "",
+      PASSWORD_RECOVERY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       NODE_OPTIONS: webServerOptions,
     },
     url: baseURL,
