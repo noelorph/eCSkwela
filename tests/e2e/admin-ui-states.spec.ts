@@ -107,7 +107,9 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
           await page.goto("/admin/applications?page=9999999", { waitUntil: "commit" });
           const main = page.getByRole("main");
           await expect(main.getByRole("status")).toHaveText("Loading applications…");
-          await expect(main.locator('ul[aria-hidden="true"] li')).toHaveCount(5);
+          const skeletonCards = main.locator('ul[aria-hidden="true"] li');
+          await expect(skeletonCards).toHaveCount(5);
+          await expect(skeletonCards.getByText("Requested role", { exact: true })).toHaveCount(5);
           await expect(main.getByRole("table")).toHaveCount(0);
         });
         await expect(page.getByText("No pending applications on this page.")).toBeVisible();
@@ -138,7 +140,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expect(table.getByRole("columnheader", { name: "Requested role" })).toBeVisible();
       await expect(table.getByRole("row").filter({ hasText: runId })).toHaveCount(1);
       await expect(row.getByRole("link", { name: `Open application for ${applicantName}`, exact: true })).toBeVisible();
-      await expect(row.getByRole("cell", { name: "professor", exact: true })).toBeVisible();
+      await expect(row.getByRole("cell", { name: /^professor$/i })).toBeVisible();
       await expectAccessiblePage(page);
 
       fixtureIds.push(await createFixtureUser(runId, secondApplicantEmail, password, {
@@ -147,9 +149,14 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       }));
       await page.reload();
       await expect(table.getByRole("row").filter({ hasText: runId })).toHaveCount(2);
-      await page.setViewportSize({ width: 320, height: 760 });
+      await page.setViewportSize({ width: 768, height: 760 });
+      await expect(row).toBeVisible();
+      await expectNarrowReflow(page);
+      await page.setViewportSize({ width: 767, height: 760 });
       await expect(table).toBeHidden();
       const cards = page.getByRole("list", { name: "Pending applications" });
+      await expect(cards).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 760 });
       await expect(cards.getByRole("listitem").filter({ hasText: runId })).toHaveCount(2);
       const card = cards.getByRole("listitem").filter({ hasText: applicantEmail });
       await expect(card.getByText(applicantName, { exact: true })).toBeVisible();
@@ -169,8 +176,8 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
     await test.step("E18 detail and E19 confirmation concern one named applicant", async () => {
       await expect(page.getByRole("heading", { name: "Review application", level: 1 })).toBeVisible();
       await expect(page.getByRole("definition").filter({ hasText: applicantEmail })).toBeVisible();
-      await expect(page.getByText("pending", { exact: true })).toBeVisible();
-      await expect(page.getByRole("definition").filter({ hasText: applicantName })).toHaveText(applicantName);
+      await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: applicantName, exact: true, level: 2 })).toBeVisible();
       await expectControlAtDoubleZoom(page, page.getByRole("button", { name: "Approve application", exact: true }));
       await expectNarrowReflow(page);
       await expectAccessiblePage(page);
@@ -215,8 +222,14 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
     });
 
     await test.step("E20 rejection requires a reason and removes review controls after persistence", async () => {
-      await page.getByRole("button", { name: "Reject application" }).click();
+      const reject = page.getByRole("button", { name: "Reject application" });
+      await reject.click();
       const dialog = page.getByRole("dialog", { name: "Reject application" });
+      await expect(dialog.getByRole("heading")).toBeFocused();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(reject).toBeFocused();
+      await page.keyboard.press("Enter");
       const reason = dialog.getByLabel("Review reason");
       const confirm = dialog.getByRole("button", { name: "Reject application" });
       await expect(reason).toHaveValue("");
@@ -248,7 +261,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       } else {
         await page.goto(detailPath);
       }
-      await expect(page.getByText("rejected", { exact: true })).toBeVisible();
+      await expect(page.getByText("Rejected", { exact: true })).toBeVisible();
       const recordedReason = page.getByRole("definition").filter({ hasText: rejectionReason });
       await expect(recordedReason).toHaveText(rejectionReason);
       await expect(recordedReason.locator("strong")).toHaveCount(0);

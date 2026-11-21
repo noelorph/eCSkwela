@@ -17,6 +17,10 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   --access-accent: #1d4ed8;
   --access-selected: #eaf0fc;
   --access-quiet: #f1f4f8;
+  --access-warning: #854d0e;
+  --access-warning-surface: #fcf0d7;
+  --access-success: #166534;
+  --access-success-surface: #e1f5e8;
   --access-danger: #9f2525;
   --access-danger-surface: #fce8e7;
   --access-target: 2.75rem;
@@ -170,7 +174,7 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   line-height: 1.25rem;
 }
 
-.phase-one-form .account-field input {
+.phase-one-form .account-field :is(input, textarea) {
   inline-size: 100%;
   min-block-size: var(--access-target);
   padding: 0.625rem 0.875rem;
@@ -179,7 +183,7 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
   background: var(--access-surface);
 }
 
-.phase-one-form .account-field input[aria-invalid="true"] {
+.phase-one-form .account-field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--access-danger);
 }
 
@@ -216,6 +220,9 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
 }
 
 .phase-one-error-summary a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--access-target);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -233,6 +240,12 @@ body:has(> .phase-one-page:not([hidden], [style*="display: none"])) {
 
 .phase-one-page [data-phase-one-action="secondary"] {
   --access-action-border: var(--access-control);
+}
+
+.phase-one-page [data-phase-one-action="destructive"] {
+  --access-action-background: var(--access-danger);
+  --access-action-hover: var(--account-danger);
+  --access-action-color: var(--access-surface);
 }
 
 .phase-one-page :is(button, a):where([data-phase-one-action], [data-phase-one-action] button) {

@@ -65,7 +65,7 @@ test("FR-AUTH-02 keeps a stale review tab read-only after another tab commits", 
     await staleDialog.getByRole("button", { name: "Reject application", exact: true }).click();
     await expect(other).toHaveURL((url) => url.pathname === detail);
     await expect(other.getByText("This application was already decided. No changes were made.")).toBeVisible();
-    await expect(other.getByRole("definition").filter({ hasText: /^approved$/ })).toBeVisible();
+    await expect(other.getByRole("definition").filter({ hasText: /^Approved$/ })).toBeVisible();
     await expect(other.getByRole("button", { name: "Reject application", exact: true })).toHaveCount(0);
   } finally {
     await other.close();
