@@ -1,0 +1,4 @@
+.workspace:global(.phase-one-page) {
+  --access-canvas: #f8fafc;
+  --access-primary: #1d4ed8;
+}

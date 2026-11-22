@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -7,6 +7,7 @@ import { defineConfig } from "@playwright/test";
 import { assertHostedTestConfiguration } from "./tests/support/hosted-project";
 
 const { origin, publishableKey } = assertHostedTestConfiguration();
+process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID ??= randomUUID();
 const buildCommand = process.env.ECSKWELA_TEST_BUILD === "webpack" ? "npm run build -- --webpack" : "npm run build";
 // Playwright's failure copy prompt can capture Auth setup secrets independently of tracing.
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
@@ -42,6 +43,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: origin,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
       SUPABASE_SERVICE_ROLE_KEY: "",
+      ECSKWELA_DIAGNOSTIC_ASSESSMENT_ID: process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID,
       PASSWORD_RECOVERY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       NODE_OPTIONS: webServerOptions,
     },

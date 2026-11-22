@@ -239,7 +239,9 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
       await expect(professor).toHaveURL(/\/professor$/);
       await expect(professor.getByRole("heading", { name: "Professor home" })).toBeFocused();
       await expectAccessiblePage(professor);
-      await expect(professor.getByRole("main").getByRole("status")).toHaveText("Your application is approved.");
+      await expect(professor.getByRole("main").getByRole("status").filter({
+        hasText: /^Your application is approved\.$/,
+      })).toBeVisible();
       await expectControlAtDoubleZoom(professor, professor.getByRole("button", { name: "Account menu" }));
       await professor.goto("/student");
       await expect(professor).toHaveURL(/\/professor$/);
@@ -299,7 +301,9 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
 
     await signIn(page, studentEmail, changedPassword);
     await expect(page).toHaveURL(/\/student$/);
-    await expect(page.getByRole("main").getByRole("status")).toHaveText("Your application is approved.");
+    await expect(page.getByRole("main").getByRole("status").filter({
+      hasText: /^Your application is approved\.$/,
+    })).toBeVisible();
     const changedLogin = await student.auth.signInWithPassword({
       email: studentEmail,
       password: changedPassword,

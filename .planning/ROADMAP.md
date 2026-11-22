@@ -84,28 +84,28 @@ Plans: 15/15 complete across 10 waves (37 tasks). The owner approved the phase, 
 4. A student can complete the shared professor-reviewed diagnostic and retake it while preserving prior attempts. Any completed score satisfies the diagnostic prerequisite for later recommendations, an unfinished retake does not replace the latest completed evidence, and diagnostic completion does not complete a course.
 5. Student dashboard and course progress and authorised professor course views use the same learning records. Completion requires all pinned-version lesson, assessment, and prerequisite evidence; earlier results remain stored and repeated or simultaneous completion produces one retained badge per student/course.
 
-**Plans**: 0/7 executed across 7 waves (15 tasks).
+**Plans**: 6/7 complete across 7 waves (15 tasks). The owner approved the implementation. Plan 02-07 passed automated verification and awaits its human checkpoint. [Approval record](phases/02-authoring-and-learning/02-VERIFICATION.md#disposition)
 
 **Wave 1** *(requires Phase 1 completion)*
-- [ ] [02-01](phases/02-authoring-and-learning/02-01-PLAN.md) — Prepare and verify the guarded Phase 2 schema.
+- [x] [02-01](phases/02-authoring-and-learning/02-01-PLAN.md) — Prepare and verify the guarded Phase 2 schema.
 
 **Wave 2** *(requires Wave 1)*
-- [ ] [02-02](phases/02-authoring-and-learning/02-02-PLAN.md) — Prove a reviewed text course from draft to badge.
+- [x] [02-02](phases/02-authoring-and-learning/02-02-PLAN.md) — Prove a reviewed text course from draft to badge.
 
 **Wave 3** *(requires Wave 2)*
-- [ ] [02-03](phases/02-authoring-and-learning/02-03-PLAN.md) — Expand the professor workspace, review, and revisions.
+- [x] [02-03](phases/02-authoring-and-learning/02-03-PLAN.md) — Expand the professor workspace, review, and revisions.
 
 **Wave 4** *(requires Wave 3)*
-- [ ] [02-04](phases/02-authoring-and-learning/02-04-PLAN.md) — Expand catalogue, bookmarks, enrollment, and study.
+- [x] [02-04](phases/02-authoring-and-learning/02-04-PLAN.md) — Expand catalogue, bookmarks, enrollment, and study.
 
 **Wave 5** *(requires Wave 4)*
-- [ ] [02-05](phases/02-authoring-and-learning/02-05-PLAN.md) — Complete assessments and the diagnostic history.
+- [x] [02-05](phases/02-authoring-and-learning/02-05-PLAN.md) — Complete assessments and the diagnostic history.
 
 **Wave 6** *(requires Wave 5)*
-- [ ] [02-06](phases/02-authoring-and-learning/02-06-PLAN.md) — Complete student and professor progress and automatic verification.
+- [x] [02-06](phases/02-authoring-and-learning/02-06-PLAN.md) — Complete student and professor progress and automatic verification.
 
 **Wave 7** *(requires Wave 6)*
-- [ ] [02-07](phases/02-authoring-and-learning/02-07-PLAN.md) — Verify the integrated Phase 2 scope and evidence.
+- [ ] [02-07](phases/02-authoring-and-learning/02-07-PLAN.md) — Verify the integrated Phase 2 scope and evidence. [Human verification pending](phases/02-authoring-and-learning/02-HUMAN-UAT.md)
 
 **Cross-cutting constraints:** Recheck current access and ownership, enforce pinned-version and authoritative evidence rules, apply the exact hosted migration approval boundary, and distinguish labelled fixtures from content-dependent acceptance.
 
@@ -210,7 +210,7 @@ Execution order: 1 → 2 → 3 → 4 → 5. Phases 1, 2, and 3 have 15, 7, and 7
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Foundation and access | 15/15 | Complete | 2026-11-21 |
-| 2. Authoring and learning | 0/7 | Planned | - |
+| 2. Authoring and learning | 6/7 | Implementation approved, human verification pending | - |
 | 3. Files and processing | 0/7 | Planned | - |
 | 4. AI and learning paths | 0/TBD | Not started | - |
 | 5. Evaluation and demonstration | 0/TBD | Not started | - |

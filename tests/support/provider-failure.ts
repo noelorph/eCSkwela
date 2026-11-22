@@ -5,6 +5,7 @@ type Condition =
   | "sign-out" | "sign-out-verification" | "resend" | "recovery-read"
   | "review-queue" | "review-reason" | "review-decision" | "profile-read"
   | "application-read" | "application-missing" | "profile-missing" | "review-empty" | "review-incomplete"
+  | "assessment-navigation"
   | `${"review" | "profile" | "access" | "application"}-loading`;
 
 export async function withProviderCondition(endpoint: Condition, check: () => Promise<void>): Promise<void> {

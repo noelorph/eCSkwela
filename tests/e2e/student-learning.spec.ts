@@ -1,0 +1,130 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
+import { publishStudentCourse, reviseStudentCourse } from "../support/student-learning-fixtures";
+
+test.use({ trace: "off", screenshot: "off", video: "off" });
+
+async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/student$/);
+}
+
+test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after signing in again", async ({ page }) => {
+  test.setTimeout(240_000);
+  await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount, setCourseAvailability }) => {
+    const student = await createAccount("browser-learner", "student");
+    const prerequisite = await publishStudentCourse(owner.client, `${runId}-Introduction`);
+    const course = await publishStudentCourse(owner.client, `${runId}-Applied study`, [prerequisite.course_id]);
+    const coursePath = `/student/courses/${course.course_id}`;
+    const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+    const link = (name: string) => page.getByRole("link", { name, exact: true });
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const [foundation, practice, furtherReading] = course.lessons;
+
+    await test.step("Bookmark a published course and find it through the dashboard Saved entry", async () => {
+      await signIn(page, student.email, password);
+      await expect(heading("Diagnostic")).toBeVisible();
+      await expect(link("Browse courses")).toHaveAttribute("data-phase-one-action", "primary");
+      await link("Browse courses").click();
+      const card = page.getByRole("listitem").filter({ has: link(course.title) });
+      await expect(card.getByText(course.summary, { exact: true })).toBeVisible();
+      await card.getByRole("button", { name: `Save course (${course.title})`, exact: true }).click();
+      await expect(card.getByRole("button", { name: `Remove from saved courses (${course.title})`, exact: true })).toBeVisible();
+      await expect(card.getByText("Enrolled", { exact: true })).toHaveCount(0);
+      await link("Student home").click();
+      await link("Saved courses").click();
+      await expect(heading("Saved courses")).toBeVisible();
+      await expect(link(course.title)).toBeVisible();
+      await expect(link(prerequisite.title)).toHaveCount(0);
+      await expectAccessiblePage(page);
+    });
+
+    await test.step("Enroll and study with an unfinished diagnostic and outstanding prerequisites", async () => {
+      await link(course.title).click();
+      const prerequisites = page.getByRole("region", { name: "Prerequisites" });
+      await expect(prerequisites.getByRole("link", { name: prerequisite.title, exact: true })).toBeVisible();
+      await expect(prerequisites.getByText("To do", { exact: true })).toBeVisible();
+      await expect(prerequisites.getByText("You can enroll and study now. Complete the prerequisites to finish this course.", { exact: true })).toBeVisible();
+      await expectAccessiblePage(page);
+      await button("Enroll").click();
+      await expect(page).toHaveURL(new RegExp(`${coursePath}/learn$`));
+      await expect(heading(foundation.title)).toBeVisible();
+      await expect(heading(practice.title)).toHaveCount(0);
+      await expect(page.getByText("fundamentals", { exact: true })).toBeVisible();
+      await expect(button("Start assessment")).toBeEnabled();
+      await expectControlAtDoubleZoom(page, button("Mark lesson complete"));
+
+      await link("Next").click();
+      await expect(heading(practice.title)).toBeFocused();
+      await link("Previous").click();
+      await expect(heading(foundation.title)).toBeFocused();
+      await button("Mark lesson complete").click();
+      await expect(page.getByText("Lesson complete.", { exact: true })).toBeVisible();
+      const outline = page.getByRole("navigation", { name: "Lesson outline" });
+      await outline.getByRole("link", { name: furtherReading.title, exact: true }).click();
+      await expect(heading(furtherReading.title)).toBeFocused();
+      await expect(button("Mark lesson complete")).toHaveCount(0);
+      await expectAccessiblePage(page);
+    });
+
+    await test.step("Remove the bookmark while keeping enrollment and resume the original version", async () => {
+      await page.goto("/student");
+      await expect(heading("Continue learning")).toBeVisible();
+      await link("Saved courses").click();
+      const savedCard = page.getByRole("listitem").filter({ has: link(course.title) });
+      await expect(savedCard.getByText("Enrolled", { exact: true })).toBeVisible();
+      await savedCard.getByRole("button", { name: `Remove from saved courses (${course.title})`, exact: true }).click();
+      await expect(page.getByText("You have no saved courses.", { exact: true })).toBeVisible();
+      await expect(heading("Saved courses")).toBeFocused();
+      const enrollment = await student.client.from("enrollments").select("id, course_version_id").eq("course_id", course.course_id).single();
+      expect(enrollment).toMatchObject({ error: null, data: { course_version_id: course.id } });
+      expect(await student.client.from("course_bookmarks").select("course_id").eq("course_id", course.course_id))
+        .toMatchObject({ error: null, data: [] });
+
+      const revised = await reviseStudentCourse(owner.client, course, `${course.title} revised`);
+      await button("Account menu").click();
+      await button("Sign out").click();
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await signIn(page, student.email, password);
+      await expect(heading(course.title)).toBeVisible();
+      await expect(heading(revised.title)).toHaveCount(0);
+      await link("Continue learning").click();
+      await expect(page).toHaveURL(new RegExp(`${coursePath}/learn\\?lesson=${practice.id}$`));
+      await expect(heading(practice.title)).toBeVisible();
+      await page.getByRole("navigation", { name: "Lesson outline" }).getByRole("link", { name: /Learning foundations/ }).click();
+      await expect(heading(foundation.title)).toBeVisible();
+      await expect(page.getByText("Lesson complete.", { exact: true })).toBeVisible();
+    });
+
+    await test.step("Pause study and remove an unavailable bookmark without opening that course", async () => {
+      expect(await student.client.rpc("set_course_bookmark", { p_course_id: prerequisite.course_id, p_saved: true }))
+        .toMatchObject({ error: null, data: true });
+      await setCourseAvailability(prerequisite.course_id, "unpublished");
+      await setCourseAvailability(course.course_id, "unpublished");
+      await page.goto(`${coursePath}/learn?lesson=${foundation.id}`);
+      await expect(page).toHaveURL(new RegExp(`${coursePath}$`));
+      await expect(heading(course.title)).toBeVisible();
+      await expect(page.getByText("Study is paused for this course. Your enrollment and learning records are saved.", { exact: true })).toBeVisible();
+      await expect(heading(foundation.title)).toHaveCount(0);
+      await expect(link("Continue learning")).toHaveCount(0);
+      await page.goto(`${coursePath}/progress`);
+      await expect(page.getByText("Study is paused for this course. Your enrollment and learning records are saved.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Course in progress", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Enrolled", { exact: true })).toHaveCount(0);
+
+      await page.goto("/student/courses?view=saved");
+      const unavailable = page.getByRole("listitem").filter({ has: heading("Unavailable course") });
+      await expect(unavailable).toBeVisible();
+      await expect(unavailable.getByRole("link")).toHaveCount(0);
+      await expect(unavailable.getByText(prerequisite.title)).toHaveCount(0);
+      await expectAccessiblePage(page);
+      await unavailable.getByRole("button", { name: "Remove unavailable bookmark", exact: true }).click();
+      await expect(page.getByText("You have no saved courses.", { exact: true })).toBeVisible();
+      await expect(heading("Saved courses")).toBeFocused();
+    });
+  });
+});

@@ -14,6 +14,7 @@ const testEndpoints = new Map([
   ["POST /rest/v1/rpc/review_application_rejection_reason", "review-reason"],
   ["POST /rest/v1/rpc/review_application_decision", "review-decision"],
   ["POST /rest/v1/rpc/sign_in_access_state", "access"],
+  ["POST /rest/v1/rpc/navigate_assessment_attempt", "assessment-navigation"],
 ]);
 const loadingConditions = new Map([
   ["review-queue", "review-loading"],
