@@ -1623,6 +1623,32 @@ export type Database = {
               isSetofReturn: false
             }
           }
+        | {
+            Args: { p_format: string; p_request_key: string; p_title: string }
+            Returns: {
+              completion_policy: Json | null
+              course_id: string
+              created_at: string
+              draft_revision: number
+              format: string
+              id: string
+              published_at: string | null
+              published_by: string | null
+              reviewed_at: string | null
+              reviewed_by: string | null
+              reviewed_revision: number | null
+              summary: string | null
+              title: string | null
+              updated_at: string
+              version_number: number
+            }
+            SetofOptions: {
+              from: "*"
+              to: "course_versions"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       create_diagnostic_draft: {
         Args: never
         Returns: {

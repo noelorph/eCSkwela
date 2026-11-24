@@ -45,6 +45,7 @@ export async function withCourseAuthoringFixtures(
   const topicId = randomUUID();
   const topicSlug = `${runId}-authoring-topic`;
   const failures: unknown[] = [];
+  const professorIds: string[] = [];
   let ownerId: string | undefined;
   let topicRequested = false;
   let diagnosticId: string | undefined;
@@ -97,6 +98,7 @@ export async function withCourseAuthoringFixtures(
       if (decision.error || current.error || current.data !== role) {
         throw new Error("Could not approve the authoring fixture account.");
       }
+      if (role === "professor") professorIds.push(applicant.id);
       return applicant;
     }
 
@@ -152,12 +154,12 @@ export async function withCourseAuthoringFixtures(
   } catch (error) {
     failures.push(error);
   } finally {
-    let coursesRemoved = !ownerId;
-    if (ownerId) {
+    let coursesRemoved = true;
+    for (const professorId of professorIds) {
       try {
-        await removeFixtureCourses(runId, ownerId);
-        coursesRemoved = true;
+        await removeFixtureCourses(runId, professorId);
       } catch (error) {
+        coursesRemoved = false;
         failures.push(error);
       }
     }

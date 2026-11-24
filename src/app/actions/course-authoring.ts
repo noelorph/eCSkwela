@@ -12,6 +12,15 @@ import { courseDraftForm, saveCourseDraftChanges } from "@/src/lib/courses/draft
 
 const loadLatestDraft = "This draft has changed. Reload the latest draft before making changes.";
 
+const createCourseForm = z.object({
+  title: z.string().trim().optional(),
+  format: z.enum(["text", "video"]),
+  request_key: z.uuid(),
+});
+type CourseCreationResult =
+  | Extract<CourseActionState, { status: "error" }>
+  | { status: "success"; version_id: string };
+
 const draftVersionForm = z.object(versionFields);
 const createAssessmentForm = draftVersionForm.extend({ request_key: z.uuid() });
 type AssessmentCreationResult =
@@ -26,19 +35,20 @@ const revisionForm = z.object({
   published_version_id: z.uuid(),
 });
 
-export async function createCourseDraft(
-  _previous: CourseActionState, form: FormData,
-): Promise<CourseActionState> {
-  const result = await runCourseMutation("professor", z.object({ title: z.string().trim().optional(), format: z.enum(["text", "video"]).optional() }), form,
-    "Enter a valid course title.", loadLatestDraft,
-    (client, input) => client.rpc("create_course_draft", input.format === "video"
-      ? { p_title: input.title || "", p_format: input.format }
-      : { p_title: input.title || "" }));
+export async function createCourseDraft(form: FormData): Promise<CourseCreationResult> {
+  const result = await runCourseMutation("professor", createCourseForm, form,
+    "Choose a valid course format.",
+    "The previous creation request is no longer available. Choose a format to start a new draft.",
+    (client, input) => client.rpc("create_course_draft", {
+      p_title: input.title ?? "",
+      p_format: input.format,
+      p_request_key: input.request_key,
+    }));
   if (result.status === "error") return result;
   const id = readSavedId(result.data);
-  if (!id) return actionFailure("UNAVAILABLE", "Draft creation could not be confirmed. Check your course workspace.");
+  if (!id) return actionFailure("UNAVAILABLE", "Draft creation could not be confirmed. Try again to recover the draft.");
   revalidatePath("/professor");
-  redirect(`/professor/courses/${id}`);
+  return { status: "success", version_id: id };
 }
 
 export async function reviseCourse(

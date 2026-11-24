@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Request, type Route } from "@playwright/test";
 import { expectAccessiblePage } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 
@@ -25,6 +25,131 @@ async function publishDraft(page: Page): Promise<void> {
   await publish.click();
   await expect(page.getByRole("heading", { name: "Published course", exact: true })).toBeVisible();
 }
+
+async function chooseCourseFormat(page: Page, format: "Text" | "Video"): Promise<void> {
+  await page.getByRole("button", { name: "Create course", exact: true }).click();
+  await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: format, exact: true }).click();
+}
+
+async function loseCourseCreationResponse(page: Page): Promise<void> {
+  const workspaceUrl = page.url();
+  const isAction = (request: Request) =>
+    request.method() === "POST" && Boolean(request.headers()["next-action"]);
+  const loseResponse = async (route: Route) => {
+    if (!isAction(route.request())) return route.fallback();
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.abort("failed");
+  };
+  await page.route(workspaceUrl, loseResponse);
+  try {
+    await Promise.all([
+      page.waitForEvent("requestfailed", (request) => request.url() === workspaceUrl && isAction(request)),
+      chooseCourseFormat(page, "Text"),
+    ]);
+  } finally {
+    await page.unroute(workspaceUrl, loseResponse);
+  }
+}
+
+test("FR-COURSE-01 and NFR-MAINT-03 reopen the same course draft after a lost creation response", async ({ page }) => {
+  test.setTimeout(180_000);
+  await withCourseAuthoringFixtures(async ({ owner, password }) => {
+    await signIn(page, owner.email, password, "professor");
+    const savedVersions = () => owner.client.from("course_versions").select("id, format");
+    await loseCourseCreationResponse(page);
+    const committed = await savedVersions().single();
+    expect(committed).toMatchObject({ error: null, data: { id: expect.any(String), format: "text" } });
+    const originalId = committed.data?.id;
+
+    await page.reload();
+    await chooseCourseFormat(page, "Video");
+    await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
+    const videoId = new URL(page.url()).pathname.split("/").at(-1);
+    expect(videoId).not.toBe(originalId);
+    await page.getByRole("link", { name: "Your courses", exact: true }).click();
+    await chooseCourseFormat(page, "Text");
+    await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
+    expect(new URL(page.url()).pathname.split("/").at(-1)).toBe(originalId);
+    expect(await savedVersions().order("format")).toMatchObject({
+      error: null, data: [{ id: originalId, format: "text" }, { id: videoId, format: "video" }],
+    });
+
+    await page.getByRole("link", { name: "Your courses", exact: true }).click();
+    await chooseCourseFormat(page, "Text");
+    await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
+    expect(new URL(page.url()).pathname.split("/").at(-1)).not.toBe(originalId);
+    expect((await savedVersions()).data).toHaveLength(3);
+  });
+});
+
+test("FR-COURSE-01 and NFR-MAINT-03 create a new course after recovery when removing the saved request fails", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const removeItem = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (key) {
+      if (this === window.sessionStorage && key.startsWith("ecskwela:course-creation:")) {
+        throw new DOMException("Storage could not remove the key", "SecurityError");
+      }
+      return removeItem.call(this, key);
+    };
+  });
+  await withCourseAuthoringFixtures(async ({ owner, password }) => {
+    await signIn(page, owner.email, password, "professor");
+    await loseCourseCreationResponse(page);
+    const dialog = page.getByRole("dialog", { name: "Choose course format" });
+    const alert = dialog.getByRole("alert");
+    await expect(alert).toBeFocused();
+
+    const committed = await owner.client.from("course_versions").select("id, draft_revision").single();
+    if (committed.error) throw new Error("Could not find the committed draft.");
+    expect(await owner.client.rpc("delete_course_draft", {
+      p_version_id: committed.data.id,
+      p_expected_revision: committed.data.draft_revision,
+      p_expected_assessment_revisions: {},
+    })).toMatchObject({ error: null });
+
+    const text = dialog.getByRole("button", { name: "Text", exact: true });
+    await text.click();
+    await expect(alert).toHaveText(/choose a format to start a new draft/i);
+    await expect(alert).toBeFocused();
+    expect(await owner.client.from("course_versions").select("id")).toMatchObject({ error: null, data: [] });
+
+    await text.click();
+    await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
+    expect(new URL(page.url()).pathname.split("/").at(-1)).not.toBe(committed.data.id);
+    expect((await owner.client.from("course_versions").select("id")).data).toHaveLength(1);
+  });
+});
+
+test("FR-COURSE-01 and NFR-MAINT-03 wait for browser storage before creating a course", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === window.sessionStorage && key.startsWith("ecskwela:course-creation:") &&
+          this.getItem("allow-course-storage") !== "yes") {
+        throw new DOMException("Storage is full", "QuotaExceededError");
+      }
+      return setItem.call(this, key, value);
+    };
+  });
+  await withCourseAuthoringFixtures(async ({ owner, password }) => {
+    await signIn(page, owner.email, password, "professor");
+    await chooseCourseFormat(page, "Text");
+    const dialog = page.getByRole("dialog", { name: "Choose course format" });
+    const alert = dialog.getByRole("alert");
+    await expect(alert.or(page.getByRole("heading", { name: "Untitled course", exact: true }))).toBeVisible();
+    expect(await owner.client.from("course_versions").select("id")).toMatchObject({ error: null, data: [] });
+    await expect(alert).toHaveText(/allow browser session storage or free up space/i);
+    await expect(alert).toBeFocused();
+
+    await page.evaluate(() => sessionStorage.setItem("allow-course-storage", "yes"));
+    await dialog.getByRole("button", { name: "Text", exact: true }).click();
+    await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
+    expect((await owner.client.from("course_versions").select("id")).data).toHaveLength(1);
+  });
+});
 
 test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mixed assessment and keep enrollments pinned after revision", async ({
   page, browser, baseURL,
