@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { startDiagnostic } from "@/src/app/actions/course-learning";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
 import { AssessmentDate, AssessmentHistory } from "../assessment-history";
@@ -9,7 +10,7 @@ import { AssessmentDate, AssessmentHistory } from "../assessment-history";
 export const metadata = { title: "Diagnostic" };
 
 export default async function Page() {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const { version, inProgress, completed } = await readStudentDiagnostic();
   const [latest, ...earlier] = completed;
   const variant = latest ? "secondary" : "primary";

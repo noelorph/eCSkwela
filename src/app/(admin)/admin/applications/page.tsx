@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
-import { loadReviewApplications } from "@/src/lib/accounts/applications";
+import { loadReviewApplications, readAdministratorAccess } from "@/src/lib/accounts/applications";
 import "@/src/styles/phase-one.css";
 import styles from "./application-review.module.css";
 
@@ -76,6 +76,13 @@ function ApplicationsLoading() {
 
 async function ApplicationList({ query }: { query: PageProps<"/admin/applications">["searchParams"] }) {
   await connection();
+  const current = await readAdministratorAccess();
+  if (current.status === "sign-in-required") redirect(`/sign-in?session=${current.reason}`);
+  if (current.status === "denied") {
+    if (current.reason === "provider-unavailable") return <ApplicationsUnavailable />;
+    redirect("/restricted");
+  }
+
   const { page, decided } = await query;
   const parsedPage = typeof page === "string" && /^\d{1,7}$/.test(page) ? Number(page) : 1;
   const currentPage = Math.max(1, parsedPage);
@@ -83,18 +90,14 @@ async function ApplicationList({ query }: { query: PageProps<"/admin/application
   let decision: "pending" | "approved" | "rejected" | undefined;
   let applications: Awaited<ReturnType<typeof loadReviewApplications>>;
   try {
-    applications = await loadReviewApplications({ offset: (currentPage - 1) * PAGE_SIZE });
+    applications = await loadReviewApplications(current.access, { offset: (currentPage - 1) * PAGE_SIZE });
     if (applications && decidedId.success) {
-      const recorded = await loadReviewApplications({ applicationId: decidedId.data });
-      decision = recorded?.[0]?.status;
+      const recorded = await loadReviewApplications(current.access, { applicationId: decidedId.data });
+      if (recorded) decision = recorded[0]?.status;
+      else applications = null;
     }
   } catch {
-    return (
-      <div className={styles.message}>
-        <p role="alert">Applications could not be loaded.</p>
-        <div data-phase-one-action="secondary"><RetryButton /></div>
-      </div>
-    );
+    return <ApplicationsUnavailable />;
   }
   if (!applications) redirect("/restricted");
 
@@ -150,6 +153,13 @@ async function ApplicationList({ query }: { query: PageProps<"/admin/application
       )}
     </>
   );
+}
+
+function ApplicationsUnavailable() {
+  return <div className={styles.message}>
+    <p role="alert">Applications could not be loaded.</p>
+    <div data-phase-one-action="secondary"><RetryButton /></div>
+  </div>;
 }
 
 function OpenApplicationLink({ id, applicant }: { id: string; applicant: string }) {

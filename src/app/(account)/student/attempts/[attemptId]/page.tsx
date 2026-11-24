@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentAttempt } from "@/src/lib/learning/student";
 import { describeAttempts, describeFeedback } from "../../assessment-policy";
@@ -10,7 +11,7 @@ import { AttemptForm, AttemptReview } from "./attempt-form";
 export const metadata = { title: "Assessment attempt" };
 
 export default async function Page({ params }: PageProps<"/student/attempts/[attemptId]">) {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const { attemptId } = await params;
   const result = await readStudentAttempt(attemptId);
   if (!result) notFound();

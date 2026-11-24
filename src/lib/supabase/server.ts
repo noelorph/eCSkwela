@@ -1,9 +1,11 @@
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { createClient as createApiClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
-import { authCookieName, sessionCookieOptions } from "./session-cookies";
+import {
+  authCookieName, hasSessionCookie, SESSION_REFRESH_HEADER, sessionCookieOptions, type SessionRefreshIssue,
+} from "./session-cookies";
 
-type Client = ReturnType<typeof createServerClient>;
+type Client = ReturnType<typeof createServerClient> & { readonly sessionRefreshIssue?: SessionRefreshIssue };
 type DeferredClient = {
   client: Client;
   commitCookies: () => void;
@@ -48,9 +50,7 @@ export async function hasAuthSessionCookie(): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!url) return false;
   const name = authCookieName(url);
-  return (await cookies()).getAll().some((cookie) =>
-    cookie.value && isSessionCookie(cookie.name, name),
-  );
+  return hasSessionCookie((await cookies()).getAll(), name);
 }
 
 function isSessionCookie(name: string, sessionName: string): boolean {
@@ -71,7 +71,7 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
     }
   }
 
-  const client = createServerClient(url, key, {
+  const client: Client = createServerClient(url, key, {
     cookieOptions,
     cookies: {
       getAll: () => cookieStore.getAll(),
@@ -89,6 +89,9 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
     },
   });
 
+  // Proxy's request-local signal can only stop identity verification.
+  const issue = requestHeaders.get(SESSION_REFRESH_HEADER);
+  if (issue === "expired" || issue === "unavailable") Object.assign(client, { sessionRefreshIssue: issue });
   if (!options?.deferCookieWrites) return client;
   return {
     client, url, key,

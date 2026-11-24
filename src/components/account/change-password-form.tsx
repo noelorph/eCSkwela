@@ -32,6 +32,9 @@ export function ChangePasswordForm() {
         </button>
         {result.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Password changed.</p>}
         {result.status === "denied" && <Feedback kind="error">Sign in again before changing your password.</Feedback>}
+        {result.status === "unavailable" && <Feedback kind="error">
+          Your password change could not be confirmed. Try again in a moment or request a password reset.
+        </Feedback>}
         {result.status === "failed" && <Feedback kind="error">
           Your password could not be changed. Check your current password and try again.
         </Feedback>}

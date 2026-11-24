@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { setCourseBookmark } from "@/src/app/actions/course-learning";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { listStudentCourses, listStudentSavedCourses } from "@/src/lib/learning/student";
 
 export const metadata = { title: "Courses" };
 
 export default async function Page({ searchParams }: PageProps<"/student/courses">) {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const saved = (await searchParams).view === "saved";
   const courses = await (saved ? listStudentSavedCourses() : listStudentCourses());
 

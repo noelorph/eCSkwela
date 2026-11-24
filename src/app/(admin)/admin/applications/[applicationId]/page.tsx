@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { loadReviewApplication } from "@/src/lib/accounts/applications";
+import { loadReviewApplication, readAdministratorAccess } from "@/src/lib/accounts/applications";
 import "@/src/styles/phase-one.css";
 import styles from "../application-review.module.css";
 import { DecisionDialog } from "./decision-dialog";
@@ -52,19 +52,18 @@ async function ApplicationDetail({ params }: { params: Params }) {
   await connection();
   const id = z.uuid().safeParse((await params).applicationId);
   if (!id.success) notFound();
+  const current = await readAdministratorAccess();
+  if (current.status === "sign-in-required") redirect(`/sign-in?session=${current.reason}`);
+  if (current.status === "denied") {
+    if (current.reason === "provider-unavailable") return <ApplicationUnavailable />;
+    redirect("/restricted");
+  }
+
   let review: Awaited<ReturnType<typeof loadReviewApplication>>;
   try {
-    review = await loadReviewApplication(id.data);
+    review = await loadReviewApplication(current.access, id.data);
   } catch {
-    return (
-      <>
-        <div className={styles.message}>
-          <p role="alert">Application details could not be loaded.</p>
-          <div data-phase-one-action="secondary"><RetryButton /></div>
-        </div>
-        <ReturnLink />
-      </>
-    );
+    return <ApplicationUnavailable />;
   }
   if (review.status === "denied") redirect("/restricted");
   if (review.status === "missing") notFound();
@@ -103,6 +102,16 @@ async function ApplicationDetail({ params }: { params: Params }) {
       <ReturnLink />
     </>
   );
+}
+
+function ApplicationUnavailable() {
+  return <>
+    <div className={styles.message}>
+      <p role="alert">Application details could not be loaded.</p>
+      <div data-phase-one-action="secondary"><RetryButton /></div>
+    </div>
+    <ReturnLink />
+  </>;
 }
 
 function ReturnLink() {

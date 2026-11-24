@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { createFixtureRunId, createFixtureUser, deleteFixtureUser } from "../support/hosted-project";
 import { submitAndCheckPending } from "../support/pending-request";
+import { withProviderCondition } from "../support/provider-failure";
 
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
@@ -35,6 +36,15 @@ test("E04 keeps the pending application and its actions readable during refresh"
     await expect(pending).toBeVisible();
     await expect(refresh).toBeEnabled();
     await expect(main.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+
+    await withProviderCondition("auth-user", async () => {
+      await page.reload();
+      await expect(main.getByRole("alert")).toHaveText("Application status could not be loaded.");
+      await expect(pending).toHaveCount(0);
+      await expect(page).toHaveURL(/\/application-status$/);
+    });
+    await main.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(pending).toBeVisible();
 
     await page.goto("/settings/profile");
     await expect(main.getByText("Sign in with an approved account to view your profile.")).toBeVisible();

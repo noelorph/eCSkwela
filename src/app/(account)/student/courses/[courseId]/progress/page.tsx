@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentCourseProgress } from "@/src/lib/learning/student";
 import { AssessmentHistory } from "../../../assessment-history";
@@ -27,7 +28,7 @@ function ChecklistItem({ title, href, complete, completeLabel = "Complete" }: {
 }
 
 export default async function Page({ params }: PageProps<"/student/courses/[courseId]/progress">) {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const { courseId } = await params;
   const progress = await readStudentCourseProgress(courseId);
   if (!progress) notFound();

@@ -44,6 +44,12 @@ test("FR-AUTH-04 shows the same sign-in error for invalid credentials, unconfirm
       const hasAuthCookie = (await page.context().cookies()).some(({ name }) => name.startsWith("sb-"));
       expect(hasAuthCookie).toBe(false);
     }
+    await withProviderCondition("auth-password-sign-in", async () => {
+      await signIn(page, withoutAccess, password);
+      await expect(page.getByRole("main").getByRole("alert")).toHaveText("Sign-in is temporarily unavailable. Try again in a moment.");
+      await expect(page).toHaveURL(/\/sign-in$/);
+      expect((await page.context().cookies()).some(({ name }) => name.startsWith("sb-"))).toBe(false);
+    });
   } finally {
     const cleanup = await Promise.allSettled(ids.map((id) => deleteFixtureUser(runId, id)));
     if (cleanup.some((result) => result.status === "rejected")) throw new Error("Sign-in fixture cleanup failed");

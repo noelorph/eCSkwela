@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/src/lib/supabase/server";
+import { readConfirmedIdentity, readSessionAfterEmptyAccess } from "@/src/lib/access/require-current-access";
+import { isDatabasePermissionDenied } from "@/src/lib/access/provider-errors";
 import { SignOutForm } from "@/src/components/account/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "./refresh-status-button";
@@ -54,21 +56,23 @@ export default function ApplicationStatusPage() {
 async function ApplicationStatus() {
   await connection();
   const client = await createClient();
-  const { data: identity, error: identityError } = await client.auth.getUser();
-  if (identityError || !identity.user?.email_confirmed_at) redirect("/restricted");
+  const identity = await readConfirmedIdentity(client);
+  if (identity.status === "expired") redirect("/sign-in?session=expired");
+  if (identity.status === "provider-unavailable") return <StatusUnavailable />;
+  if (identity.status !== "verified") redirect("/restricted");
 
-  const { data, error } = await client
+  const { data, error, status: queryStatus } = await client
     .rpc("current_application_status")
     .maybeSingle();
   if (error) {
-    return (
-      <>
-        <p role="alert">Application status could not be loaded.</p>
-        <div className={styles.actions} data-phase-one-action="primary">
-          <RetryButton />
-        </div>
-      </>
-    );
+    if (isDatabasePermissionDenied(error, queryStatus)) redirect("/restricted");
+    return <StatusUnavailable />;
+  }
+  if (data === null) {
+    const session = await readSessionAfterEmptyAccess(client);
+    if (session.status === "provider-unavailable") return <StatusUnavailable />;
+    if (session.status === "sign-in-required") redirect(`/sign-in?session=${session.reason}`);
+    redirect("/restricted");
   }
   const application = applicationStatus.safeParse(data);
   if (!application.success) redirect("/restricted");
@@ -110,4 +114,11 @@ async function ApplicationStatus() {
       </div>
     </>
   );
+}
+
+function StatusUnavailable() {
+  return <>
+    <p role="alert">Application status could not be loaded.</p>
+    <div className={styles.actions} data-phase-one-action="primary"><RetryButton /></div>
+  </>;
 }

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { mfaCodeInput, verifyTotp } from "@/src/lib/access/mfa";
 import { createClient } from "@/src/lib/supabase/server";
 
-type Verification = { status: "idle" } | { status: "error"; message: string };
+type Verification = { status: "idle" } | { status: "error" | "unavailable" | "denied"; message: string };
 
 export async function verifyAuthenticator(_previous: Verification, form: FormData): Promise<Verification> {
   const input = mfaCodeInput.safeParse({ factorId: form.get("factor_id"), code: form.get("code") });
@@ -12,8 +12,15 @@ export async function verifyAuthenticator(_previous: Verification, form: FormDat
 
   const { client, commitCookies } = await createClient({ deferCookieWrites: true });
   const outcome = await verifyTotp(client, input.data);
+  if (typeof outcome === "object") redirect(`/sign-in?session=${outcome.reason}`);
   if (outcome === "invalid-code") return { status: "error", message: "Verification failed. Check the code and try again." };
-  if (outcome !== "verified") return { status: "error", message: "Verification is unavailable. Reload or sign in again." };
+  if (outcome === "challenge-expired") {
+    return { status: "error", message: "The challenge expired. Enter the current code from your authenticator and try again." };
+  }
+  if (outcome === "provider-unavailable") {
+    return { status: "unavailable", message: "Verification is temporarily unavailable. Try again in a moment." };
+  }
+  if (outcome !== "verified") return { status: "denied", message: "Verification is unavailable. Reload or sign in again." };
 
   commitCookies();
   redirect("/admin");

@@ -61,6 +61,21 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await expect(page.getByRole("heading", { name: "Student home" })).toHaveCount(0);
     });
     await expect(page.getByRole("heading", { name: "Student home" })).toBeFocused();
+    for (const [path, heading] of [["/student", "Student home"], ["/student/courses", "Browse courses"]] as const) {
+      await withProviderCondition("access", async () => {
+        await page.goto(path);
+        await expect(page.getByRole("main").getByRole("alert")).toHaveText("Your access could not be checked. Try again in a moment.");
+        await expect(page.getByRole("heading", { name: heading, exact: true })).toHaveCount(0);
+      });
+      await page.getByRole("main").getByRole("button", { name: "Try again", exact: true }).click();
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    }
+    await withProviderCondition("access-denied", async () => {
+      await page.goto("/student");
+      await expect(page).toHaveURL(/\/restricted$/);
+      await expect(page.getByRole("main").getByRole("button", { name: "Try again" })).toHaveCount(0);
+    });
+    await page.goto("/student");
     await expectControlAtDoubleZoom(page, menu);
     await expectAccessiblePage(page);
     await menu.focus();
@@ -92,7 +107,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
     });
     await expect(facts).toBeVisible();
-    for (const condition of ["profile-read", "profile-missing"] as const) {
+    for (const condition of ["access", "profile-read", "profile-missing"] as const) {
       await withProviderCondition(condition, async () => {
         await page.reload();
         await expect(page.getByRole("main").getByRole("alert")).toHaveText("Profile details could not be loaded.", { timeout: 15_000 });
@@ -107,8 +122,17 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
 
     const name = page.getByLabel("Full name");
     await expect(name).toHaveValue("Saved fixture name");
-    await name.fill("   ");
     const save = page.getByRole("button", { name: "Save changes", exact: true });
+    await name.fill("Unsaved provider-outage fixture name");
+    await withProviderCondition("profile-save", async () => {
+      await save.click();
+      await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+        "Your profile update could not be confirmed. Try saving your changes again in a moment.",
+      );
+      await expect(name).toHaveValue("Unsaved provider-outage fixture name");
+      await expect(save).toBeEnabled();
+    });
+    await name.fill("   ");
     await submitAndCheckPending(page, save, "Saving changes…", async () => {
       await expect(name).toHaveAttribute("readonly", "");
       await expect(facts).toBeVisible();
@@ -122,7 +146,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await page.getByLabel("New password", { exact: true }).fill(replacement);
     expect((await account.auth.signOut({ scope: "global" })).error).toBeNull();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.reload();
+    await save.click();
     await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
     await expect(page.getByRole("status").filter({ hasText: "Unsaved name changes were discarded." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
@@ -144,6 +168,16 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await change.click();
     await expect(confirmation).toHaveAccessibleDescription("Enter the same new password again.");
     await expect(page.getByRole("alert").filter({ hasText: "Review the highlighted fields." })).toBeFocused();
+    await current.fill(password);
+    await next.fill(replacement);
+    await confirmation.fill(replacement);
+    await withProviderCondition("auth-password-update", async () => {
+      await change.click();
+      await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+        "Your password change could not be confirmed. Try again in a moment or request a password reset.",
+      );
+      await expect(change).toBeEnabled();
+    });
     await current.fill(password);
     await next.fill(replacement);
     await confirmation.fill(replacement);

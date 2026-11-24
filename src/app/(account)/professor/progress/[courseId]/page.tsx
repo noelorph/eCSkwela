@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readProfessorCourseProgress } from "@/src/lib/learning/professor";
 
@@ -13,7 +14,7 @@ const progressStatus = {
 };
 
 export default async function Page({ params }: PageProps<"/professor/progress/[courseId]">) {
-  await requireCoursePageRole("professor");
+  if (!await canRenderCoursePage("professor")) return <AccessUnavailable />;
   const { courseId } = await params;
   const progress = await readProfessorCourseProgress(courseId);
   if (!progress) notFound();

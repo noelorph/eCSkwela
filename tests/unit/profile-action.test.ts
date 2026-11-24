@@ -1,25 +1,25 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { saveProfileName } from "../../src/lib/accounts/profile";
 
-const { requireCurrentAccess } = vi.hoisted(() => ({ requireCurrentAccess: vi.fn() }));
+const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/access/require-current-access", () => ({ requireCurrentAccess }));
+vi.mock("@/src/lib/access/require-current-access", () => ({ readCurrentAccess }));
 
 beforeEach(() => {
-  requireCurrentAccess.mockReset();
+  readCurrentAccess.mockReset();
 });
 
 test.each(["", "   ", "x".repeat(201), { full_name: "Fixture" }])(
   "FR-ROLE-04 rejects invalid profile names before database access (%#)",
   async (value) => {
     await expect(saveProfileName(value)).resolves.toMatchObject({ status: "invalid" });
-    expect(requireCurrentAccess).not.toHaveBeenCalled();
+    expect(readCurrentAccess).not.toHaveBeenCalled();
   },
 );
 
 test("FR-ROLE-04 returns a generic denial when current access is missing", async () => {
-  requireCurrentAccess.mockResolvedValue(null);
+  readCurrentAccess.mockResolvedValue({ status: "denied" });
 
   await expect(saveProfileName("Fixture")).resolves.toEqual({
     status: "denied",
@@ -36,7 +36,7 @@ test("FR-ROLE-04 writes only the owner's full name and returns only the saved na
   const eq = vi.fn().mockReturnValue({ select });
   const update = vi.fn().mockReturnValue({ eq });
   const from = vi.fn().mockReturnValue({ update });
-  requireCurrentAccess.mockResolvedValue({ userId: "owner-fixture", client: { from } });
+  readCurrentAccess.mockResolvedValue({ status: "granted", access: { userId: "owner-fixture", client: { from } } });
 
   await expect(saveProfileName("  Updated Fixture  ")).resolves.toEqual({
     status: "saved",
@@ -49,7 +49,7 @@ test("FR-ROLE-04 writes only the owner's full name and returns only the saved na
 });
 
 test("FR-ROLE-04 returns a reference on an unexpected failure without revealing the backend error", async () => {
-  requireCurrentAccess.mockRejectedValue(new Error("Private backend detail"));
+  readCurrentAccess.mockRejectedValue(new Error("Private backend detail"));
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     const result = await saveProfileName("Fixture");

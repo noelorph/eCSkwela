@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { reviseCourse } from "@/src/app/actions/course-authoring";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readCourseDraft } from "@/src/lib/courses/authoring";
 import { actionFailure } from "@/src/lib/courses/data-access";
@@ -12,7 +13,7 @@ import { CourseEditor } from "./course-editor";
 export const metadata = { title: "Course editor" };
 
 export default async function Page({ params }: PageProps<"/professor/courses/[versionId]">) {
-  await requireCoursePageRole("professor");
+  if (!await canRenderCoursePage("professor")) return <AccessUnavailable />;
   const { versionId } = await params;
   const draft = await readCourseDraft(versionId);
   if (!draft) notFound();

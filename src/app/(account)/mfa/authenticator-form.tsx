@@ -12,8 +12,9 @@ export function AuthenticatorForm({ factorId }: { factorId: string }) {
   return (
     <form action={verify} ref={clearSensitiveFieldsOnHide} className="phase-one-form">
       <input type="hidden" name="factor_id" value={factorId} />
-      {verification.status === "error" && <div className="phase-one-error-summary">
-        <Feedback kind="error" focus={!verifying} fields={[{ id: "auth-code", label: "Authenticator code" }]}>
+      {verification.status !== "idle" && <div className="phase-one-error-summary">
+        <Feedback kind="error" focus={!verifying}
+          fields={verification.status === "error" ? [{ id: "auth-code", label: "Authenticator code" }] : undefined}>
           {verification.message}
         </Feedback>
       </div>}

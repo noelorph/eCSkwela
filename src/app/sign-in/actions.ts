@@ -2,11 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isAuthProviderUnavailable } from "@/src/lib/access/provider-errors";
 import { getSignInDestination } from "@/src/lib/access/sign-in";
 import { createClient } from "@/src/lib/supabase/server";
 
 const credentials = z.object({ email: z.email(), password: z.string().min(1) });
 const SIGN_IN_FAILED = "Sign-in failed. Check your email and password.";
+const SIGN_IN_UNAVAILABLE = "Sign-in is temporarily unavailable. Try again in a moment.";
 
 export async function signIn(_previous: string, form: FormData): Promise<string> {
   const input = credentials.safeParse({ email: form.get("email"), password: form.get("password") });
@@ -16,16 +18,17 @@ export async function signIn(_previous: string, form: FormData): Promise<string>
   try {
     const { client, commitCookies } = await createClient({ deferCookieWrites: true });
     const { data, error } = await client.auth.signInWithPassword(input.data);
+    if (isAuthProviderUnavailable(error)) return SIGN_IN_UNAVAILABLE;
     if (error || !data.session) return SIGN_IN_FAILED;
 
     destination = await getSignInDestination(client);
-    if (!destination) {
+    if (!destination || destination === "provider-unavailable") {
       await client.auth.signOut({ scope: "local" });
-      return SIGN_IN_FAILED;
+      return destination === "provider-unavailable" ? SIGN_IN_UNAVAILABLE : SIGN_IN_FAILED;
     }
     commitCookies();
-  } catch {
-    return SIGN_IN_FAILED;
+  } catch (error) {
+    return isAuthProviderUnavailable(error) ? SIGN_IN_UNAVAILABLE : SIGN_IN_FAILED;
   }
 
   redirect(destination);

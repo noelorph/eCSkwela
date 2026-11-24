@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { requireCurrentAccess, type CurrentAccess } from "@/src/lib/access/require-current-access";
+import { isAuthProviderUnavailable, isTerminalAuthSessionError } from "@/src/lib/access/provider-errors";
+import { readCurrentAccess, type CurrentAccess, type SignInRequired } from "@/src/lib/access/require-current-access";
 import { MAX_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE, passwordResetSchema } from "@/src/lib/validation/password";
 
 const changeSchema = passwordResetSchema.safeExtend({
@@ -8,7 +9,8 @@ const changeSchema = passwordResetSchema.safeExtend({
 });
 
 export type ChangePasswordResult =
-  | { status: "idle" | "saved" | "denied" | "failed" }
+  | { status: "idle" | "saved" | "denied" | "failed" | "unavailable" }
+  | SignInRequired
   | { status: "invalid"; fields: Partial<Record<keyof z.infer<typeof changeSchema>, string>> };
 
 export async function changeAccountPassword(input: unknown, client?: CurrentAccess["client"]): Promise<ChangePasswordResult> {
@@ -23,14 +25,20 @@ export async function changeAccountPassword(input: unknown, client?: CurrentAcce
   }
 
   try {
-    const access = await requireCurrentAccess(client);
-    if (!access) return { status: "denied" };
-    const { error } = await access.client.auth.updateUser({
+    const current = await readCurrentAccess(client);
+    if (current.status === "sign-in-required") return current;
+    if (current.status === "denied" && current.reason === "provider-unavailable") return { status: "unavailable" };
+    if (current.status !== "granted") return { status: "denied" };
+    const { error } = await current.access.client.auth.updateUser({
       current_password: parsed.data.currentPassword,
       password: parsed.data.password,
     });
+    if (isAuthProviderUnavailable(error)) return { status: "unavailable" };
+    if (isTerminalAuthSessionError(error)) return { status: "sign-in-required", reason: "expired" };
+    if (error?.code === "current_password_invalid" || error?.code === "invalid_credentials") return { status: "failed" };
+    if (error?.status === 401 || error?.status === 403) return { status: "denied" };
     return { status: error ? "failed" : "saved" };
-  } catch {
-    return { status: "failed" };
+  } catch (error) {
+    return { status: isAuthProviderUnavailable(error) ? "unavailable" : "failed" };
   }
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import "@/src/styles/phase-one.css";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { readCurrentAccess } from "./require-current-access";
 
 const roleNames = { student: "Student", professor: "Professor", admin: "Administrator" };
@@ -26,6 +27,7 @@ async function RoleContent({ role }: { role: Role }) {
   await connection();
   const result = await readCurrentAccess();
   if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "denied" && result.reason === "provider-unavailable") return <AccessUnavailable />;
   if (result.status !== "granted") redirect("/restricted");
   const { access } = result;
   if (access.role !== role) redirect(`/${access.role}`);

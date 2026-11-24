@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { startAssessment } from "@/src/app/actions/course-learning";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { LessonMarkdown } from "@/src/components/courses/lesson-markdown";
 import { VideoLesson } from "@/src/components/courses/video-lesson";
 import { PageTitle } from "@/src/components/ui/page-title";
@@ -15,7 +16,7 @@ import { LessonHeading } from "./lesson-heading";
 export const metadata = { title: "Study course" };
 
 export default async function Page({ params, searchParams }: PageProps<"/student/courses/[courseId]/learn">) {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const { courseId } = await params;
   const { lesson: requestedLesson } = await searchParams;
   const study = await readStudentStudy(courseId);

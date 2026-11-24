@@ -6,6 +6,8 @@ type Condition =
   | "review-queue" | "review-reason" | "review-decision" | "profile-read"
   | "application-read" | "application-missing" | "application-invalid" | "application-decision"
   | "profile-missing" | "review-empty" | "review-incomplete"
+  | "auth-user" | "auth-refresh-rate-limit" | "access" | "access-denied"
+  | "auth-password-sign-in" | "auth-password-update" | "profile-save" | "mfa-factor" | "mfa-verify"
   | "assessment-navigation"
   | `${"review" | "profile" | "access" | "application"}-loading`;
 

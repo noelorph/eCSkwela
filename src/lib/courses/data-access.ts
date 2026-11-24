@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { z } from "zod";
 import { readCurrentAccess } from "@/src/lib/access/require-current-access";
 import type { Database } from "@/src/lib/supabase/database.types";
@@ -9,8 +10,11 @@ import type { CourseActionState } from "./action-state";
 type CourseRole = "professor" | "student";
 type CourseClient = SupabaseClient<Database>;
 
+// Reuse the verified access check during the render. Mutations still check independently.
+export const readCoursePageAccess = cache(() => readCurrentAccess());
+
 export async function readCourseAccess(role: CourseRole): Promise<{ client: CourseClient; userId: string } | null> {
-  const current = await readCurrentAccess();
+  const current = await readCoursePageAccess();
   if (current.status !== "granted" || current.access.role !== role) return null;
   return current.access;
 }

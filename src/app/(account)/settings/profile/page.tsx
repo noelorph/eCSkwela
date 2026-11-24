@@ -36,26 +36,17 @@ async function ProfileContent() {
   await connection();
   const result = await readCurrentAccess();
   if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "denied" && result.reason === "provider-unavailable") return <ProfileUnavailable />;
   if (result.status !== "granted") {
-    return (
-      <div className={`phase-one-panel ${styles.notice}`}>
-        <p>Sign in with an approved account to view your profile.</p>
-      </div>
-    );
+    return <ProfileDenied />;
   }
   let profile: Awaited<ReturnType<typeof readProfile>>;
   try {
     profile = await readProfile(result.access);
   } catch {
-    return (
-      <div className={`phase-one-panel ${styles.notice}`}>
-        <p role="alert">Profile details could not be loaded.</p>
-        <div className={styles.actions} data-phase-one-action="secondary">
-          <RetryButton />
-        </div>
-      </div>
-    );
+    return <ProfileUnavailable />;
   }
+  if (!profile) return <ProfileDenied />;
 
   return (
     <>
@@ -67,4 +58,17 @@ async function ProfileContent() {
       <ChangePasswordForm />
     </>
   );
+}
+
+function ProfileDenied() {
+  return <div className={`phase-one-panel ${styles.notice}`}>
+    <p>Sign in with an approved account to view your profile.</p>
+  </div>;
+}
+
+function ProfileUnavailable() {
+  return <div className={`phase-one-panel ${styles.notice}`}>
+    <p role="alert">Profile details could not be loaded.</p>
+    <div className={styles.actions} data-phase-one-action="secondary"><RetryButton /></div>
+  </div>;
 }

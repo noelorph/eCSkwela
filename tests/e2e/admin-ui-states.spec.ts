@@ -49,6 +49,14 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
 
     await signIn();
     await test.step("E15 and E16 existing factor challenge and keyboard recovery help", async () => {
+      await withProviderCondition("mfa-factor", async () => {
+        await page.reload();
+        await expect(page.getByRole("main").getByRole("alert")).toHaveText("Administrator verification is temporarily unavailable.");
+        await expect(page.getByLabel("Authenticator code")).toHaveCount(0);
+      });
+      await page.getByRole("main").getByRole("button", { name: "Try again", exact: true }).click();
+      await expect(page.getByLabel("Authenticator code")).toBeVisible();
+
       await withProviderCondition("access-loading", async () => {
         await page.goto("/mfa/lost", { waitUntil: "commit" });
         await expect(page.getByRole("status")).toHaveText("Checking administrator access…");
@@ -89,6 +97,12 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expect(page.getByRole("main").getByRole("alert")).toHaveText("Verification failed. Check the code and try again.");
       await expect(codeField).toHaveAccessibleDescription("Verification failed. Check the code and try again.");
       await expect(codeField).toHaveValue("");
+      await withProviderCondition("mfa-verify", async () => {
+        await codeField.fill(authenticatorCode(secret));
+        await page.getByRole("button", { name: "Verify code", exact: true }).click();
+        await expect(challenge.getByRole("alert")).toHaveText("Verification is temporarily unavailable. Try again in a moment.");
+        await expect(codeField).not.toHaveAttribute("aria-invalid", "true");
+      });
       await page.getByLabel("Authenticator code").fill(authenticatorCode(secret));
       await submitAndCheckPending(page, page.getByRole("button", { name: "Verify code", exact: true }), "Verifying code…");
       await expect(page).toHaveURL(/\/admin$/);
@@ -97,6 +111,15 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
     let detailPath = "";
     await test.step("E17 empty page and populated desktop table and narrow card", async () => {
       if (process.env.ECSKWELA_TEST_FAILURE_DIR) {
+        await withProviderCondition("access", async () => {
+          await page.goto("/admin/applications");
+          await expect(page.getByRole("main").getByRole("alert")).toHaveText("Applications could not be loaded.");
+          await expect(page.getByRole("table")).toHaveCount(0);
+          await expect(page).toHaveURL(/\/admin\/applications$/);
+        });
+        await page.getByRole("main").getByRole("button", { name: "Try again", exact: true }).click();
+        await expect(page.getByRole("link", { name: `Open application for ${applicantName}` }).first()).toBeVisible();
+
         await withProviderCondition("review-empty", async () => {
           await page.goto("/admin/applications");
           await expect(page.getByRole("heading", { name: "No applications are waiting for review." })).toBeVisible();
@@ -218,7 +241,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
           await page.keyboard.press("Escape");
           await expect(dialog).toBeVisible();
         });
-        await expect(dialog.getByRole("alert")).toHaveText("The decision could not be saved. Check your access and try again.");
+        await expect(dialog.getByRole("alert")).toHaveText("The decision could not be confirmed. Refresh this application to check its status before trying again.");
         await expect(reason).toHaveValue("Evidence for this disposable applicant.");
         await expect(confirm).toBeEnabled();
       });

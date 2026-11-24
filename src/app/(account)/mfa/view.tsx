@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { readMfaState } from "@/src/lib/access/mfa";
+import { RetryButton } from "@/src/components/ui/retry-button";
 import { createClient } from "@/src/lib/supabase/server";
 import "@/src/styles/phase-one.css";
 import styles from "./mfa.module.css";
@@ -54,8 +55,15 @@ async function MfaContent({ view, children }: {
 }) {
   await connection();
   const state = await readMfaState(await createClient());
+  if (state.status === "sign-in-required") redirect(`/sign-in?session=${state.reason}`);
   if (state.status === "denied") redirect("/restricted");
   if (state.status === "admin") redirect("/admin");
+  if (state.status === "provider-unavailable") {
+    return <MfaPanel title="Administrator verification">
+      <p className="phase-one-error-summary" role="alert">Administrator verification is temporarily unavailable.</p>
+      <div className="phase-one-actions" data-phase-one-action="primary"><RetryButton /></div>
+    </MfaPanel>;
+  }
   if (state.status === "unavailable") {
     return <MfaPanel title="Administrator verification">
       <div className="phase-one-actions">

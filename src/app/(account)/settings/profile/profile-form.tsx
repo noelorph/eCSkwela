@@ -59,6 +59,9 @@ export function ProfileForm({ fullName }: { fullName: string }) {
       </div>
       {state.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Profile saved.</p>}
       {state.status === "denied" && <Feedback kind="error">{state.message}</Feedback>}
+      {state.status === "unavailable" && <Feedback kind="error">
+        Your profile update could not be confirmed. Try saving your changes again in a moment.
+      </Feedback>}
       {state.status === "failed" && <Feedback kind="error">
         Your profile could not be saved. Try again. Reference {state.reference}
       </Feedback>}

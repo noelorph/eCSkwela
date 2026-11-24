@@ -52,9 +52,11 @@ export async function resetPassword(
 }
 
 export async function changePassword(_previous: ChangePasswordResult, form: FormData): Promise<ChangePasswordResult> {
-  return changeAccountPassword({
+  const result = await changeAccountPassword({
     currentPassword: form.get("current_password"),
     password: form.get("password"),
     confirmation: form.get("confirmation"),
   });
+  if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  return result;
 }

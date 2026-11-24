@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/components/account/access-unavailable";
+import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { listStudentBadges, listStudentEnrollments } from "@/src/lib/learning/student";
 import { CourseBadge } from "./course-badge";
@@ -8,7 +9,7 @@ import { CourseProgressStatus } from "./course-progress-status";
 export const metadata = { title: "Student home" };
 
 export default async function Page() {
-  await requireCoursePageRole("student");
+  if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const [enrolled, badges] = await Promise.all([listStudentEnrollments(), listStudentBadges()]);
   const card = "min-w-0 rounded-xl border border-slate-300 bg-white p-4";
 

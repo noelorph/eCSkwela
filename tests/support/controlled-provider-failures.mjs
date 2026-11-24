@@ -6,15 +6,19 @@ const testOrigin = "https://hoshihrcjuklyyhacktd.supabase.co";
 const testEndpoints = new Map([
   ["POST /auth/v1/logout", "sign-out"],
   ["POST /auth/v1/resend", "resend"],
+  ["GET /auth/v1/user", "auth-user"],
+  ["PUT /auth/v1/user", "auth-password-update"],
   ["POST /rest/v1/rpc/current_auth_session_is_live", "session-check"],
   ["POST /rest/v1/rpc/read_password_recovery", "recovery-read"],
   ["GET /rest/v1/profiles", "profile-read"],
+  ["PATCH /rest/v1/profiles", "profile-save"],
   ["GET /rest/v1/account_applications", "application-read"],
   ["POST /rest/v1/rpc/current_application_status", "application-read"],
   ["POST /rest/v1/rpc/review_applications", "review-queue"],
   ["POST /rest/v1/rpc/review_application_rejection_reason", "review-reason"],
   ["POST /rest/v1/rpc/review_application_decision", "review-decision"],
   ["POST /rest/v1/rpc/sign_in_access_state", "access"],
+  ["POST /rest/v1/rpc/current_administrator_factor", "mfa-factor"],
   ["POST /rest/v1/rpc/navigate_assessment_attempt", "assessment-navigation"],
 ]);
 const loadingConditions = new Map([
@@ -51,6 +55,23 @@ if (failureDirectory && process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
     const url = URL.parse(request?.url ?? String(input));
     const method = (options?.method ?? request?.method ?? "GET").toUpperCase();
     const endpoint = url?.origin === testOrigin && testEndpoints.get(`${method} ${url.pathname}`);
+    if (url?.origin === testOrigin && method === "POST") {
+      if (url.pathname === "/auth/v1/token") {
+        const grantType = url.searchParams.get("grant_type");
+        if (grantType === "refresh_token" && await marked("auth-refresh-rate-limit")) {
+          return Response.json({ error_code: "over_request_rate_limit" }, { status: 429 });
+        }
+        if (grantType === "password" && await marked("auth-password-sign-in")) {
+          return Response.json({ message: "Controlled test provider failure" }, { status: 503 });
+        }
+      }
+      if (/^\/auth\/v1\/factors\/[^/]+\/verify$/.test(url.pathname)) {
+        if (await marked("mfa-verify")) return Response.json({ message: "Controlled verification failure" }, { status: 503 });
+      }
+    }
+    if (endpoint === "access" && await marked("access-denied")) {
+      return Response.json({ code: "42501", message: "Controlled permission denial" }, { status: 403 });
+    }
     if (endpoint && await marked(endpoint)) {
       return Response.json({ message: "Controlled test provider failure" }, { status: 503 });
     }
