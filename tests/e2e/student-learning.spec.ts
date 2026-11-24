@@ -100,6 +100,40 @@ test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after sig
       await expect(page.getByText("Lesson complete.", { exact: true })).toBeVisible();
     });
 
+    await test.step("FR-COURSE-07 show archived availability while preserving pinned study and progress", async () => {
+      const archivedNotice = page.getByRole("paragraph")
+        .filter({ hasText: /Archived\..*New enrollments are closed\..*continue learning in your enrolled version/i });
+      const enrolledVersion = page.getByRole("paragraph").filter({ hasText: /^Enrolled in version 1$/ });
+      await setCourseAvailability(course.course_id, "archived");
+      await page.goto(coursePath);
+      await expect(heading(course.title)).toBeVisible();
+      await expect(enrolledVersion).toBeVisible();
+      await expect.soft(archivedNotice, "Archived notice on course details").toBeVisible();
+      await expect(button("Enroll")).toHaveCount(0);
+      await expect(link("Continue learning")).toBeVisible();
+      await expectAccessiblePage(page);
+
+      await link("Course progress").click();
+      await expect(page).toHaveURL(`${coursePath}/progress`);
+      await expect(heading("Course progress")).toBeVisible();
+      await expect(heading(course.title)).toBeVisible();
+      await expect(enrolledVersion).toBeVisible();
+      await expect.soft(archivedNotice, "Archived notice on course progress").toBeVisible();
+      const checklist = page.getByRole("region", { name: "Completion checklist" });
+      const confirmedLesson = checklist.getByRole("listitem").filter({ has: link(foundation.title) });
+      await expect(confirmedLesson.getByText("Complete", { exact: true })).toBeVisible();
+      await expect(checklist.getByRole("link", { name: practice.title, exact: true }))
+        .toHaveAttribute("href", `${coursePath}/learn?lesson=${practice.id}`);
+      await expectAccessiblePage(page);
+
+      await link("Back to course").click();
+      await link("Continue learning").click();
+      await expect(page).toHaveURL(new RegExp(`${coursePath}/learn\\?lesson=${practice.id}$`));
+      await expect(heading(practice.title)).toBeVisible();
+      await button("Mark lesson complete").click();
+      await expect(page.getByRole("status").filter({ hasText: /^Lesson complete\.$/ })).toBeVisible();
+    });
+
     await test.step("Pause study and remove an unavailable bookmark without opening that course", async () => {
       expect(await student.client.rpc("set_course_bookmark", { p_course_id: prerequisite.course_id, p_saved: true }))
         .toMatchObject({ error: null, data: true });

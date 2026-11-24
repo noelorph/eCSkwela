@@ -7,6 +7,7 @@ import { readStudentCourseProgress } from "@/src/lib/learning/student";
 import { AssessmentHistory } from "../../../assessment-history";
 import { CourseBadge } from "../../../course-badge";
 import { CourseProgressStatus } from "../../../course-progress-status";
+import { CourseAvailabilityNotice } from "../course-availability-notice";
 import { CompletionRecheck } from "./completion-recheck";
 
 export const metadata = { title: "Course progress" };
@@ -49,16 +50,12 @@ export default async function Page({ params }: PageProps<"/student/courses/[cour
           {(!isPaused || badge) && <CourseProgressStatus completed={Boolean(badge)} started={started} />}
           <p className="text-sm text-slate-600">Enrolled in version {course.version_number}</p>
         </div>
+        <CourseAvailabilityNotice availability={course.availability} />
         {isPaused ? (
-          <>
-            <p className="phase-one-notice" data-tone="warning">
-              Study is paused for this course. Your enrollment and learning records are saved.
-            </p>
-            <section aria-labelledby="assessment-history-heading" className="grid gap-2">
-              <h2 id="assessment-history-heading" className="text-xl font-semibold">Assessment history</h2>
-              {results.length ? <AssessmentHistory attempts={results} /> : <p>No submitted assessment results yet.</p>}
-            </section>
-          </>
+          <section aria-labelledby="assessment-history-heading" className="grid gap-2">
+            <h2 id="assessment-history-heading" className="text-xl font-semibold">Assessment history</h2>
+            {results.length ? <AssessmentHistory attempts={results} /> : <p>No submitted assessment results yet.</p>}
+          </section>
         ) : (
           <section aria-labelledby="completion-heading" className="grid gap-4">
             <h2 id="completion-heading" className="text-xl font-semibold">Completion checklist</h2>

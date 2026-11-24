@@ -7,6 +7,7 @@ import { canRenderCoursePage } from "@/src/components/courses/course-page-access
 import { PageTitle } from "@/src/components/ui/page-title";
 import { listStudentCourseAttemptResults, readStudentCourse } from "@/src/lib/learning/student";
 import { AssessmentHistory } from "../../assessment-history";
+import { CourseAvailabilityNotice } from "./course-availability-notice";
 
 export const metadata = { title: "Course details" };
 
@@ -30,9 +31,7 @@ export default async function Page({ params }: PageProps<"/student/courses/[cour
           {course.enrollment && <p className="text-sm font-semibold text-green-800">Enrolled in version {course.version_number}</p>}
         </div>
         {course.summary && <p>{course.summary}</p>}
-        {course.availability === "unpublished" && (
-          <p className="phase-one-notice" data-tone="warning">Study is paused for this course. Your enrollment and learning records are saved.</p>
-        )}
+        {course.enrollment && <CourseAvailabilityNotice availability={course.availability} />}
         <section aria-labelledby="prerequisite-heading" className="grid gap-2">
           <h2 id="prerequisite-heading" className="text-xl font-semibold">Prerequisites</h2>
           {course.prerequisites.length ? (
