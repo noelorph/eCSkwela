@@ -8,7 +8,7 @@ type Condition =
   | "profile-missing" | "review-empty" | "review-incomplete"
   | "auth-user" | "auth-refresh-rate-limit" | "access" | "access-denied"
   | "auth-password-sign-in" | "auth-password-update" | "profile-save" | "mfa-factor" | "mfa-verify"
-  | "assessment-navigation"
+  | "assessment-navigation" | "diagnostic-overview"
   | `${"review" | "profile" | "access" | "application"}-loading`;
 
 export async function withProviderCondition(

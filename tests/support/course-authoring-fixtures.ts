@@ -30,7 +30,9 @@ interface AuthoringFixtures {
   owner: AuthoringIdentity;
   createAccount: (label: string, role: "professor" | "student") => Promise<AuthoringIdentity>;
   createTopic: () => Promise<string>;
-  commissionDiagnostic: (assessmentId: string) => Promise<void>;
+  commissionDiagnostic: () => Promise<string>;
+  setDiagnosticAvailability: (versionId: string | null) => Promise<void>;
+  publishIncompleteDiagnostic: () => Promise<void>;
   setCourseAvailability: (courseId: string, availability: "archived" | "unpublished") => Promise<void>;
 }
 
@@ -116,11 +118,11 @@ export async function withCourseAuthoringFixtures(
         `);
         return topicId;
       },
-      async commissionDiagnostic(assessmentId) {
+      async commissionDiagnostic() {
         if (diagnosticId || !isRunOwnedFixture(runId, owner.email.split("@")[0])) {
           throw new Error("Diagnostic setup requires a single assessment identity and a run-owned professor.");
         }
-        diagnosticId = z.uuid().parse(assessmentId);
+        diagnosticId = randomUUID();
         await runFixtureSql(`
           do $fixture_diagnostic$
           begin
@@ -131,6 +133,49 @@ export async function withCourseAuthoringFixtures(
             values ('${diagnosticId}', 'diagnostic', '${owner.id}');
           end
           $fixture_diagnostic$;
+        `);
+        return diagnosticId;
+      },
+      async setDiagnosticAvailability(versionId) {
+        if (!diagnosticId) throw new Error("Commission a diagnostic for this fixture run first.");
+        const expected = versionId === null ? "null" : `'${z.uuid().parse(versionId)}'`;
+        await runFixtureSql(`
+          do $fixture_diagnostic_availability$
+          begin
+            if not exists (select 1 from public.assessments a join auth.users u on u.id = a.author_id
+              where a.id = '${diagnosticId}' and a.author_id = '${owner.id}' and starts_with(u.email, '${runId}-'))
+            then raise exception 'Diagnostic is outside the active test run'; end if;
+            perform private.set_diagnostic_start_enabled('${diagnosticId}', ${versionId !== null}, ${expected});
+          end
+          $fixture_diagnostic_availability$;
+        `);
+      },
+      async publishIncompleteDiagnostic() {
+        if (!diagnosticId) throw new Error("Commission a diagnostic for this fixture run first.");
+        // Simulate a legacy publication that omitted an individual question's topic mapping.
+        await runFixtureSql(`
+          do $fixture_incomplete_diagnostic$
+          declare version_id uuid;
+          begin
+            perform 1 from public.assessments a join auth.users u on u.id = a.author_id
+            where a.id = '${diagnosticId}' and a.author_id = '${owner.id}' and a.purpose = 'diagnostic'
+              and starts_with(u.email, '${runId}-') for update of a;
+            if not found then raise exception 'Diagnostic is outside the active test run'; end if;
+            insert into public.assessment_versions (assessment_id, purpose, version_number, title, policy,
+              reviewed_revision, reviewed_by, reviewed_at, published_by, published_at)
+            select '${diagnosticId}', 'diagnostic', max(version_number) + 1, '${runId}-Legacy diagnostic fixture',
+              '{"version":1,"feedback":"never"}', 1, '${owner.id}', now(), '${owner.id}', now()
+            from public.assessment_versions where assessment_id = '${diagnosticId}' returning id into version_id;
+            with mapped as (
+              insert into public.questions (assessment_version_id, position, type, prompt)
+              values (version_id, 1, 'true_false', 'Mapped legacy fixture question') returning id
+            )
+            insert into public.question_topics (question_id, topic_id)
+            select mapped.id, t.id from mapped join public.topics t on t.id = '${topicId}' and t.slug = '${topicSlug}';
+            insert into public.questions (assessment_version_id, position, type, prompt)
+            values (version_id, 2, 'true_false', 'Unmapped legacy fixture question');
+          end
+          $fixture_incomplete_diagnostic$;
         `);
       },
       async setCourseAvailability(courseId, availability) {

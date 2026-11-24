@@ -20,6 +20,7 @@ const testEndpoints = new Map([
   ["POST /rest/v1/rpc/sign_in_access_state", "access"],
   ["POST /rest/v1/rpc/current_administrator_factor", "mfa-factor"],
   ["POST /rest/v1/rpc/navigate_assessment_attempt", "assessment-navigation"],
+  ["POST /rest/v1/rpc/student_diagnostic_overview", "diagnostic-overview"],
 ]);
 const loadingConditions = new Map([
   ["review-queue", "review-loading"],

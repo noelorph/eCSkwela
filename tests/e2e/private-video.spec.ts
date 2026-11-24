@@ -118,12 +118,15 @@ async function removeVideoFixtures(runId: string, owner: { id: string; email: st
 
 test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions and retains ordered text", async ({ page, browser, baseURL }) => {
   test.setTimeout(360_000);
-  await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount, createTopic, commissionDiagnostic }) => {
+  await withCourseAuthoringFixtures(async ({
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+  }) => {
     const olderStudent = await createAccount("video-original-student", "student");
     const newerStudent = await createAccount("video-revision-student", "student");
     const prerequisite = await publishStudentCourse(owner.client, `${runId}-Text prerequisite`);
-    await commissionDiagnostic(z.uuid().parse(process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID));
-    await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic`, await createTopic());
+    await commissionDiagnostic();
+    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic`, await createTopic());
+    await setDiagnosticAvailability(diagnostic.id);
     const olderContext = await browser.newContext({ baseURL });
     const newerContext = await browser.newContext({ baseURL });
     const older = await olderContext.newPage();

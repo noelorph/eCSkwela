@@ -15,14 +15,14 @@ export default async function Page() {
   const [latest, ...earlier] = completed;
   const variant = latest ? "secondary" : "primary";
 
-  const nextAction = version && (inProgress ? (
+  const nextAction = inProgress ? (
     <Link href={`/student/attempts/${inProgress.id}`} className="justify-self-start" data-phase-one-action={variant}>
       {latest ? "Resume retake" : "Resume diagnostic"}
     </Link>
-  ) : (
-    <CourseActionForm action={startDiagnostic} variant={variant}
+  ) : version && (
+    <CourseActionForm action={startDiagnostic} fields={{ version_id: version.id }} variant={variant}
       label={latest ? "Retake" : "Start diagnostic"} pendingLabel="Starting diagnostic…" />
-  ));
+  );
 
   return (
     <>
@@ -46,7 +46,8 @@ export default async function Page() {
         {!version ? (
           <section aria-labelledby="diagnostic-unavailable-heading" className="grid gap-3 rounded-2xl border border-slate-300 bg-white p-5 sm:p-8">
             <h2 id="diagnostic-unavailable-heading" className="text-xl font-semibold">Unavailable</h2>
-            <p>The diagnostic is currently unavailable. You can still browse courses, enroll, and study at any time.</p>
+            <p>New diagnostic attempts are currently unavailable. You can still browse courses, enroll, and study at any time.</p>
+            {!latest && nextAction}
           </section>
         ) : (
           <section aria-labelledby="diagnostic-content-heading" className="grid gap-4 rounded-2xl border border-slate-300 bg-white p-5 sm:p-8">

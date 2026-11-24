@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canUseAssessmentDraft, readPublishedDiagnostic } from "@/src/lib/assessments/diagnostic";
 import type { CourseActionState } from "@/src/lib/courses/action-state";
 import { actionFailure, explicitBoolean, readSavedId, runCourseMutation } from "@/src/lib/courses/data-access";
 
@@ -21,7 +20,6 @@ const navigationForm = attemptForm.extend({
   question_id: optionalFormId,
   selected_option_id: optionalFormId,
 }).refine(({ question_id, selected_option_id }) => !selected_option_id || Boolean(question_id));
-const unavailableAttempt = { data: null, error: { code: "42501" } };
 
 export async function setCourseBookmark(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", courseForm.extend({ saved: explicitBoolean }), form,
@@ -93,13 +91,9 @@ export async function startAssessment(_previous: CourseActionState, form: FormDa
 }
 
 export async function startDiagnostic(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
-  const result = await runCourseMutation("student", z.object({}), form,
-    "The diagnostic is currently unavailable.", "The diagnostic has changed. Reload its overview to try again.",
-    async (client) => {
-      const version = await readPublishedDiagnostic(client);
-      if (!version) return { data: null, error: { code: "55000" } };
-      return client.rpc("start_assessment_attempt", { p_version_id: version.id });
-    });
+  const result = await runCourseMutation("student", z.object({ version_id: z.uuid() }), form,
+    "New diagnostic attempts are currently unavailable.", "The diagnostic has changed. Reload its overview to try again.",
+    (client, input) => client.rpc("start_assessment_attempt", { p_version_id: input.version_id }));
   if (result.status === "error") return result;
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Diagnostic start could not be confirmed. Reload its overview to resume.");
@@ -110,16 +104,13 @@ export async function startDiagnostic(_previous: CourseActionState, form: FormDa
 export async function navigateAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", navigationForm, form,
     "Progress could not be saved. If the attempt was submitted, reload its result.", refreshAnswers,
-    async (client, input) => {
-      if (!await canUseAssessmentDraft(client, input.attempt_id)) return unavailableAttempt;
-      return client.rpc("navigate_assessment_attempt", {
-        p_attempt_id: input.attempt_id,
-        p_expected_answer_revision: input.answer_revision,
-        p_destination_question_id: input.destination === "review" ? undefined : input.destination,
-        p_question_id: input.question_id,
-        p_selected_option_id: input.selected_option_id,
-      });
-    });
+    (client, input) => client.rpc("navigate_assessment_attempt", {
+      p_attempt_id: input.attempt_id,
+      p_expected_answer_revision: input.answer_revision,
+      p_destination_question_id: input.destination === "review" ? undefined : input.destination,
+      p_question_id: input.question_id,
+      p_selected_option_id: input.selected_option_id,
+    }));
   if (result.status === "error") return result;
   revalidatePath("/(account)/student/attempts/[attemptId]", "page");
   return { status: "success", message: "Progress saved." };
@@ -128,12 +119,9 @@ export async function navigateAssessment(_previous: CourseActionState, form: For
 export async function submitAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", attemptForm, form,
     "Answer every question before submitting the assessment.", refreshAnswers,
-    async (client, input) => {
-      if (!await canUseAssessmentDraft(client, input.attempt_id)) return unavailableAttempt;
-      return client.rpc("finalize_assessment_attempt", {
-        p_attempt_id: input.attempt_id, p_expected_answer_revision: input.answer_revision,
-      });
-    });
+    (client, input) => client.rpc("finalize_assessment_attempt", {
+      p_attempt_id: input.attempt_id, p_expected_answer_revision: input.answer_revision,
+    }));
   if (result.status === "error") return result;
   revalidatePath("/student");
   revalidatePath("/student/diagnostic");

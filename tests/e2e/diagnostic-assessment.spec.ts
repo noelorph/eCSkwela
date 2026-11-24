@@ -21,12 +21,11 @@ const attemptIdentity = (page: Page) => z.uuid().parse(new URL(page.url()).pathn
 test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise place in a diagnostic retake", async ({ page, browser, baseURL }) => {
   test.setTimeout(240_000);
   await withCourseAuthoringFixtures(async ({
-    runId, password, owner, createAccount, createTopic, commissionDiagnostic,
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
   }) => {
     const student = await createAccount("diagnostic-student", "student");
     const other = await createAccount("diagnostic-other", "student");
     const topic = await createTopic();
-    const assessmentId = z.uuid().parse(process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID);
     const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
     const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
     const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -42,8 +41,22 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
       await expect(page).toHaveURL(/\/student$/);
     });
 
-    await commissionDiagnostic(assessmentId);
+    await commissionDiagnostic();
     const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic fixture`, topic);
+    await test.step("Keep the reviewed publication unavailable until database activation", async () => {
+      await page.goto("/student/diagnostic");
+      await expect(heading(page, "Unavailable")).toBeVisible();
+      await expect(button(page, "Start diagnostic")).toHaveCount(0);
+    });
+    await setDiagnosticAvailability(diagnostic.id);
+    await test.step("Offer recovery when the diagnostic overview cannot be loaded", async () => {
+      await withProviderCondition("diagnostic-overview", async () => {
+        await page.goto("/student/diagnostic");
+        await expect(heading(page, "Learning workspace unavailable")).toBeVisible();
+        await expect(heading(page, "Unavailable")).toHaveCount(0);
+        await expect(button(page, "Try again")).toBeEnabled();
+      });
+    });
     const course = await publishStudentCourse(owner.client, `${runId}-Required assessment fixture`, [], { required: true });
     const enrollment = fixtureRow(await student.client.rpc("enroll_in_course", {
       p_course_id: course.course_id, p_expected_version_id: course.id,
@@ -113,7 +126,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
     expect(await other.client.from("assessment_attempts").select("id").eq("id", firstId)).toMatchObject({ error: null, data: [] });
     expect((await other.client.rpc("assessment_feedback", { p_attempt_id: firstId })).error?.code).toBe("42501");
 
-    await test.step("Keep the first result visible and resume at question two in a new browser session", async () => {
+    await test.step("Keep the first result visible and resume the pinned retake after disabling new starts", async () => {
       await link(page, "Back to dashboard").click();
       await link(page, "Diagnostic").click();
       await expect(link(page, "View latest result")).toHaveAttribute("href", `/student/attempts/${firstId}`);
@@ -127,9 +140,20 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
 
       const freshContext = await browser.newContext({ baseURL });
       try {
+        const stale = await freshContext.newPage();
+        await signIn(stale, other.email, password);
+        await link(stale, "Diagnostic").click();
+        await expect(button(stale, "Start diagnostic")).toBeEnabled();
+        await publishDiagnosticFixture(owner.client, `${runId}-Revised diagnostic fixture`, topic);
+        await button(stale, "Start diagnostic").click();
+        await expect(stale.getByText("The diagnostic has changed. Reload its overview to try again.")).toBeVisible();
+
+        await setDiagnosticAvailability(null);
+        await freshContext.clearCookies();
         const fresh = await freshContext.newPage();
         await signIn(fresh, student.email, password);
         await link(fresh, "Diagnostic").click();
+        await expect(heading(fresh, "Unavailable")).toBeVisible();
         await expect(link(fresh, "View latest result")).toHaveAttribute("href", `/student/attempts/${firstId}`);
         await link(fresh, "Resume retake").click();
         await expect(fresh).toHaveURL(new RegExp(`/student/attempts/${retakeId}$`));
@@ -150,6 +174,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
         await expect(fresh.getByText("3 of 3 correct", { exact: true }).first()).toBeVisible();
 
         await fresh.goto("/student/diagnostic");
+        await expect(button(fresh, "Retake")).toHaveCount(0);
         await expect(link(fresh, "View latest result")).toHaveAttribute("href", `/student/attempts/${retakeId}`);
         await fresh.getByRole("link", { name: /^Attempt 1/ }).click();
         await expect(fresh).toHaveURL(new RegExp(`/student/attempts/${firstId}$`));

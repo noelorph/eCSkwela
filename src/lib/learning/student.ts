@@ -3,7 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { readAssessmentPolicy, readDiagnosticPolicy } from "@/src/lib/assessments/course-policy";
-import { readPublishedDiagnostic } from "@/src/lib/assessments/diagnostic";
 import { readQuestions } from "@/src/lib/assessments/questions";
 import { readAllCourseData, readCourseAccess, readCourseData } from "@/src/lib/courses/data-access";
 import type { Database, Tables } from "@/src/lib/supabase/database.types";
@@ -363,7 +362,7 @@ export async function readStudentAttempt(attemptId: string) {
   if (!attempt || (attempt.purpose !== "course" && attempt.purpose !== "diagnostic")) return null;
 
   const [assessmentResponse, enrollmentResponse] = await Promise.all([
-    client.from("assessment_versions").select("id, assessment_id, title, policy")
+    client.from("assessment_versions").select("id, title, policy")
       .eq("id", attempt.assessment_version_id).maybeSingle(),
     attempt.enrollment_id ? client.from("enrollments")
       .select("course_id, course:courses!enrollments_course_id_fkey(availability)")
@@ -409,10 +408,7 @@ export async function readStudentAttempt(attemptId: string) {
     return { ...base, questions: [], feedback, topics, position: null, can_continue: false };
   }
 
-  const canContinue = diagnostic
-    ? (await readPublishedDiagnostic(client))?.assessment_id === assessment.assessment_id
-    : canStudyCourse;
-  if (!canContinue) {
+  if (!diagnostic && !canStudyCourse) {
     return { ...base, questions: [], feedback: [], topics: [], position: null, can_continue: false };
   }
 

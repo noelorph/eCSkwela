@@ -277,7 +277,9 @@ test("NFR-UX-01 student studies and completes a course at 320px and 200% zoom", 
 });
 
 test("NFR-UX-01 diagnostic unavailable, overview, question, review, and result states stay accessible", async ({ page }) => {
-  await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount, createTopic, commissionDiagnostic }) => {
+  await withCourseAuthoringFixtures(async ({
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+  }) => {
     const student = await createAccount("accessibility-diagnostic", "student");
     await signIn(page, student.email, password, "student");
     const back = page.getByRole("link", { name: "Back to dashboard", exact: true });
@@ -289,8 +291,9 @@ test("NFR-UX-01 diagnostic unavailable, overview, question, review, and result s
       await expectResponsiveAccessibility(page, back);
 
       const topic = await createTopic();
-      await commissionDiagnostic(z.uuid().parse(process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID));
-      await publishDiagnosticFixture(owner.client, `${runId} Accessibility diagnostic fixture`, topic);
+      await commissionDiagnostic();
+      const diagnostic = await publishDiagnosticFixture(owner.client, `${runId} Accessibility diagnostic fixture`, topic);
+      await setDiagnosticAvailability(diagnostic.id);
       await page.reload();
       await expect(page.getByRole("heading", { level: 1, name: "Diagnostic", exact: true })).toBeFocused();
       await expect(page.getByRole("region", { name: "Computer science foundations", exact: true })).toBeVisible();

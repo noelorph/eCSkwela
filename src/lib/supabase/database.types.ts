@@ -236,6 +236,7 @@ export type Database = {
           author_id: string
           course_id: string | null
           created_at: string
+          diagnostic_start_enabled: boolean
           id: string
           purpose: string
         }
@@ -243,6 +244,7 @@ export type Database = {
           author_id: string
           course_id?: string | null
           created_at?: string
+          diagnostic_start_enabled?: boolean
           id?: string
           purpose: string
         }
@@ -250,6 +252,7 @@ export type Database = {
           author_id?: string
           course_id?: string | null
           created_at?: string
+          diagnostic_start_enabled?: boolean
           id?: string
           purpose?: string
         }
@@ -2112,6 +2115,14 @@ export type Database = {
           target_token_fingerprint: string
         }
         Returns: string
+      }
+      student_diagnostic_overview: {
+        Args: never
+        Returns: {
+          id: string
+          question_count: number
+          topics: Json
+        }[]
       }
       transition_extraction_job: {
         Args: {
