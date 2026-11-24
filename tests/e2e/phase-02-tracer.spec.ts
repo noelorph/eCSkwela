@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { Database } from "@/src/lib/supabase/database.types";
 import { authenticatorCode } from "../support/authenticator-code";
+import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import {
   assertHostedTestConfiguration,
   assignFixtureAdministrator,
@@ -11,6 +13,7 @@ import {
   deleteFixtureUser,
 } from "../support/hosted-project";
 import { removeFixtureCourses } from "../support/phase-02-course-cleanup";
+import { fixtureRow, publishStudentCourse } from "../support/student-learning-fixtures";
 
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
@@ -21,6 +24,108 @@ async function signIn(page: Page, email: string, password: string, role: "profes
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/${role}$`));
 }
+
+test("FR-ASSESS-04 preserves the exact passing percentage through author edits and student grading", async ({ page }) => {
+  test.setTimeout(180_000);
+  await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount }) => {
+    const threshold = "50.00000000000000000001";
+    const savedTitle = "Revised assessment title";
+    const firstStudent = await createAccount("first-student", "student");
+    const secondStudent = await createAccount("second-student", "student");
+    const course = await publishStudentCourse(owner.client, `${runId}-Exact assessment grading`, [], {
+      questionCount: 2,
+      policy: { version: 1, passing_percentage: 50, attempt_limit: 2, feedback: "immediate" },
+    });
+    expect((await firstStudent.client.rpc("enroll_in_course", {
+      p_course_id: course.course_id, p_expected_version_id: course.id,
+    })).error).toBeNull();
+
+    const identity = z.object({ id: z.uuid(), draft_revision: z.number().int() });
+    const courseDraft = fixtureRow(await owner.client.rpc("revise_course", {
+      p_course_id: course.course_id, p_expected_published_version_id: course.id,
+    }), identity);
+    const assessment = fixtureRow(await owner.client.from("assessment_versions").select("id, draft_revision")
+      .eq("course_version_id", courseDraft.id).single(), identity);
+
+    // Seed a legacy draft with a numeric JSON token that cannot survive JSON.parse as a JS number.
+    const { origin, publishableKey } = assertHostedTestConfiguration();
+    const { data: { session } } = await owner.client.auth.getSession();
+    if (!session) throw new Error("The fixture professor session is unavailable.");
+    const seeded = await fetch(`${origin}/rest/v1/rpc/save_assessment_draft`, {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: `{"p_version_id":"${assessment.id}","p_expected_revision":${assessment.draft_revision},
+        "p_changes":{"policy":{"version":1,"passing_percentage":${threshold},"attempt_limit":2,"feedback":"immediate"}}}`,
+    });
+    expect(seeded.ok).toBe(true);
+    const readStoredThreshold = () => owner.client.from("assessment_versions")
+      .select("title, policy, exact:policy->>passing_percentage").eq("id", assessment.id).single();
+    expect(await readStoredThreshold()).toMatchObject({ error: null, data: { exact: threshold } });
+
+    await signIn(page, owner.email, password, "professor");
+    await page.goto(`/professor/courses/${courseDraft.id}`);
+    await page.getByRole("tab", { name: "Assessments", exact: true }).click();
+    const input = page.getByLabel("Passing percentage", { exact: true });
+    await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
+    await page.getByLabel("Assessment title", { exact: true }).fill(savedTitle);
+    await page.getByRole("button", { name: "Save assessment", exact: true }).click();
+    await expect(page.getByText("Assessment saved.", { exact: true })).toBeVisible();
+    await page.reload();
+    await page.getByRole("tab", { name: "Assessments", exact: true }).click();
+    await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
+    expect.soft(await readStoredThreshold()).toMatchObject({
+      error: null, data: { title: savedTitle, exact: threshold, policy: { passing_percentage: expect.any(Number) } },
+    });
+
+    const currentAssessment = fixtureRow(await owner.client.from("assessment_versions").select("id, draft_revision")
+      .eq("id", assessment.id).single(), identity);
+    expect((await owner.client.rpc("review_assessment_draft", {
+      p_version_id: currentAssessment.id, p_expected_revision: currentAssessment.draft_revision,
+    })).error).toBeNull();
+    expect((await owner.client.rpc("review_course_draft", {
+      p_version_id: courseDraft.id, p_expected_revision: courseDraft.draft_revision,
+    })).error).toBeNull();
+    expect((await owner.client.rpc("publish_course", {
+      p_version_id: courseDraft.id, p_expected_revision: courseDraft.draft_revision,
+      p_expected_assessment_revisions: { [currentAssessment.id]: currentAssessment.draft_revision },
+    })).error).toBeNull();
+    expect((await secondStudent.client.rpc("enroll_in_course", {
+      p_course_id: course.course_id, p_expected_version_id: courseDraft.id,
+    })).error).toBeNull();
+
+    const scoreFields = "assessment_version_id, correct_count, question_count, passed";
+    for (const [student, assessmentId, publishedThreshold, passed] of [
+      [firstStudent, course.assessmentId, "50", true],
+      [secondStudent, assessment.id, threshold, false],
+    ] as const) {
+      await page.context().clearCookies();
+      await signIn(page, student.email, password, "student");
+      await page.goto(`/student/courses/${course.course_id}/learn`);
+      const overview = page.getByRole("region", {
+        name: passed ? "Understanding the foundations" : savedTitle, exact: true,
+      });
+      await expect.soft(overview.getByText(`${publishedThreshold}%`, { exact: true })).toBeVisible({ timeout: 2_000 });
+      await overview.getByRole("button", { name: "Start assessment", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible();
+      await page.getByRole("radio", { name: "True", exact: true }).check();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Question 2 of 2" })).toBeVisible();
+      await page.getByRole("radio", { name: "False", exact: true }).check();
+      await page.getByRole("button", { name: "Review answers", exact: true }).click();
+      await page.getByRole("button", { name: "Submit answers", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Assessment result" })).toBeVisible();
+      await expect.soft(page.getByText(passed ? "Passed" : "Did not pass", { exact: true })).toBeVisible({ timeout: 2_000 });
+      await expect(page.getByRole("link", { name: "Try again", exact: true })).toHaveCount(passed ? 0 : 1);
+      expect.soft(await student.client.from("assessment_attempts").select(scoreFields).single()).toMatchObject({
+        error: null, data: { assessment_version_id: assessmentId, correct_count: 1, question_count: 2, passed },
+      });
+    }
+  });
+});
 
 test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a reviewed course and earn its badge", async ({
   page, browser, baseURL,
@@ -133,19 +238,23 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await professorPage.getByRole("button", { name: "Add assessment", exact: true }).click();
       await professorPage.getByLabel("Assessment title", { exact: true }).fill("Review the lesson");
       const threshold = professorPage.getByLabel("Passing percentage", { exact: true });
-      await threshold.fill("99.999999999999999");
+      await threshold.fill("100.000000000000001");
       const saveAssessment = professorPage.getByRole("button", { name: "Save assessment", exact: true });
       await saveAssessment.click();
       await expect(professorPage.getByRole("alert").filter({
         hasText: "Check the assessment, answer options and policy fields.",
       })).toBeVisible();
-      await expect(threshold).toHaveValue("99.999999999999999");
-      await threshold.fill("100");
+      await expect(threshold).toHaveValue("100.000000000000001");
+      await threshold.fill("1e-400");
       await saveAssessment.click();
       await expect(professorPage.getByText("Assessment saved.", { exact: true })).toBeVisible();
       await professorPage.reload();
       await professorPage.getByRole("tab", { name: "Assessments", exact: true }).click();
-      await expect(professorPage.getByLabel("Passing percentage", { exact: true })).toHaveValue("100");
+      await expect(threshold).toHaveValue(`0.${"0".repeat(399)}1`);
+      await threshold.fill("1e-16384");
+      await saveAssessment.click();
+      await expect(threshold).toHaveAttribute("aria-invalid", "true");
+      await expect(threshold).toHaveAccessibleDescription(/at most 16,383 fractional digits/);
       await professorPage.getByLabel("Question prompt", { exact: true }).fill(question);
       await professorPage.getByLabel("Option 1", { exact: true }).fill(correct);
       await professorPage.getByLabel("Option 2", { exact: true }).fill(incorrect);

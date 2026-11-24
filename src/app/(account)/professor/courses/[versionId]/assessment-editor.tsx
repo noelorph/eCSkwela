@@ -16,7 +16,7 @@ export function savedAssessmentFields(assessment: NonNullable<Awaited<ReturnType
   return {
     title: assessment.title ?? "",
     questions: assessment.questions,
-    passing_percentage: String(assessment.policy?.passing_percentage ?? ""),
+    passing_percentage: assessment.policy?.passing_percentage ?? "",
     attempt_limit: String(assessment.policy?.attempt_limit ?? ""),
     feedback: assessment.policy?.feedback ?? "",
     assessment_required: assessment.required_for_completion == null ? "" : String(assessment.required_for_completion),
@@ -218,7 +218,7 @@ export function AssessmentEditor({
       <fieldset className="grid min-w-0 gap-3">
         <legend id="assessment-policies" tabIndex={-1} className="mb-2 text-xl font-semibold">Assessment policies</legend>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-          <Field id="passing-percentage" label="Passing percentage" type="number" min={0} max={100} step="any"
+          <Field id="passing-percentage" label="Passing percentage" inputMode="decimal"
             error={errors?.passing_percentage} value={fields.passing_percentage}
             onChange={(event) => onChange({ passing_percentage: event.target.value })} />
           <Field id="attempt-limit" label="Attempt limit" value={fields.attempt_limit} error={errors?.attempt_limit}

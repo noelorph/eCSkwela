@@ -83,7 +83,7 @@ export async function readCourseDraft(versionId: string) {
     readAllCourseData((first, last) => client.from("lessons").select(lessonFields, { count: "exact" })
       .eq("course_version_id", versionId).order("position").range(first, last)),
     readAllCourseData((first, last) => client.from("assessment_versions")
-      .select("id, title, draft_revision, reviewed_revision, required_for_completion, policy", { count: "exact" })
+      .select("id, title, draft_revision, reviewed_revision, required_for_completion, policy, passing_percentage_text:policy->>passing_percentage", { count: "exact" })
       .eq("course_version_id", versionId).order("created_at").order("id").range(first, last)),
     readAllCourseData((first, last) => client.from("topics").select("id, name", { count: "exact" })
       .order("name").order("id").range(first, last)),
@@ -110,9 +110,9 @@ export async function readCourseDraft(versionId: string) {
         .then((response) => z.array(lessonSource).parse(readCourseData(response)))
       : [],
   ]);
-  const assessments = await Promise.all(assessmentRows.map(async (assessment) => ({
+  const assessments = await Promise.all(assessmentRows.map(async ({ policy, passing_percentage_text, ...assessment }) => ({
     ...assessment,
-    policy: readDraftAssessmentPolicy(assessment.policy),
+    policy: readDraftAssessmentPolicy(policy, passing_percentage_text),
     questions: await readAuthorQuestions(client, assessment.id),
   })));
 

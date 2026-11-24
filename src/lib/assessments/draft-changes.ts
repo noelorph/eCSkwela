@@ -4,23 +4,22 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database, Json } from "@/src/lib/supabase/database.types";
 import { distinctIds, explicitBoolean, jsonFormField, versionFields } from "@/src/lib/courses/data-access";
-import { feedbackPolicy } from "./course-policy";
+import { feedbackPolicy, normalizePassingPercentage } from "./course-policy";
 
-function decimalValue(value: string): string {
-  const [mantissa, exponent = "0"] = value.toLowerCase().split("e");
-  const [whole, fraction = ""] = mantissa.split(".");
-  const digits = (whole + fraction).replace(/^0+/, "");
-  const significant = digits.replace(/0+$/, "");
-  if (!significant) return "0";
+const passingPercentage = z.string().trim().transform((value, context) => {
+  if (value === "") return "";
+  const exactPercentage = normalizePassingPercentage(value);
+  if (exactPercentage !== null) return exactPercentage;
+  context.addIssue({
+    code: "custom",
+    message: "Enter a passing percentage from 0 to 100 with at most 16,383 fractional digits.",
+  });
+  return z.NEVER;
+});
 
-  return `${significant}e${Number(exponent) - fraction.length + digits.length - significant.length}`;
-}
+// Node's raw JSON wrapper serializes the validated decimal as an unquoted number.
+const exactJson = JSON as JSON & { rawJSON(value: string): { readonly rawJSON: string } };
 
-const passingPercentage = z.string().trim().regex(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/)
-  .refine((value) => decimalValue(value) === decimalValue(String(Number(value))), {
-    message: "Enter a passing percentage that can be stored exactly. Use fewer decimal digits.",
-  })
-  .transform(Number).pipe(z.number().min(0).max(100));
 const attemptLimit = z.string().trim().regex(/^[1-9][0-9]*$/).transform(Number)
   .pipe(z.number().int().max(2_147_483_647));
 
@@ -55,7 +54,7 @@ export const assessmentDraftForm = assessmentVersionForm.extend({
   title: z.string().trim(),
   questions: jsonFormField(draftQuestions).optional(),
   source: z.enum(["manual", "generated"]).optional(),
-  passing_percentage: z.union([z.literal(""), passingPercentage]),
+  passing_percentage: passingPercentage,
   attempt_limit: z.union([z.enum(["", "unlimited"]), attemptLimit]),
   feedback: z.union([z.literal(""), feedbackPolicy]),
   assessment_required: z.union([z.literal(""), explicitBoolean]),
@@ -111,7 +110,7 @@ export async function saveAssessmentDraftChanges(
 
   const policy: Json = {
     version: 1,
-    passing_percentage: input.passing_percentage === "" ? undefined : input.passing_percentage,
+    passing_percentage: input.passing_percentage === "" ? undefined : exactJson.rawJSON(input.passing_percentage),
     attempt_limit: input.attempt_limit === "" ? undefined : input.attempt_limit,
     feedback: input.feedback || undefined,
   };

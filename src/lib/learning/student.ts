@@ -303,7 +303,7 @@ export async function readStudentStudy(courseId: string) {
       readAllCourseData((first, last) => client.from("lesson_progress").select("lesson_id", { count: "exact" })
         .eq("enrollment_id", enrollment.id).order("lesson_id").range(first, last)),
       readAllCourseData((first, last) => client.from("assessment_versions")
-        .select("id, title, required_for_completion, policy, questions(count)", { count: "exact" })
+        .select("id, title, required_for_completion, policy, passing_percentage_text:policy->>passing_percentage, questions(count)", { count: "exact" })
         .eq("course_version_id", versionId).not("published_at", "is", null)
         .order("created_at").order("id").range(first, last)),
       readAllCourseData((first, last) => client.from("assessment_attempts")
@@ -332,7 +332,7 @@ export async function readStudentStudy(courseId: string) {
     assessments: assessments.map((assessment) => {
       const assessmentAttempts = attemptsByAssessment.get(assessment.id) ?? [];
       const latest = assessmentAttempts[0];
-      const policy = readAssessmentPolicy(assessment.policy);
+      const policy = readAssessmentPolicy(assessment.policy, assessment.passing_percentage_text);
       return {
         id: assessment.id,
         title: assessment.title,
@@ -362,7 +362,7 @@ export async function readStudentAttempt(attemptId: string) {
   if (!attempt || (attempt.purpose !== "course" && attempt.purpose !== "diagnostic")) return null;
 
   const [assessmentResponse, enrollmentResponse] = await Promise.all([
-    client.from("assessment_versions").select("id, title, policy")
+    client.from("assessment_versions").select("id, title, policy, passing_percentage_text:policy->>passing_percentage")
       .eq("id", attempt.assessment_version_id).maybeSingle(),
     attempt.enrollment_id ? client.from("enrollments")
       .select("course_id, course:courses!enrollments_course_id_fkey(availability)")
@@ -372,7 +372,7 @@ export async function readStudentAttempt(attemptId: string) {
   const enrollment = enrollmentResponse && readCourseData(enrollmentResponse);
   if (!assessment || (attempt.purpose === "course" && !enrollment?.course)) return null;
   const diagnostic = attempt.purpose === "diagnostic";
-  const coursePolicy = diagnostic ? null : readAssessmentPolicy(assessment.policy);
+  const coursePolicy = diagnostic ? null : readAssessmentPolicy(assessment.policy, assessment.passing_percentage_text);
   const policy = diagnostic ? readDiagnosticPolicy(assessment.policy) : coursePolicy;
   const canStudyCourse = enrollment?.course?.availability === "published" || enrollment?.course?.availability === "archived";
   const latestResponse = canStudyCourse && coursePolicy ? await client.from("assessment_attempts")

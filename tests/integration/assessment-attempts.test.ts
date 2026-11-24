@@ -61,7 +61,7 @@ test("FR-ASSESS-01/04 rejects stale answer edits and grades the reviewed revisio
     expect((await student.client.rpc("start_assessment_attempt", { p_version_id: course.assessmentId })).error?.code).toBe("42501");
     expect(await readStudentStudy(course.course_id)).toMatchObject({ assessments: [{
       id: course.assessmentId, question_count: 3, remaining_attempts: 3,
-      policy: { passing_percentage: 66.67, feedback: "after_attempt_limit" },
+      policy: { passing_percentage: "66.67", feedback: "after_attempt_limit" },
     }] });
     const first = await start();
     expect(first.answer_revision).toBe(0);
