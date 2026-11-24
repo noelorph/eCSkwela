@@ -147,6 +147,7 @@ test("FR-ROLE-02 / FR-LEARN-04/05 verify pinned evidence once under concurrent s
     expect((await listStudentBadges()).filter(({ course_id }) => course_id === course.course_id)).toHaveLength(1);
     expect((await listStudentBadges()).some(({ course_version_id }) => course_version_id === revised.id)).toBe(false);
 
+    const revisedCourse = await reviseStudentCourse(owner.client, course, `${course.title} revised`);
     await setCourseAvailability(course.course_id, "unpublished");
     expect(await readStudentCourseProgress(course.course_id)).toMatchObject({
       course: { availability: "unpublished", version_id: course.id },
@@ -160,7 +161,7 @@ test("FR-ROLE-02 / FR-LEARN-04/05 verify pinned evidence once under concurrent s
     const rosterArgs = { p_course_id: course.course_id };
     vi.mocked(createClient).mockResolvedValue(owner.client);
     expect(await readProfessorCourseProgress(course.course_id)).toEqual({
-      course: { id: course.course_id, version_id: course.id, title: course.title },
+      course: { id: course.course_id, version_id: revisedCourse.id, title: revisedCourse.title },
       counts: { enrolled: 2, inProgress: 0, completed: 1 },
       roster: expect.arrayContaining([
         {
@@ -175,13 +176,16 @@ test("FR-ROLE-02 / FR-LEARN-04/05 verify pinned evidence once under concurrent s
         },
       ]),
     });
-    const roster = await owner.client.rpc("professor_course_roster", rosterArgs);
+    const roster = await owner.client.rpc("professor_course_roster", rosterArgs).order("full_name").order("enrollment_id");
     expect(roster).toMatchObject({ error: null, data: expect.any(Array) });
     expect(roster.data?.map((row) => Object.keys(row).sort())).toEqual(Array.from({ length: 2 }, () => [
       "confirmed_lessons", "enrollment_id", "full_name", "passed_assessments", "required_assessments",
       "required_lessons", "status", "version_number",
     ]));
     expect(roster.data?.map(({ enrollment_id }) => enrollment_id)).not.toContain(affectedEnrollment.id);
+    const snapshot = await owner.client.rpc("professor_course_roster_snapshot", rosterArgs);
+    expect(snapshot.error).toBeNull();
+    expect(snapshot.data).toEqual(roster.data);
     expect(await owner.client.from("assessment_attempts").select("id, purpose").eq("student_id", student.id))
       .toMatchObject({ error: null, data: [] });
 
@@ -189,16 +193,21 @@ test("FR-ROLE-02 / FR-LEARN-04/05 verify pinned evidence once under concurrent s
     expect(await readProfessorCourseProgress(course.course_id)).toBeNull();
     expect(await unrelated.client.rpc("professor_course_roster", rosterArgs)).toMatchObject({ error: null, data: [] });
     expect(await client.rpc("professor_course_roster", rosterArgs)).toMatchObject({ error: null, data: [] });
+    expect(await unrelated.client.rpc("professor_course_roster_snapshot", rosterArgs)).toMatchObject({ error: null, data: [] });
+    expect(await client.rpc("professor_course_roster_snapshot", rosterArgs)).toMatchObject({ error: null, data: [] });
     expect((await newStudent.client.rpc("verify_course_completion", verifyArgs)).error?.code).toBe("42501");
 
     const { data: ownerSession, error: sessionError } = await owner.client.auth.getSession();
     if (sessionError || !ownerSession.session) throw new Error("Could not read the fixture professor session.");
     const { origin, publishableKey } = assertHostedTestConfiguration();
+    const anonymous = createApiClient<Database>(origin, publishableKey, { auth: { persistSession: false } });
+    expect((await anonymous.rpc("professor_course_roster_snapshot", rosterArgs)).error?.code).toBe("42501");
     const revokedOwner = createApiClient<Database>(origin, publishableKey, {
       auth: { persistSession: false },
       global: { headers: { Authorization: `Bearer ${ownerSession.session.access_token}` } },
     });
     expect((await owner.client.auth.signOut({ scope: "local" })).error).toBeNull();
     expect(await revokedOwner.rpc("professor_course_roster", rosterArgs)).toMatchObject({ error: null, data: [] });
+    expect(await revokedOwner.rpc("professor_course_roster_snapshot", rosterArgs)).toMatchObject({ error: null, data: [] });
   });
 }, 240_000);

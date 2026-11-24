@@ -1808,6 +1808,10 @@ export type Database = {
           version_number: number
         }[]
       }
+      professor_course_roster_snapshot: {
+        Args: { p_course_id: string }
+        Returns: Json
+      }
       publish_course: {
         Args: {
           p_expected_assessment_revisions: Json

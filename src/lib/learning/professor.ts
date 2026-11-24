@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAllCourseData, readCourseAccess, readCourseData } from "@/src/lib/courses/data-access";
+import { readCourseAccess, readCourseData } from "@/src/lib/courses/data-access";
 
 const rosterRowSchema = z.object({
   enrollment_id: z.uuid(),
@@ -30,9 +30,8 @@ export async function readProfessorCourseProgress(courseId: string): Promise<Pro
   const course = readCourseData(courseResponse);
   if (!course?.version?.title) return null;
 
-  const roster = rosterRowSchema.array().parse(await readAllCourseData((first, last) => client
-    .rpc("professor_course_roster", { p_course_id: courseId }, { count: "exact" })
-    .order("full_name").order("enrollment_id").range(first, last)));
+  const rosterResponse = await client.rpc("professor_course_roster_snapshot", { p_course_id: courseId });
+  const roster = rosterRowSchema.array().parse(readCourseData(rosterResponse));
   return {
     course: { id: course.id, title: course.version.title, version_id: course.version.id },
     counts: {
