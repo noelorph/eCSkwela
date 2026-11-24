@@ -55,12 +55,35 @@ test("FR-ROLE-04 limits approved owners' name changes and denies profile access 
 
     expect(await owner.rpc("current_access_role")).toMatchObject({ data: "student", error: null });
     const sameSession = createClient(origin, publishableKey, { accessToken: async () => session.access_token });
+    for (const [label, fullName] of [
+      ["tabs and newlines", "\t\r\n"],
+      ["nonbreaking spaces", "\u00a0\u202f"],
+      ["byte-order mark", "\ufeff"],
+      ["number", 123],
+      ["object", { name: "Profile Fixture" }],
+      ["array", ["Profile Fixture"]],
+      ["boolean", true],
+      ["null", null],
+    ] as const) {
+      expect.soft(await owner.from("profiles").update({ full_name: fullName }).eq("id", ownerId).select("id"), label)
+        .toMatchObject({ data: null, error: expect.any(Object) });
+    }
+    expect.soft(await sameSession.from("profiles").select("full_name").eq("id", ownerId).single())
+      .toMatchObject({ data: { full_name: "Profile Fixture" }, error: null });
+    for (const [input, saved] of [
+      ["\t\u00a0Fixture\nName\u202f\ufeff", "Fixture\nName"],
+      ["\ufeff123 ", "123"],
+      ["\u0085Fixture\u200b", "\u0085Fixture\u200b"],
+    ]) {
+      expect.soft(await owner.from("profiles").update({ full_name: input }).eq("id", ownerId)
+        .select("full_name").single()).toMatchObject({ data: { full_name: saved }, error: null });
+    }
     for (const fullName of ["É".repeat(200), "É".repeat(198) + "𐀀"]) {
-      expect(await owner.from("profiles").update({ full_name: fullName }).eq("id", ownerId)
+      expect.soft(await owner.from("profiles").update({ full_name: `\t${fullName}\ufeff` }).eq("id", ownerId)
         .select("full_name").single()).toMatchObject({ data: { full_name: fullName }, error: null });
       expect(await owner.from("profiles").update({ full_name: fullName + "A" }).eq("id", ownerId)
         .select("id")).toMatchObject({ data: null, error: { code: "23514" } });
-      expect(await sameSession.from("profiles").select("full_name").eq("id", ownerId).single())
+      expect.soft(await sameSession.from("profiles").select("full_name").eq("id", ownerId).single())
         .toMatchObject({ data: { full_name: fullName }, error: null });
     }
     expect(await sameSession.from("profiles").select("id").eq("id", adminId))

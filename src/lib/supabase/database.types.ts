@@ -1439,7 +1439,7 @@ export type Database = {
         Args: {
           assignment_reason: string
           expected_email: string
-          full_name: string
+          full_name: Json
           setup_authorization_id: string
           setup_session_id: string
           target_id: string

@@ -45,7 +45,7 @@ export function ProfileForm({ fullName }: { fullName: string }) {
       <Field id="full-name" label="Full name" name="full_name" autoComplete="name" value={name}
         onChange={(event) => {
           setDraft(event.target.value);
-        }} readOnly={pending} error={state.status === "invalid" ? state.message : undefined} maxLength={200} required />
+        }} readOnly={pending} error={state.status === "invalid" ? state.message : undefined} required />
       {dirty && <p className={styles.unsaved}>You have unsaved name changes.</p>}
       <div className={styles.actions}>
         <button data-phase-one-action="primary" type="submit" disabled={pending}>

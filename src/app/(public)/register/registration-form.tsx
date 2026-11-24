@@ -29,7 +29,7 @@ export function RegistrationForm() {
           {result.message}
         </Feedback>
       </div>}
-      <Field id="registration-full-name" label="Full name" name="full_name" autoComplete="name" maxLength={200}
+      <Field id="registration-full-name" label="Full name" name="full_name" autoComplete="name"
         error={result.fields?.fullName} value={fullName} onChange={(event) => setFullName(event.target.value)} required />
       <Field id="registration-email" label="Email address" name="email" type="email" autoComplete="email"
         error={result.fields?.email} value={email} onChange={(event) => setEmail(event.target.value)} required />

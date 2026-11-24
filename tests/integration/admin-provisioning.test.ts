@@ -110,6 +110,54 @@ test("FR-AUTH-03 requires supervised verification before owner assignment", asyn
   }
 }, 60_000);
 
+test("FR-AUTH-03 rejects a non-string administrator name and keeps the setup ticket usable", async () => {
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
+  const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!operatorToken || !secretKey) throw new Error("Hosted provisioning checks require test operator and service credentials");
+  const run = createFixtureRunId();
+  const email = `${run}-admin-name@example.com`;
+  const password = randomUUID();
+  const userId = await createFixtureUser(run, email, password);
+  const user = createClient(origin, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const operator = createClient(origin, publishableKey, { accessToken: async () => operatorToken });
+  const service = createClient(origin, secretKey, { auth: { persistSession: false } });
+
+  try {
+    expect((await user.auth.signInWithPassword({ email, password })).error).toBeNull();
+    const factor = await user.auth.mfa.enroll({ factorType: "totp" });
+    if (factor.error) throw new Error("Could not enroll the fixture administrator");
+    expect((await user.auth.mfa.challengeAndVerify({
+      factorId: factor.data.id,
+      code: authenticatorCode(factor.data.totp.secret),
+    })).error).toBeNull();
+    const claims = await user.auth.getClaims();
+    const sessionId = claims.data?.claims.session_id;
+    if (claims.error || typeof sessionId !== "string") throw new Error("Missing verified target session");
+    const authorization = await operator.rpc("authorize_administrator_setup", {
+      target_id: userId, assignment_reason: run,
+    });
+    if (authorization.error || typeof authorization.data?.authorization_id !== "string") {
+      throw new Error("Fixture administrator setup authorization is unavailable");
+    }
+    const assignment = {
+      target_id: userId, assignment_reason: run, expected_email: email,
+      verified_factor_id: factor.data.id, setup_session_id: sessionId,
+      setup_authorization_id: authorization.data.authorization_id,
+    };
+
+    expect(await service.rpc("assign_administrator", { ...assignment, full_name: 123 }))
+      .toMatchObject({ data: null, error: expect.any(Object) });
+    expect(await user.rpc("current_access_role")).toMatchObject({ data: null, error: null });
+    expect(await service.rpc("assign_administrator", { ...assignment, full_name: "\t\u00a0123\ufeff" }))
+      .toMatchObject({ data: userId, error: null });
+    expect(await user.from("profiles").select("full_name").eq("id", userId).single())
+      .toMatchObject({ data: { full_name: "123" }, error: null });
+  } finally {
+    await deleteFixtureUser(run, userId);
+  }
+}, 60_000);
+
 test("FR-AUTH-03 refuses an unverified identity and an existing applicant without changing access", async () => {
   const { origin, publishableKey } = assertHostedTestConfiguration();
   const ref = new URL(origin).hostname.split(".")[0];

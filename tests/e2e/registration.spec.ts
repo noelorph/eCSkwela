@@ -52,6 +52,24 @@ test("FR-AUTH-01 retains non-secret fields when server validation rejects regist
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
 });
 
+test("FR-AUTH-01 preserves a pasted name and explains a name that exceeds the limit", async ({ page }) => {
+  await page.goto("/register");
+  const name = page.getByLabel("Full name");
+  const boundaryName = "É".repeat(198) + "𐀀";
+  const paddedName = ` ${boundaryName} `;
+  await name.focus();
+  await page.keyboard.insertText(paddedName);
+  await expect(name).toHaveValue(paddedName);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.insertText("A");
+  await expect(name).toHaveValue(` ${boundaryName}A `);
+  await page.getByLabel("Email address", { exact: true }).fill(`invalid-${randomUUID()}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await page.getByRole("radio", { name: "Student", exact: true }).check();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(name).toHaveAccessibleDescription("Enter a name with 200 characters or fewer.");
+});
+
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
 test("FR-AUTH-01 returns equivalent resend feedback and cookies across account states", async ({ page }) => {

@@ -193,7 +193,7 @@ export async function createFixtureConfirmation(
   runId: string,
   email: string,
   password: string,
-  fullName = "Fixture Applicant",
+  fullName: unknown = "Fixture Applicant",
 ): Promise<{ userId: string; token: string }> {
   if (!isRunOwnedFixture(runId, email.split("@")[0])) {
     throw new Error("Confirmation token requires a run-owned fixture");

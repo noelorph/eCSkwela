@@ -19,6 +19,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
   const password = randomUUID();
   const adminEmail = `${runId}-admin@example.com`;
   const studentEmail = `${runId}-student@example.com`;
+  const savedName = "É".repeat(198) + "𐀀";
   const fixtureIds: string[] = [];
   const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
   const admin = createClient(origin, publishableKey, clientOptions);
@@ -164,12 +165,17 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Discard changes" }).click();
     await expect(page.getByLabel("Full name")).toHaveValue("Fixture Student");
-    await page.getByLabel("Full name").fill("Updated Fixture Student");
+    const name = page.getByLabel("Full name");
+    const paddedName = ` ${savedName} `;
+    await name.fill("");
+    await name.focus();
+    await page.keyboard.insertText(paddedName);
+    await expect(name).toHaveValue(paddedName);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByRole("status")).toHaveText("Profile saved.");
     await page.getByLabel("New password", { exact: true }).fill("Unsubmitted Fixture Password");
     await page.reload();
-    await expect(page.getByLabel("Full name")).toHaveValue("Updated Fixture Student");
+    await expect(name).toHaveValue(savedName);
     await expect(page.getByLabel("New password", { exact: true })).toHaveValue("");
 
     const crossOwner = await student.from("profiles").select("id").eq("id", adminId);
@@ -190,7 +196,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(page).toHaveURL(/\/student$/);
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Profile settings" }).click();
-    await expect(page.getByLabel("Full name")).toHaveValue("Updated Fixture Student");
+    await expect(name).toHaveValue(savedName);
 
     const revoked = await student.auth.signOut({ scope: "global" });
     expect(revoked.error).toBeNull();
@@ -220,7 +226,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     expect(unchangedRole.data).toBe("student");
     const unchangedName = await student.from("profiles").select("full_name").eq("id", studentId).single();
     expect(unchangedName.error).toBeNull();
-    expect(unchangedName.data).toEqual({ full_name: "Updated Fixture Student" });
+    expect(unchangedName.data).toEqual({ full_name: savedName });
   } finally {
     const cleanup = await Promise.allSettled(fixtureIds.map((id) => deleteFixtureUser(runId, id)));
     if (cleanup.some((result) => result.status === "rejected")) {
