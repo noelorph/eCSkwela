@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-25T03:17:52+08:00",
+  "phase": "03",
+  "phase_name": "Files and processing",
+  "phase_dir": ".planning/phases/03-files-and-processing",
+  "workstream": "phase-implementation-review-fixes",
+  "plan": 1,
+  "task": 10,
+  "total_tasks": 17,
+  "status": "paused",
+  "branch": "fix/phase-implementation-review",
+  "baseline_commit": "c1c06def861b5311f1a9c3e8622881568a3db986",
+  "last_verified_code_commit": "5840a1b1621b944e89563c8e747aad543fcb63c0",
+  "evidence": ".planning/phases/03-files-and-processing/.continue-here.md",
+  "completed_tasks": [
+    {"id": 1, "issue": "01.01", "name": "Applicant decision refresh", "status": "done", "commit": "747f973"},
+    {"id": 2, "issue": "01.02", "name": "Access recovery during provider outages and session expiry", "status": "done", "commit": "817a2d1"},
+    {"id": 3, "issue": "01.03", "name": "Profile name validation", "status": "done", "commit": "8903aeb"},
+    {"id": 4, "issue": "02.01", "name": "Initial draft creation retries", "status": "done", "commit": "16c4432"},
+    {"id": 5, "issue": "02.02", "name": "Diagnostic availability and attempt admission", "status": "done", "commit": "5ba5a03"},
+    {"id": 6, "issue": "02.03", "name": "Nonblank review, publication and extraction content", "status": "done", "commit": "59fbd0e"},
+    {"id": 7, "issue": "02.04", "name": "Exact assessment passing thresholds", "status": "done", "commit": "8cb6185"},
+    {"id": 8, "issue": "02.05", "name": "Professor roster consistency", "status": "done", "commit": "d7368c0"},
+    {"id": 9, "issue": "02.06", "name": "Archived status on enrolled course pages", "status": "done", "commit": "5840a1b"}
+  ],
+  "remaining_tasks": [
+    {"id": 10, "issue": "03.01", "name": "Extraction admission limits and fair dispatch", "status": "planning_paused", "implementation_started": false},
+    {"id": 11, "issue": "03.02", "name": "Bound aggregate upload intake and retained private storage", "status": "not_started"},
+    {"id": 12, "issue": "03.03", "name": "Exact replay of committed extraction corrections", "status": "not_started"},
+    {"id": 13, "issue": "05.01", "name": "Release cutover and assessment RPC compatibility", "status": "not_started"},
+    {"id": 14, "issue": "05.02", "name": "Runtime target binding for app and worker", "status": "not_started"},
+    {"id": 15, "issue": "05.03", "name": "Complete credential-link and schema-result validation", "status": "not_started"},
+    {"id": 16, "issue": "05.04", "name": "Isolation of hosted worker test runs", "status": "not_started"},
+    {"id": 17, "issue": "05.05", "name": "Browser failure artifact credential protection", "status": "not_started"}
+  ],
+  "final_independent_review": "pending_after_all_fixes",
+  "phase_04": {"implementation": "pending", "implementation_findings": 0},
+  "blockers": [],
+  "human_actions_pending": [
+    {
+      "action": "On resumption, choose the initial per-professor and project-wide extraction job limits.",
+      "context": "Both queued and running imports count. The planner proposed 2 per professor and 4 total, with 1 per professor and 2 total as a shorter-queue option. The owner paused before selecting either.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {"phase": "all", "decision": "Use GPT-6.2-Sol xhigh for upcoming planners, GPT-6.2-Sol high for implementers and GPT-6.2-Astra low for all upcoming reviewers including the final review.", "rationale": "Owner instruction during Phase 02 issue 4."},
+    {"phase": "all", "decision": "Verify, review and commit each fix locally before starting the next issue.", "rationale": "Owner requested a sequential workflow and separate commits."},
+    {"phase": "all", "decision": "Apply approved migrations only to the isolated eCSkwela-test project.", "rationale": "The owner approved isolated test migrations. Git pushes require separate approval."}
+  ],
+  "verification": {
+    "unit_tests_at_last_code_commit": 210,
+    "latest_targeted_hosted_tests_passed": 2,
+    "latest_chromium_workflows_passed": 2,
+    "lint": "passed",
+    "typecheck": "passed",
+    "production_build": "passed",
+    "isolated_target": "eCSkwela-test",
+    "migration_versions_before_fixes": 25,
+    "local_and_isolated_migration_versions_at_pause": 32,
+    "pending_migrations": 0,
+    "generated_public_types_match": true
+  },
+  "uncommitted_files": [],
+  "next_action": "Wait for the owner to resume. Continue Phase 03 issue 1 planning with the selected queue limits.",
+  "context_notes": "Phase 03 feature code was already in the baseline. No fixes from the Phase 03 issue list were implemented before this pause. Phase 05 covers existing release and test infrastructure. The human-readable handoff contains per-fix before-and-after evidence and source links."
+}
