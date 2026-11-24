@@ -44,14 +44,17 @@ test("FR-ROLE-02 / FR-LEARN-04/05 verify pinned evidence once under concurrent s
     const confirm = (enrollmentId: string, lessonId: string) => client.rpc("confirm_lesson", {
       p_enrollment_id: enrollmentId, p_lesson_id: lessonId,
     });
-    const finalize = (attemptId: string) => client.rpc("finalize_assessment_attempt", { p_attempt_id: attemptId });
+    const finalize = (attemptId: string) => client.rpc("finalize_assessment_attempt", {
+      p_attempt_id: attemptId, p_expected_answer_revision: 1,
+    });
 
     async function prepareAttempt(selectedOptionId: string): Promise<string> {
       const attempt = fixtureRow(await client.rpc("start_assessment_attempt", {
         p_version_id: course.assessmentId, p_enrollment_id: applied.id,
-      }), idSchema);
+      }), idSchema.extend({ answer_revision: z.literal(0) }));
       expect((await client.rpc("save_attempt_answer", {
-        p_attempt_id: attempt.id, p_question_id: course.questionId, p_selected_option_id: selectedOptionId,
+        p_attempt_id: attempt.id, p_expected_answer_revision: attempt.answer_revision,
+        p_question_id: course.questionId, p_selected_option_id: selectedOptionId,
       })).error).toBeNull();
       return attempt.id;
     }

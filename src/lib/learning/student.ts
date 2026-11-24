@@ -8,8 +8,8 @@ import { readQuestions } from "@/src/lib/assessments/questions";
 import { readAllCourseData, readCourseAccess, readCourseData } from "@/src/lib/courses/data-access";
 import type { Database, Tables } from "@/src/lib/supabase/database.types";
 
-const versionFields = "id, title, summary, version_number";
-const lessonFields = "id, position, title, body_markdown, required_for_completion";
+const versionFields = "id, title, summary, version_number, format";
+const lessonFields = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
 const badgeFields = "completion_id, course_id, course_version_id, title, completed_at";
 const enrollmentFields = "id, course_id, course_version_id";
 const resultFields = "id, attempt_number, submitted_at, correct_count, question_count, passed";
@@ -321,7 +321,10 @@ export async function readStudentStudy(courseId: string) {
   const attemptsByAssessment = Map.groupBy(attempts, ({ assessment_version_id }) => assessment_version_id);
 
   return {
-    course: { id: course.id, version_id: version.id, title: version.title, version_number: version.version_number },
+    course: {
+      id: course.id, version_id: version.id, title: version.title,
+      version_number: version.version_number, format: version.format,
+    },
     prerequisite_count: prerequisites.length,
     prerequisites,
     enrollment,
@@ -354,7 +357,7 @@ export async function readStudentAttempt(attemptId: string) {
   const { client, userId } = access;
 
   const attemptResponse = await client.from("assessment_attempts")
-    .select(`${resultFields}, purpose, assessment_version_id, resume_position, enrollment_id`)
+    .select(`${resultFields}, purpose, assessment_version_id, resume_position, enrollment_id, answer_revision`)
     .eq("id", attemptId).eq("student_id", userId).maybeSingle();
   const attempt = readCourseData(attemptResponse);
   if (!attempt || (attempt.purpose !== "course" && attempt.purpose !== "diagnostic")) return null;
@@ -381,6 +384,7 @@ export async function readStudentAttempt(attemptId: string) {
   const remaining = remainingAttempts(coursePolicy?.attempt_limit, latest?.attempt_number ?? attempt.attempt_number);
   const base = {
     attempt: attemptResult(attempt),
+    answer_revision: attempt.answer_revision,
     assessment: { id: assessment.id, title: assessment.title, policy },
     purpose: attempt.purpose,
     course_id: enrollment?.course_id ?? null,

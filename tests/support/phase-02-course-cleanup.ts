@@ -15,6 +15,7 @@ export async function removeFixtureCourses(runId: string, professorId: string): 
   // IDs and run labels are verified above and checked again against hosted Auth records.
   const sql = `
     do $fixture_cleanup$
+    <<fixture>>
     declare
       owner_id constant uuid := '${professorId}';
       label_prefix constant text := '${runId}-';
@@ -60,6 +61,15 @@ export async function removeFixtureCourses(runId: string, professorId: string): 
         where id = any(course_ids);
       delete from public.course_versions where course_id = any(course_ids);
       delete from public.courses where id = any(course_ids);
+      if to_regclass('private.course_file_uploads') is not null then
+        -- Keep unfinished receipts so the worker can reconcile late Storage writes.
+        delete from private.course_file_uploads receipt where receipt.owner_id = fixture.owner_id
+          and receipt.committed_at is not null
+          and not exists (
+            select 1 from storage.objects object where object.bucket_id = 'private-course-files'
+              and object.name = receipt.object_key
+          );
+      end if;
     end
     $fixture_cleanup$;
   `;

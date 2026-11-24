@@ -14,10 +14,15 @@ export interface EditorDestination {
   focusId?: string;
 }
 
-type Check = { id: string; label: string; complete: boolean; destination: EditorDestination; assessment?: string };
+type Check = { id: string; label: string; complete: boolean; destination: EditorDestination; context?: string };
 
 const requirementOptions = { true: "Required", false: "Optional" };
 const lessonRequirementId = (index: number) => index === 0 ? "lesson-required" : `lesson-required-${index + 1}`;
+const videoRequirements = [
+  { field: "video_file_id", label: "Add MP4 video", focusId: "lesson-video" },
+  { field: "caption_file_id", label: "Add WebVTT captions", focusId: "lesson-caption" },
+  { field: "transcript_markdown", label: "Write descriptive transcript", focusId: "lesson-transcript" },
+] as const;
 
 export function CourseReview({
   draft, editedLessons, prerequisites, prerequisiteIds, hasUnavailablePrerequisites, prerequisiteError, onPrerequisiteChange,
@@ -38,7 +43,8 @@ export function CourseReview({
   canSave: boolean;
 }) {
   const { course, lessons, assessments, publicationChecks } = draft;
-  const incompleteLesson = lessons.find((lesson) => !lesson.title?.trim() || !lesson.body_markdown?.trim());
+  const incompleteLesson = lessons.find((lesson) => !lesson.title?.trim() ||
+    (course.format === "text" && !lesson.body_markdown?.trim()));
   const hasCourseContent = Boolean(course.title?.trim() && course.summary?.trim() && lessons.length && !incompleteLesson);
   const contentDestination: EditorDestination = {
     tab: "Lessons",
@@ -50,17 +56,29 @@ export function CourseReview({
   const requirementDestination: EditorDestination = lessons.length > 0
     ? { tab: "Review", focusId: lessonRequirementId(missingRequirement) }
     : { tab: "Lessons", focusId: "lesson-title" };
+  const videoChecks: Check[] = course.format === "video" ? lessons.flatMap((lesson, index) =>
+    videoRequirements.map(({ field, label, focusId }) => ({
+      id: `${lesson.id}-${field}`,
+      label,
+      complete: Boolean(lesson[field]?.trim()),
+      destination: { tab: "Lessons", lessonId: lesson.id, focusId },
+      context: lessons.length > 1 ? `${index + 1}. ${lesson.title?.trim() || "Untitled lesson"}` : undefined,
+    })),
+  ) : [];
+  const incompleteVideo = videoChecks.find(({ complete }) => !complete);
   const hasPrerequisiteIssue = hasUnavailablePrerequisites || Boolean(prerequisiteError);
   const canReviewCourse = !dirty && hasCourseContent && publicationChecks.lessonRequirementsSet &&
-    !hasPrerequisiteIssue && !publicationChecks.courseReviewed;
+    !incompleteVideo && !hasPrerequisiteIssue && !publicationChecks.courseReviewed;
   const courseChecks: Check[] = [
     { id: "content", complete: hasCourseContent, label: "Complete the course details and lessons", destination: contentDestination },
+    ...videoChecks,
     { id: "requirements", complete: publicationChecks.lessonRequirementsSet, label: "Set the lesson requirements", destination: requirementDestination },
     { id: "prerequisites", complete: !hasPrerequisiteIssue, label: "Check course prerequisites", destination: { tab: "Review", focusId: "course-prerequisites" } },
     {
       id: "course-review", complete: publicationChecks.courseReviewed, label: "Review the course draft",
-      destination: !hasCourseContent ? contentDestination : !publicationChecks.lessonRequirementsSet ? requirementDestination :
-        { tab: "Review", focusId: canSave ? "save-review-draft" : hasPrerequisiteIssue ? "course-prerequisites" : "confirm-course-review" },
+      destination: !hasCourseContent ? contentDestination :
+        incompleteVideo?.destination ?? (!publicationChecks.lessonRequirementsSet ? requirementDestination :
+          { tab: "Review", focusId: canSave ? "save-review-draft" : hasPrerequisiteIssue ? "course-prerequisites" : "confirm-course-review" }),
     },
   ];
   const assessmentChecks: Check[] = assessments.length === 0 ? [{
@@ -73,10 +91,10 @@ export function CourseReview({
     const assessmentName = assessment.title || `Untitled assessment ${index + 1}`;
     const assessmentId = assessment.id;
     return [
-      { id: `${assessmentId}-policy`, assessment: assessmentName, complete: policyReady, label: "Set assessment policies",
+      { id: `${assessmentId}-policy`, context: assessmentName, complete: policyReady, label: "Set assessment policies",
         destination: { tab: "Assessments", assessmentId, focusId: "assessment-policies" } },
       {
-        id: `${assessmentId}-review`, assessment: assessmentName,
+        id: `${assessmentId}-review`, context: assessmentName,
         complete: assessment.reviewed_revision === assessment.draft_revision, label: "Confirm assessment review",
         destination: {
           tab: "Assessments", assessmentId, questionId: incompleteQuestion?.id,
@@ -93,16 +111,18 @@ export function CourseReview({
     <form action={act} className="phase-one-form" aria-busy={pending}>
       <h2 className="text-xl font-semibold">Publication checklist</h2>
       <ul className="grid gap-2">
-        {checklist.map(({ id, label, complete, destination, assessment }) => (
+        {checklist.map(({ id, label, complete, destination, context }) => (
           <li key={id} className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3">
             <span className={complete ? "text-sm text-green-800" : "text-sm text-amber-900"}>
               {complete ? "Complete" : id === "prerequisites" ? "Needs attention" : "Needed"}
             </span>
             {complete ? <span className="py-2 [overflow-wrap:anywhere]">{label}</span> : (
               <button className="phase-one-link text-start [overflow-wrap:anywhere]" type="button"
+                aria-describedby={context ? `check-${id}-context` : undefined}
                 disabled={pending} onClick={() => onResolve(destination)}>{label}</button>
             )}
-            {assessment && <span className="min-w-0 py-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{assessment}</span>}
+            {context && <span id={`check-${id}-context`}
+              className="min-w-0 py-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{context}</span>}
           </li>
         ))}
       </ul>

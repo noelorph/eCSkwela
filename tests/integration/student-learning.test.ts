@@ -78,11 +78,14 @@ test("FR-LEARN-01/02 preserve pinned study, bookmark independence, and current s
 
     const attempt = fixtureRow(await student.client.rpc("start_assessment_attempt", {
       p_version_id: course.assessmentId, p_enrollment_id: enrollment.id,
-    }), idSchema);
+    }), idSchema.extend({ answer_revision: z.literal(0) }));
     expect((await student.client.rpc("save_attempt_answer", {
-      p_attempt_id: attempt.id, p_question_id: course.questionId, p_selected_option_id: course.correctOptionId,
+      p_attempt_id: attempt.id, p_expected_answer_revision: attempt.answer_revision,
+      p_question_id: course.questionId, p_selected_option_id: course.correctOptionId,
     })).error).toBeNull();
-    expect((await student.client.rpc("finalize_assessment_attempt", { p_attempt_id: attempt.id })).error).toBeNull();
+    expect((await student.client.rpc("finalize_assessment_attempt", {
+      p_attempt_id: attempt.id, p_expected_answer_revision: 1,
+    })).error).toBeNull();
     expect((await student.client.rpc("confirm_lesson", { ...confirmArgs, p_lesson_id: second.id })).error).toBeNull();
     expect(await listStudentBadges()).toEqual([]);
 

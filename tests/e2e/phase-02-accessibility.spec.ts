@@ -45,6 +45,7 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
 
     await signIn(page, owner.email, password, "professor");
     await page.getByRole("button", { name: "Create course", exact: true }).press("Enter");
+    await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).press("Enter");
     await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
     const versionId = z.uuid().parse(new URL(page.url()).pathname.split("/").at(-1));
 

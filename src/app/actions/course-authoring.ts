@@ -13,6 +13,10 @@ import { courseDraftForm, saveCourseDraftChanges } from "@/src/lib/courses/draft
 const loadLatestDraft = "This draft has changed. Reload the latest draft before making changes.";
 
 const draftVersionForm = z.object(versionFields);
+const createAssessmentForm = draftVersionForm.extend({ request_key: z.uuid() });
+type AssessmentCreationResult =
+  | Extract<CourseActionState, { status: "error" }>
+  | { status: "success"; message: string; assessment_id: string };
 const revisions = z.record(z.uuid(), z.number().int().min(1).max(2_147_483_647));
 const courseTreeVersionForm = draftVersionForm.extend({
   assessment_revisions: jsonFormField(revisions),
@@ -25,9 +29,11 @@ const revisionForm = z.object({
 export async function createCourseDraft(
   _previous: CourseActionState, form: FormData,
 ): Promise<CourseActionState> {
-  const result = await runCourseMutation("professor", z.object({ title: z.string().trim().optional() }), form,
+  const result = await runCourseMutation("professor", z.object({ title: z.string().trim().optional(), format: z.enum(["text", "video"]).optional() }), form,
     "Enter a valid course title.", loadLatestDraft,
-    (client, input) => client.rpc("create_course_draft", { p_title: input.title || "" }));
+    (client, input) => client.rpc("create_course_draft", input.format === "video"
+      ? { p_title: input.title || "", p_format: input.format }
+      : { p_title: input.title || "" }));
   if (result.status === "error") return result;
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Draft creation could not be confirmed. Check your course workspace.");
@@ -80,17 +86,21 @@ export async function saveCourseDraft(
 
 export async function createAssessmentDraft(
   _previous: CourseActionState, form: FormData,
-): Promise<CourseActionState> {
-  const result = await runCourseMutation("professor", draftVersionForm, form,
-    "Select a current course draft before adding an assessment.", loadLatestDraft,
+): Promise<AssessmentCreationResult> {
+  const result = await runCourseMutation("professor", createAssessmentForm, form,
+    "Select a current course draft before adding an assessment.",
+    "The course or assessment draft has changed. Reload before adding another assessment.",
     (client, input) => client.rpc("create_assessment_draft", {
       p_course_version_id: input.version_id,
       p_expected_revision: input.draft_revision,
+      p_request_key: input.request_key,
     }));
   if (result.status === "error") return result;
+  const id = readSavedId(result.data);
+  if (!id) return actionFailure("UNAVAILABLE", "Assessment creation could not be confirmed. Try again to recover the draft.");
   revalidatePath("/professor");
   revalidatePath("/professor/courses/[versionId]", "page");
-  return { status: "success", message: "Assessment draft added." };
+  return { status: "success", message: "Assessment draft added.", assessment_id: id };
 }
 
 export async function saveAssessmentDraft(

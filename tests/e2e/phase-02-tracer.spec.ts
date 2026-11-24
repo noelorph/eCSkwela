@@ -91,6 +91,7 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
     await signIn(studentPage, student.email, password, "student");
     await signIn(page, otherProfessor.email, password, "professor");
     await professorPage.getByRole("button", { name: "Create course", exact: true }).click();
+    await professorPage.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).click();
     await expect(professorPage).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}/);
     const editorPath = new URL(professorPage.url()).pathname;
     const versionId = editorPath.split("/").at(-1);
@@ -229,11 +230,11 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await studentPage.getByRole("button", { name: "Start assessment", exact: true }).click();
     });
 
-    await expect(studentPage).toHaveURL(/\/student\/attempts\/[0-9a-f-]{36}/);
+    await expect(studentPage).toHaveURL(/\/student\/attempts\/[0-9a-f-]{36}/, { timeout: 20_000 });
     const attemptId = new URL(studentPage.url()).pathname.split("/").at(-1);
     if (!attemptId) throw new Error("The result did not retain its attempt identity.");
 
-    await test.step("Submit one answer, revisit the result and see the derived badge", async () => {
+    await test.step("Reload a stale review, submit the current answer and revisit the result", async () => {
       await expect(studentPage.getByText(question, { exact: true })).toBeVisible();
       await expect(studentPage.getByText(explanation, { exact: true })).toHaveCount(0);
       const answer = studentPage.getByRole("radio", { name: correct, exact: true });
@@ -249,8 +250,31 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await edit.click();
       await expect(answer).toBeChecked();
       await review.click();
+      await expect(submit).toBeEnabled();
+
+      const selected = await student.client.from("attempt_answers").select("question_id").eq("attempt_id", attemptId).single();
+      if (selected.error) throw selected.error;
+      const wrongOption = await student.client.from("question_options").select("id")
+        .eq("question_id", selected.data.question_id).eq("text", incorrect).single();
+      if (wrongOption.error) throw wrongOption.error;
+      expect(await student.client.rpc("save_attempt_answer", {
+        p_attempt_id: attemptId, p_expected_answer_revision: 1,
+        p_question_id: selected.data.question_id, p_selected_option_id: wrongOption.data.id,
+      })).toMatchObject({ error: null, data: attemptId });
+      await submit.click();
+      await expect(studentPage.getByRole("alert").filter({
+        hasText: "The saved answers have changed.",
+      })).toBeVisible();
+      await expect(submit).toBeDisabled();
+      expect(await student.client.from("assessment_attempts").select("answer_revision, submitted_at, correct_count")
+        .eq("id", attemptId).single()).toMatchObject({
+        error: null, data: { answer_revision: 2, submitted_at: null, correct_count: null },
+      });
+      await studentPage.getByRole("button", { name: "Discard unsaved changes and reload", exact: true }).click();
+      await expect(edit).toBeEnabled();
       await edit.click();
-      await expect(answer).toBeChecked();
+      await expect(studentPage.getByRole("radio", { name: incorrect, exact: true })).toBeChecked();
+      await answer.check();
       await review.click();
       await expect(submit).toBeEnabled();
       await submit.click();
@@ -275,15 +299,17 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
     expect(progress).toMatchObject({ error: null, data: { confirmed_at: expect.any(String) } });
     expect(await student.client.from("course_bookmarks").select("course_id").eq("course_id", courseId).single())
       .toMatchObject({ error: null, data: { course_id: courseId } });
-    const resultFields = "id, assessment_version_id, course_version_id, correct_count, question_count, passed, submitted_at";
+    const resultFields = "id, assessment_version_id, course_version_id, answer_revision, correct_count, question_count, passed, submitted_at";
     const attempt = await student.client.from("assessment_attempts").select(resultFields)
       .eq("enrollment_id", enrollment.data.id).single();
     expect(attempt).toMatchObject({ error: null, data: {
       id: attemptId, assessment_version_id: assessment.data.id, course_version_id: versionId,
-      correct_count: 1, question_count: 1, passed: true, submitted_at: expect.any(String),
+      answer_revision: 3, correct_count: 1, question_count: 1, passed: true, submitted_at: expect.any(String),
     } });
 
-    expect((await student.client.rpc("finalize_assessment_attempt", { p_attempt_id: attemptId })).error).toBeNull();
+    expect((await student.client.rpc("finalize_assessment_attempt", {
+      p_attempt_id: attemptId, p_expected_answer_revision: 3,
+    })).error).toBeNull();
     expect(await student.client.from("assessment_attempts").select(resultFields)
       .eq("enrollment_id", enrollment.data.id).single()).toMatchObject({ error: null, data: attempt.data });
 

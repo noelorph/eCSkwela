@@ -1,0 +1,452 @@
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { promisify } from "node:util";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { ExtractionJobStatus, ExtractionReview } from "@/src/lib/processing/import-contract";
+import { DOCUMENT_MEDIA_TYPES } from "@/src/lib/source-files/document-format";
+import type { Database, Json } from "@/src/lib/supabase/database.types";
+import { docxFixture, pdfFixture, pptxFixture } from "../fixtures/phase-03/documents/fixtures";
+import { expectAccessiblePage } from "../support/accessibility";
+import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
+import { assertHostedTestConfiguration, assertHostedTestReadiness, isRunOwnedFixture } from "../support/hosted-project";
+
+const importReply = z.object({ job: ExtractionJobStatus, review: ExtractionReview.nullable() });
+const execFileAsync = promisify(execFile);
+const originalOutlineLabel = "Manual lesson";
+const importedTitle = "Imported lesson";
+const confirmedText = "A queue processes items in first-in, first-out order.";
+const lessonText = "A queue processes items in first-in, first-out order. Try it with three values.";
+const replacementText = "A stack processes items in last-in, first-out order.";
+const STATUS_TIMEOUT = 15_000;
+const TRANSFER_TIMEOUT = 35_000;
+
+test.use({
+  viewport: { width: 320, height: 760 },
+  actionTimeout: STATUS_TIMEOUT, navigationTimeout: STATUS_TIMEOUT, trace: "off", screenshot: "off", video: "off",
+});
+test.setTimeout(240_000);
+
+async function signIn(page: Page, email: string, password: string, role: "professor" | "student") {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/${role}$`));
+}
+
+test("FR-COURSE-04 confirms warned extraction and preserves the original source of an explicitly saved lesson", async ({
+  page, browser, baseURL,
+}) => {
+  await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount }) => {
+    const { origin } = assertHostedTestConfiguration();
+    const fixtureKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!fixtureKey || !isRunOwnedFixture(runId, owner.email.split("@")[0])) {
+      throw new Error("Extraction review requires the isolated test key and a run-owned professor.");
+    }
+    const service = createClient<Database>(origin, fixtureKey, { auth: { persistSession: false } });
+    const ownerId = z.uuid().parse(owner.id);
+    const project = new URL(origin).hostname.split(".")[0];
+    const bucket = service.storage.from("private-course-files");
+    const pdf = pdfFixture(["mixed", "empty"]);
+    const filename = `${runId}-mixed.pdf`;
+    const failures: unknown[] = [];
+
+    function fixtureSql(sql: string, mode: "--read-only" | "--yes") {
+      return execFileAsync(process.env.ECSKWELA_TEST_SUPABASE_CLI || "supabase", [
+        "db", "query", `--remote=${project}`, mode, "--output-format", "json", sql,
+      ], { env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 30_000 });
+    }
+
+    try {
+      // This suite supplies deterministic worker output through the same claim and commit used in production.
+      const { stdout } = await fixtureSql("select count(*)::integer as count from pgmq.q_authoring", "--read-only");
+      const counts = z.tuple([z.object({ count: z.literal(0) })]);
+      z.union([counts, z.object({ rows: counts })]).parse(JSON.parse(stdout));
+
+      await signIn(page, owner.email, password, "professor");
+      await page.getByRole("button", { name: "Create course", exact: true }).press("Enter");
+      await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).press("Enter");
+      await expect(page).toHaveURL(/\/professor\/courses\/[a-f0-9-]{36}$/);
+      const editorPath = new URL(page.url()).pathname;
+      const draftId = z.uuid().parse(editorPath.split("/").at(-1));
+      const lessons = page.getByRole("tabpanel", { name: "Lessons", exact: true });
+      const importPanel = lessons.getByRole("region", { name: "Import document", exact: true });
+      const importStatus = importPanel.getByRole("status").first();
+      const importAlert = importPanel.getByRole("alert").first();
+      const extraction = importPanel.getByRole("region", { name: "Extraction review", exact: true });
+      const correction = extraction.getByRole("textbox", { name: /Page 1 · OCR text/ });
+      const confirm = extraction.getByRole("button", { name: "Confirm extraction", exact: true });
+      const saveCorrections = extraction.getByRole("button", { name: "Save corrections", exact: true });
+      const useOCR = extraction.getByRole("button", { name: /Use in lesson: Page 1 · OCR text/ });
+      const useButtons = extraction.getByRole("button", { name: /Use in lesson/ });
+      const lessonTitle = lessons.getByLabel("Lesson title", { exact: true });
+      const markdown = lessons.getByLabel("Lesson Markdown", { exact: true });
+      const saveDraft = page.getByRole("button", { name: "Save draft", exact: true });
+      const reviewTab = page.getByRole("tab", { name: "Review", exact: true });
+      const lessonsTab = page.getByRole("tab", { name: "Lessons", exact: true });
+
+      async function readDraft() {
+        const draft = await owner.client.from("course_versions").select("draft_revision,reviewed_revision").eq("id", draftId).single();
+        expect(draft.error).toBeNull();
+        return z.object({ draft_revision: z.number().int(), reviewed_revision: z.number().int().nullable() }).parse(draft.data);
+      }
+
+      async function readLessons() {
+        const result = await owner.client.from("lessons").select("title,body_markdown")
+          .eq("course_version_id", draftId).order("position");
+        expect(result.error).toBeNull();
+        return result.data ?? [];
+      }
+
+      async function saveCourse() {
+        await expect(saveDraft).toBeEnabled();
+        await saveDraft.press("Enter");
+        await expect(saveDraft).toBeDisabled();
+        await expect(page.getByRole("status").filter({ hasText: /^Draft saved\.$/ })).toBeVisible({ timeout: STATUS_TIMEOUT });
+      }
+
+      async function importDocument(name: string, mimeType: string, buffer: Buffer, segments: Json,
+        warnings: string[] = [], outcome: "succeeded" | "unreadable" = "succeeded") {
+        const fileId = await test.step("Upload the original through Lessons", async () => {
+          const picker = importPanel.getByLabel("Document file", { exact: true });
+          const start = importPanel.getByRole("button", { name: "Start import", exact: true });
+          await expect(picker).toBeEnabled();
+          await picker.setInputFiles({ name, mimeType, buffer });
+          await expect(start).toBeEnabled();
+          const [receipt] = await Promise.all([
+            page.waitForResponse((candidate) => candidate.request().method() === "POST" &&
+              new URL(candidate.url()).pathname === `/api/files/uploads/${draftId}`, { timeout: TRANSFER_TIMEOUT }),
+            start.press("Enter"),
+          ]);
+          expect(receipt.status(), "Browser upload HTTP status").toBe(201);
+          const upload = z.object({ id: z.uuid(), original_filename: z.string(), byte_size: z.number() })
+            .parse(await receipt.json());
+          expect(upload).toMatchObject({ original_filename: name, byte_size: buffer.length });
+          return upload.id;
+        }, { timeout: TRANSFER_TIMEOUT + STATUS_TIMEOUT });
+        const job = await test.step("Observe queue admission and the browser status poll", async () => {
+          await expect(importStatus.getByText("Queued", { exact: true }).or(importAlert).first())
+            .toBeVisible({ timeout: STATUS_TIMEOUT });
+          await expect(importAlert, "Lessons surfaced an import error after uploading").toHaveCount(0);
+          await expect(importStatus, "Queue admission did not leave the busy state").toHaveText("Queued");
+          const status = await page.waitForResponse((candidate) =>
+            /^\/api\/authoring\/jobs\/[a-f0-9-]{36}$/.test(new URL(candidate.url()).pathname),
+          { timeout: STATUS_TIMEOUT });
+          expect(status.status(), "Browser job poll HTTP status").toBe(200);
+          const { job } = importReply.parse(await status.json());
+          expect(job).toMatchObject({ target_version_id: draftId, source_file_id: fileId, state: "queued" });
+          return job;
+        }, { timeout: STATUS_TIMEOUT * 3 });
+        return test.step("Store the fixture result and wait for it in Lessons", async () => {
+          const claim = await service.rpc("claim_extraction_job")
+            .abortSignal(AbortSignal.timeout(STATUS_TIMEOUT)).maybeSingle().retry(false);
+          expect(claim.error).toBeNull();
+          const { execution_token } = z.object({
+            id: z.literal(job.id), owner_id: z.literal(ownerId), execution_token: z.uuid(),
+          }).parse(claim.data);
+          expect(await service.rpc("transition_extraction_job", {
+            p_job_id: job.id, p_execution_token: execution_token,
+            p_outcome: outcome === "unreadable" ? "failed" : "succeeded",
+            ...(outcome === "unreadable" ? { p_failure_code: "unreadable" } : {}),
+            p_extractor_version: "browser-review-fixture", p_segments: segments, p_warnings: warnings,
+          }).retry(false).abortSignal(AbortSignal.timeout(STATUS_TIMEOUT))).toMatchObject({ error: null, data: true });
+          await expect(extraction).toBeVisible({ timeout: STATUS_TIMEOUT });
+          await expect(importAlert, "Lessons surfaced an import error while opening the result").toHaveCount(0);
+          const saved = await page.request.get(`/api/authoring/jobs/${job.id}`, { timeout: STATUS_TIMEOUT });
+          expect(saved.status()).toBe(200);
+          return ExtractionReview.parse(importReply.parse(await saved.json()).review);
+        }, { timeout: STATUS_TIMEOUT * 4 });
+      }
+
+      async function downloadImportOriginal(fileId: string, filename: string, bytes: Buffer) {
+        await test.step("Transfer the preserved original and verify the downloaded bytes", async () => {
+          const button = importPanel.getByRole("button", { name: "Download original", exact: true });
+          await expect(button).toBeEnabled();
+          const transfer = page.waitForResponse((candidate) => candidate.request().method() === "GET" &&
+            new URL(candidate.url()).pathname === `/api/files/${fileId}`, { timeout: TRANSFER_TIMEOUT }).then((response) => {
+            expect(response.status(), "Original download HTTP status").toBe(200);
+            expect(response.headers()["x-original-byte-size"], "Size declared for the original").toBe(String(bytes.length));
+          });
+          const [download] = await Promise.all([
+            page.waitForEvent("download", { timeout: TRANSFER_TIMEOUT }).catch(async (error: unknown) => {
+              const hasAlert = await importAlert.isVisible();
+              const isDownloading = await importPanel.getByRole("button", { name: "Downloading original…", exact: true }).isVisible();
+              throw new Error(`No browser download event. Import alert visible: ${hasAlert}. Transfer still busy: ${isDownloading}.`, { cause: error });
+            }),
+            transfer,
+            button.press("Enter"),
+          ]);
+          expect(download.suggestedFilename()).toBe(filename);
+          expect(await readFile(await download.path())).toEqual(bytes);
+          await expect(importAlert).toHaveCount(0);
+        }, { timeout: TRANSFER_TIMEOUT + STATUS_TIMEOUT });
+      }
+
+      await page.getByLabel("Course title", { exact: true }).fill(`${runId} document review`);
+      await page.getByLabel("Course summary", { exact: true }).fill("Review basic data structures.");
+      await lessonTitle.fill(originalOutlineLabel);
+      await markdown.fill("A manually authored lesson remains in place.");
+      await saveCourse();
+      await reviewTab.press("Enter");
+      await page.getByLabel("Required or optional", { exact: true }).selectOption("true");
+      await saveCourse();
+      await page.getByRole("button", { name: "Confirm course review", exact: true }).press("Enter");
+      await expect(page.getByRole("status").filter({ hasText: /^Course review confirmed\.$/ }))
+        .toBeVisible({ timeout: STATUS_TIMEOUT });
+      await expect.poll(readDraft).toMatchObject({ reviewed_revision: expect.any(Number) });
+      const beforeUse = await readDraft();
+      const existingLessons = await readLessons();
+      expect(existingLessons).toHaveLength(1);
+      await lessonsTab.press("Enter");
+      await expect(lessons).toBeVisible();
+
+      const review = await importDocument(filename, DOCUMENT_MEDIA_TYPES.pdf, pdf, [
+        { position: 1, page_number: 1, text: "Native queue lesson", method: "native" },
+        { position: 2, page_number: 1, text: "FIFO CHART", method: "ocr" },
+        { position: 3, page_number: 2, text: "", method: "unreadable", warnings: ["unreadable_page"] },
+      ], ["fixture_warning"]);
+      await test.step("Reopen the warned result from the saved Lessons view", async () => {
+        await page.reload();
+        const rows = extraction.getByRole("list", { name: "Extracted source text" }).locator(":scope > li");
+        await expect(rows).toHaveCount(3);
+        await expect(rows.nth(0).getByRole("textbox", { name: /Page 1 · Native text/ })).toHaveValue("Native queue lesson");
+        await expect(rows.nth(1).getByRole("textbox", { name: /Page 1 · OCR text/ })).toHaveValue("FIFO CHART");
+        await expect(rows.nth(2)).toContainText("Page 2 has no readable text.");
+        await expect(rows.nth(2)).toContainText("Text could not be recovered from this page.");
+        await expect(extraction.getByText("Check the extracted text against the original.", { exact: true })).toBeVisible();
+        await expect(extraction.getByText("fixture_warning")).toHaveCount(0);
+        await expect(useButtons).toHaveCount(0);
+      });
+      await downloadImportOriginal(review.source_file_id, filename, pdf);
+
+      const ocr = z.uuid().parse(review.segments.find(({ method }) => method === "ocr")?.id);
+      function concurrentCorrection(revision: number, text: string) {
+        return owner.client.rpc("review_extraction", {
+          p_run_id: review.id, p_expected_draft_revision: beforeUse.draft_revision,
+          p_expected_review_revision: revision, p_corrected_text: { [ocr]: text },
+        });
+      }
+
+      await test.step("Keep unsaved corrections on conflict and require a new confirmation after each saved change", async () => {
+        await correction.fill("An unsaved correction from this tab.");
+        expect((await concurrentCorrection(0, "A correction from another editor.")).error).toBeNull();
+        await saveCorrections.press("Enter");
+        await expect(extraction.getByRole("alert")).toContainText("Copy your unsaved corrections first.");
+        await expect(correction).toHaveValue("An unsaved correction from this tab.");
+        await extraction.getByRole("button", { name: "Discard corrections", exact: true }).press("Enter");
+        await expect(correction).toHaveValue("A correction from another editor.");
+        expect((await concurrentCorrection(1, "The second saved correction.")).error).toBeNull();
+        await confirm.press("Enter");
+        await expect(extraction.getByRole("alert")).toContainText("Reload the draft and import review");
+        await expect(useButtons).toHaveCount(0);
+        await expect(correction).toHaveValue("The second saved correction.");
+        await confirm.press("Enter");
+        await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 2.");
+        await expect(useButtons).toHaveCount(2);
+        await correction.fill(confirmedText);
+        await expect(useButtons).toHaveCount(0);
+        await saveCorrections.press("Enter");
+        await expect(extraction.getByRole("status")).toHaveText("Corrections saved.");
+        await expect(useButtons).toHaveCount(0);
+        await confirm.press("Enter");
+        await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 3.");
+        await expect(useButtons).toHaveCount(2);
+      });
+
+      await test.step("Open a new lesson with keyboard focus and persist only on Save draft", async () => {
+        await useOCR.press("Enter");
+        await expect(lessonTitle).toBeFocused();
+        await expect(lessonTitle).toHaveValue("");
+        await expect(markdown).toHaveValue(confirmedText);
+        expect(await readLessons()).toEqual(existingLessons);
+        expect(await readDraft()).toEqual(beforeUse);
+        await lessonTitle.fill(importedTitle);
+        await markdown.fill(lessonText);
+        await saveCourse();
+        expect(await readLessons()).toEqual([...existingLessons, { title: importedTitle, body_markdown: lessonText }]);
+        expect(await readDraft()).toMatchObject({ reviewed_revision: null });
+      });
+
+      const replacementReview = await test.step("Reopen the saved source after a later DOCX import", async () => {
+        const replacement = docxFixture([replacementText]);
+        const result = await importDocument(`${runId}-replacement.docx`, DOCUMENT_MEDIA_TYPES.docx, replacement, [
+          { position: 1, text: replacementText, method: "native" },
+        ]);
+        await page.reload();
+        await expect(extraction.getByRole("textbox", { name: "Section 1", exact: true })).toHaveValue(replacementText);
+        await expect(extraction.getByText("Native text", { exact: true })).toBeVisible();
+        await expect(extraction.getByRole("textbox", { name: /Page 1/ })).toHaveCount(0);
+        await downloadImportOriginal(result.source_file_id, `${runId}-replacement.docx`, replacement);
+
+        await lessons.getByRole("button", { name: `2. ${importedTitle}`, exact: true }).press("Enter");
+        await expect(markdown).toHaveValue(lessonText);
+        await lessons.getByText("View lesson source", { exact: true }).press("Enter");
+        await expect(lessons.getByRole("heading", { name: filename, exact: true })).toBeVisible();
+        await expect(lessons.getByText("Page 1 · OCR text · Confirmed revision 3", { exact: true })).toBeVisible();
+        await expect(lessons.getByText(confirmedText, { exact: true })).toBeVisible();
+        const oldOriginal = lessons.getByRole("link", { name: "Download original", exact: true });
+        await expect(oldOriginal).toHaveAttribute("href", `/api/files/${review.source_file_id}`);
+        const [oldDownload] = await Promise.all([
+          page.waitForEvent("download", { timeout: TRANSFER_TIMEOUT }), oldOriginal.press("Enter"),
+        ]);
+        expect(await readFile(await oldDownload.path())).toEqual(pdf);
+        await expectAccessiblePage(page);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        return result;
+      });
+
+      await test.step("Recover repeated saves after a source changes while a lesson is unsaved", async () => {
+        const segment = z.uuid().parse(replacementReview.segments[0]?.id);
+        const useSection = extraction.getByRole("button", { name: "Use in lesson: Section 1", exact: true });
+        const updateSource = extraction.getByRole("button", { name: "Update lesson source: Section 1", exact: true });
+        const removeSource = lessons.getByRole("button", { name: "Remove source", exact: true });
+        const conflict = page.getByRole("alert").filter({ hasText: "The selected extraction has changed." });
+        const revisedTitle = "Lesson with refreshed source";
+        const detachedTitle = "Lesson with source removed";
+        const authoredText = "Try the example with four items.";
+
+        async function changeSource(revision: number, text: string) {
+          const draft = await readDraft();
+          const result = await owner.client.rpc("review_extraction", {
+            p_run_id: replacementReview.id, p_expected_draft_revision: draft.draft_revision,
+            p_expected_review_revision: revision, p_corrected_text: { [segment]: text },
+          });
+          expect(result.error).toBeNull();
+        }
+
+        async function expectSaveConflict(title: string) {
+          await saveDraft.press("Enter");
+          await expect(conflict).toBeFocused();
+          await expect(lessonTitle).toHaveValue(title);
+          await expect(markdown).toHaveValue(authoredText);
+          await expect(page.getByRole("button", { name: "Discard unsaved changes and reload", exact: true })).toHaveCount(0);
+        }
+
+        await confirm.press("Enter");
+        await useSection.press("Enter");
+        await lessonTitle.fill(revisedTitle);
+        await markdown.fill(authoredText);
+        const beforeConflict = await readDraft();
+        await changeSource(0, "Try a new stack example.");
+        await expectSaveConflict(revisedTitle);
+        await expectSaveConflict(revisedTitle);
+        expect(await readDraft()).toEqual(beforeConflict);
+        await expect(extraction.getByRole("textbox", { name: "Section 1", exact: true })).toHaveValue("Try a new stack example.");
+        await confirm.press("Enter");
+        await updateSource.press("Enter");
+        await expect(lessonTitle).toBeFocused();
+        await expect(markdown).toHaveValue(authoredText);
+        await expect(conflict).toHaveCount(0);
+        await saveCourse();
+
+        await useSection.press("Enter");
+        await lessonTitle.fill(detachedTitle);
+        await markdown.fill(authoredText);
+        await changeSource(1, "Try another stack example.");
+        await expectSaveConflict(detachedTitle);
+        await removeSource.press("Enter");
+        await expect(lessonTitle).toBeFocused();
+        await expect(markdown).toHaveValue(authoredText);
+        await expect(conflict).toHaveCount(0);
+        await saveCourse();
+        await markdown.fill(`${authoredText} Compare the results.`);
+        await saveCourse();
+        await page.reload();
+        await lessons.getByRole("button", { name: `4. ${detachedTitle}`, exact: true }).press("Enter");
+        await expect(markdown).toHaveValue(`${authoredText} Compare the results.`);
+        await expect(lessons.getByText("View lesson source", { exact: true })).toHaveCount(0);
+        const refs = await owner.client.rpc("owned_lesson_sources", { p_version_id: draftId });
+        expect(refs).toMatchObject({ error: null, data: [
+          { source_file_id: review.source_file_id, source_review_revision: 3 },
+          { source_file_id: replacementReview.source_file_id, source_review_revision: 1, confirmed_text: "Try a new stack example." },
+        ] });
+      });
+
+      await test.step("Inspect entirely unreadable PDF pages and slides after reopening Lessons", async () => {
+        const unreadableDocuments = [
+          { format: "pdf", buffer: pdfFixture(["empty", "empty"]), location: "Page", locationField: "page_number", warning: "unreadable_page" },
+          { format: "pptx", buffer: pptxFixture([3, 4]), location: "Slide", locationField: "slide_number", warning: "unreadable_slide" },
+        ] as const;
+        for (const { format, buffer, location, locationField, warning } of unreadableDocuments) {
+          const unreadableFilename = `${runId}-unreadable.${format}`;
+          const unreadable = await importDocument(unreadableFilename, DOCUMENT_MEDIA_TYPES[format], buffer, [1, 2].map((position) => ({
+            position, [locationField]: position, text: "", method: "unreadable", warnings: [warning],
+          })), [], "unreadable");
+          await page.reload();
+          await expect(importPanel.getByRole("status")).toContainText("No readable text was found.");
+          await expect(importPanel.getByRole("button", { name: "Choose another file", exact: true })).toBeEnabled();
+          const rows = extraction.getByRole("list", { name: "Extracted source text" }).locator(":scope > li");
+          await expect(rows).toHaveCount(2);
+          for (const position of [1, 2]) {
+            await expect(rows.nth(position - 1)).toContainText(`${location} ${position} · Unreadable`);
+            await expect(rows.nth(position - 1)).toContainText(`Text could not be recovered from this ${location.toLowerCase()}.`);
+          }
+          await expect(extraction.getByRole("textbox")).toHaveCount(0);
+          await expect(extraction.getByRole("button")).toHaveCount(0);
+          await downloadImportOriginal(unreadable.source_file_id, unreadableFilename, buffer);
+        }
+      });
+
+      await test.step("Keep the extraction and its original out of unrelated accounts", async () => {
+        for (const role of ["professor", "student"] as const) {
+          const visitor = await createAccount(`unrelated-${role}`, role);
+          expect(await visitor.client.rpc("owned_lesson_sources", { p_version_id: draftId }))
+            .toMatchObject({ error: null, data: [] });
+          const context = await browser.newContext({ baseURL });
+          try {
+            const otherPage = await context.newPage();
+            await signIn(otherPage, visitor.email, password, role);
+            await otherPage.goto(editorPath);
+            await expect(otherPage.getByText("View lesson source", { exact: true })).toHaveCount(0);
+            await expect(otherPage.getByRole("region", { name: "Extraction review", exact: true })).toHaveCount(0);
+            const [job, original] = await Promise.all([
+              otherPage.request.get(`/api/authoring/jobs/${review.job_id}`),
+              otherPage.request.get(`/api/files/${review.source_file_id}`),
+            ]);
+            expect(job.status()).toBe(403);
+            expect(original.status()).toBe(role === "professor" ? 404 : 403);
+            expect(original.headers()["content-disposition"]).toBeUndefined();
+            expect(await job.text()).not.toContain(confirmedText);
+          } finally {
+            await context.close();
+          }
+        }
+      });
+    } catch (error) {
+      failures.push(error);
+    } finally {
+      try {
+        await assertHostedTestReadiness();
+        await fixtureSql(`
+          do $cleanup$
+          begin
+            perform pg_advisory_xact_lock(5250301);
+            if not exists (select 1 from auth.users where id = '${ownerId}'
+              and split_part(email, '@', 1) = '${runId}-owner') then
+              raise exception 'Expected the run-owned professor';
+            end if;
+            perform pgmq.delete('authoring', queue_message_id) from public.processing_jobs where owner_id = '${ownerId}';
+            delete from public.lesson_source_refs ref using public.course_versions v, public.courses c
+            where ref.course_version_id = v.id and v.course_id = c.id and c.professor_id = '${ownerId}';
+            delete from public.source_segments s using public.extraction_runs r, public.processing_jobs j
+            where s.extraction_run_id = r.id and r.job_id = j.id and j.owner_id = '${ownerId}';
+            delete from public.extraction_runs r using public.processing_jobs j
+            where r.job_id = j.id and j.owner_id = '${ownerId}';
+            delete from public.processing_jobs where owner_id = '${ownerId}';
+            delete from public.source_files where owner_id = '${ownerId}';
+          end
+          $cleanup$;`, "--yes");
+        const objects = await bucket.list(ownerId);
+        if (objects.error) throw new Error("Could not list the run-owned originals.");
+        const keys = objects.data.map(({ name }) => `${ownerId}/${z.uuid().parse(name)}`);
+        if (keys.length && (await bucket.remove(keys)).error) throw new Error("Could not remove the run-owned originals.");
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length > 1) throw new AggregateError(failures, "Extraction review or fixture cleanup failed.");
+  });
+});

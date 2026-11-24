@@ -40,13 +40,15 @@ export default async function Page({ params }: PageProps<"/student/attempts/[att
             </>
           ) : position === "review" ? (
             <>
-              <AttemptReview key={attempt.id} attemptId={attempt.id} questions={questions.map(
-                ({ id, selected_option_id }) => ({ id, answered: selected_option_id !== null }),
-              )} />
+              <AttemptReview key={`${attempt.id}:${result.answer_revision}`} attemptId={attempt.id}
+                answerRevision={result.answer_revision} questions={questions.map(
+                  ({ id, selected_option_id }) => ({ id, answered: selected_option_id !== null }),
+                )} />
               <Link href={overview.href} className="phase-one-link justify-self-start">{overview.label}</Link>
             </>
           ) : question?.prompt ? (
-            <AttemptForm key={question.id} attemptId={attempt.id} number={index + 1} total={questions.length}
+            <AttemptForm key={`${question.id}:${result.answer_revision}`} attemptId={attempt.id} answerRevision={result.answer_revision}
+              number={index + 1} total={questions.length}
               overview={overview} previous={questions[index - 1]?.id} next={questions[index + 1]?.id}
               question={{
                 id: question.id, prompt: question.prompt, selected_option_id: question.selected_option_id,

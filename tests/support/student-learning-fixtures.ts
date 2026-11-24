@@ -64,6 +64,7 @@ export async function publishStudentCourse(
   }), courseSchema);
   const assessmentDraft = fixtureRow(await client.rpc("create_assessment_draft", {
     p_course_version_id: course.id, p_expected_revision: course.draft_revision,
+    p_request_key: randomUUID(),
   }), draftSchema);
   const assessment = fixtureRow(await client.rpc("save_assessment_draft", {
     ...draftArgs(assessmentDraft), p_changes: {

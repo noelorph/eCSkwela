@@ -1,8 +1,7 @@
-import { createCourseDraft } from "@/src/app/actions/course-authoring";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
 import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { listProfessorCourses } from "@/src/lib/courses/authoring";
+import { CreateCourseDialog } from "./create-course-dialog";
 import { ProfessorCourses } from "./professor-courses";
 
 export const metadata = { title: "Professor home" };
@@ -15,8 +14,7 @@ export default async function Page() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <PageTitle>Professor home</PageTitle>
-        <CourseActionForm action={createCourseDraft} fields={{ title: "" }}
-          label="Create course" pendingLabel="Opening editor…" />
+        <CreateCourseDialog />
       </div>
       <p className="sr-only" role="status">Your application is approved.</p>
       <ProfessorCourses courses={courses} />

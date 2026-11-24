@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { expectAccessiblePage } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 
@@ -44,6 +44,7 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
 
     await signIn(page, owner.email, password, "professor");
     await page.getByRole("button", { name: "Create course", exact: true }).click();
+    await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).click();
     await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
     const firstEditor = new URL(page.url()).pathname;
     const originalVersionId = firstEditor.split("/").at(-1);
@@ -103,7 +104,41 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
     await test.step("Save mixed question types, policy and protected answer keys", async () => {
       await page.getByRole("tab", { name: "Assessments", exact: true }).click();
       const assessment = page.getByRole("tabpanel", { name: "Assessments" });
-      await assessment.getByRole("button", { name: "Add assessment", exact: true }).click();
+      const addAssessment = assessment.getByRole("button", { name: "Add assessment", exact: true });
+      const editorUrl = page.url();
+      let interceptedCreate = false;
+      const loseCreateResponse = async (route: Route) => {
+        const request = route.request();
+        if (interceptedCreate || request.method() !== "POST" || !request.headers()["next-action"]) {
+          return route.fallback();
+        }
+        interceptedCreate = true;
+        const completed = await route.fetch();
+        expect(completed.ok()).toBe(true);
+        await route.abort("failed");
+      };
+      await page.route(editorUrl, loseCreateResponse);
+      try {
+        await addAssessment.click();
+        await expect(page.getByText("Assessment creation could not be confirmed. Try again to recover the draft.")).toBeVisible();
+      } finally {
+        await page.unroute(editorUrl, loseCreateResponse);
+      }
+      const created = await owner.client.from("assessment_versions").select("id").eq("course_version_id", originalVersionId).single();
+      expect(created).toMatchObject({ error: null, data: { id: expect.any(String) } });
+      const current = await owner.client.from("course_versions").select("draft_revision").eq("id", originalVersionId).single();
+      if (current.error) throw new Error("Could not retrieve the course draft revision.");
+      expect((await owner.client.rpc("save_course_draft", {
+        p_version_id: originalVersionId, p_expected_revision: current.data.draft_revision,
+        p_changes: { summary: "Study foundations and put them into practice." },
+      })).error).toBeNull();
+
+      await page.reload();
+      await page.getByRole("tab", { name: "Assessments", exact: true }).click();
+      await addAssessment.click();
+      await expect(page.getByRole("status").filter({ hasText: "Assessment draft added." })).toBeVisible();
+      expect(await owner.client.from("assessment_versions").select("id").eq("course_version_id", originalVersionId))
+        .toMatchObject({ error: null, data: [created.data] });
       await assessment.getByRole("button", { name: "Delete assessment draft", exact: true }).click();
       const assessmentDeletion = page.getByRole("dialog", { name: "Delete assessment draft “Untitled assessment”?", exact: true });
       await assessmentDeletion.getByRole("button", { name: "Delete assessment draft", exact: true }).click();
@@ -228,6 +263,7 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
     await test.step("Keep unsaved input after a stale save, then cancel and confirm deletion of an unpublished draft", async () => {
       await page.getByRole("link", { name: "Your courses", exact: true }).click();
       await page.getByRole("button", { name: "Create course", exact: true }).click();
+      await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).click();
       await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
       const disposable = `${runId}-Unpublished draft`;
       const titleInput = page.getByLabel("Course title", { exact: true });

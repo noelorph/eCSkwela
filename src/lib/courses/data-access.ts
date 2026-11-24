@@ -84,6 +84,7 @@ export function actionFailure(
 }
 
 type MutationResult<T> = { status: "saved"; data: T } | CourseActionError;
+const unavailableMutationMessage = "The request could not be confirmed. Reload to check your saved work.";
 
 export async function runCourseMutation<Input, Data>(
   role: CourseRole,
@@ -95,6 +96,9 @@ export async function runCourseMutation<Input, Data>(
 ): Promise<MutationResult<Data>> {
   try {
     const current = await readCurrentAccess();
+    if (current.status === "denied" && current.reason === "provider-unavailable") {
+      return actionFailure("UNAVAILABLE", unavailableMutationMessage);
+    }
     if (current.status !== "granted") {
       return actionFailure("AUTHENTICATION_REQUIRED", "Sign in with an approved account to continue.");
     }
@@ -114,6 +118,10 @@ export async function runCourseMutation<Input, Data>(
       case "42501":
         return actionFailure("PERMISSION_DENIED", "You do not have access to this record.");
       case "PT409":
+        if (error.message === "The selected extraction has changed or is unavailable") {
+          const message = "The selected extraction has changed. Remove the source from this lesson or choose confirmed text again.";
+          return actionFailure("STALE_REVISION", message, { source_ref: message });
+        }
         return actionFailure("STALE_REVISION", conflictMessage);
       case "55000":
         if (role === "professor" && error.message === "The published version is immutable") {
@@ -151,5 +159,5 @@ export async function runCourseMutation<Input, Data>(
   } catch {
     // Provider failures are handled by the same recovery message as an uncertain response.
   }
-  return actionFailure("UNAVAILABLE", "The request could not be confirmed. Reload to check your saved work.");
+  return actionFailure("UNAVAILABLE", unavailableMutationMessage);
 }

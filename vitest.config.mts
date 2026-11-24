@@ -18,7 +18,16 @@ export default defineConfig({
           name: "integration",
           environment: "node",
           include: ["tests/{integration,spikes}/**/*.test.ts"],
+          exclude: ["tests/integration/document-extraction.test.ts"],
           globalSetup: "./tests/support/hosted-setup.ts",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "document-integration",
+          environment: "node",
+          include: ["tests/integration/document-extraction.test.ts"],
         },
       },
     ],

@@ -8,9 +8,13 @@ import type { CourseActionState } from "@/src/lib/courses/action-state";
 import { actionFailure, explicitBoolean, readSavedId, runCourseMutation } from "@/src/lib/courses/data-access";
 
 const refreshCourse = "This course has changed. Reload the current version and try again.";
+const refreshAnswers = "The saved answers have changed. Reload the attempt and review them before continuing.";
 const courseForm = z.object({ course_id: z.uuid() });
 const enrollmentForm = courseForm.extend({ enrollment_id: z.uuid() });
-const attemptForm = z.object({ attempt_id: z.uuid() });
+const attemptForm = z.object({
+  attempt_id: z.uuid(),
+  answer_revision: z.string().regex(/^(?:0|[1-9][0-9]*)$/).transform(Number).pipe(z.number().int().max(2_147_483_647)),
+});
 const optionalFormId = z.union([z.uuid(), z.literal("").transform(() => undefined)]).optional();
 const navigationForm = attemptForm.extend({
   destination: z.union([z.literal("review"), z.uuid()]),
@@ -105,11 +109,12 @@ export async function startDiagnostic(_previous: CourseActionState, form: FormDa
 
 export async function navigateAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", navigationForm, form,
-    "Progress could not be saved. If the attempt was submitted, reload its result.", refreshCourse,
+    "Progress could not be saved. If the attempt was submitted, reload its result.", refreshAnswers,
     async (client, input) => {
       if (!await canUseAssessmentDraft(client, input.attempt_id)) return unavailableAttempt;
       return client.rpc("navigate_assessment_attempt", {
         p_attempt_id: input.attempt_id,
+        p_expected_answer_revision: input.answer_revision,
         p_destination_question_id: input.destination === "review" ? undefined : input.destination,
         p_question_id: input.question_id,
         p_selected_option_id: input.selected_option_id,
@@ -122,10 +127,12 @@ export async function navigateAssessment(_previous: CourseActionState, form: For
 
 export async function submitAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", attemptForm, form,
-    "Answer every question before submitting the assessment.", refreshCourse,
+    "Answer every question before submitting the assessment.", refreshAnswers,
     async (client, input) => {
       if (!await canUseAssessmentDraft(client, input.attempt_id)) return unavailableAttempt;
-      return client.rpc("finalize_assessment_attempt", { p_attempt_id: input.attempt_id });
+      return client.rpc("finalize_assessment_attempt", {
+        p_attempt_id: input.attempt_id, p_expected_answer_revision: input.answer_revision,
+      });
     });
   if (result.status === "error") return result;
   revalidatePath("/student");

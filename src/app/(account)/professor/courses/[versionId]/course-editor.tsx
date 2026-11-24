@@ -2,14 +2,20 @@
 
 import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
+import { z } from "zod";
 import {
   createAssessmentDraft, deleteAssessmentDraft, publishCourse, reviewAssessmentDraft, reviewCourseDraft, saveAssessmentDraft, saveCourseDraft,
 } from "@/src/app/actions/course-authoring";
-import { CourseActionFeedback } from "@/src/components/courses/course-action-form";
+import { CourseActionFeedback, CourseFailureReference } from "@/src/components/courses/course-action-form";
+import { LessonSourceDetails } from "@/src/components/courses/source-import/lesson-source-details";
+import { SourceImport } from "@/src/components/courses/source-import/source-import";
+import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLessonMedia } from "@/src/components/courses/video-lesson-editor";
+import { Feedback } from "@/src/components/ui/feedback";
 import { Field } from "@/src/components/ui/field";
 import type { CourseActionState } from "@/src/lib/courses/action-state";
 import type { readCourseDraft } from "@/src/lib/courses/authoring";
 import type { DraftLessonInput } from "@/src/lib/courses/draft-changes";
+import type { CourseImport, ImportError } from "@/src/lib/processing/import-contract";
 import { DeleteDraftDialog } from "../../delete-draft-dialog";
 import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "./assessment-editor";
 import { CourseReview, type EditorDestination } from "./course-review";
@@ -28,8 +34,14 @@ type CourseEdits = {
   prerequisiteIds?: string[];
 };
 type AssessmentEdits = { id: string; revision: number; fields: AssessmentFields };
+type PendingMedia = Record<string, Partial<Record<LessonMedia, PendingLessonMedia>>>;
 
 const tabs: readonly Tab[] = ["Lessons", "Assessments", "Review"];
+const assessmentCreationRequest = z.object({
+  versionId: z.uuid(),
+  revision: z.number().int().min(1).max(2_147_483_647),
+  requestKey: z.uuid(),
+});
 
 function versionForm(id: string, revision: number) {
   const form = new FormData();
@@ -38,7 +50,7 @@ function versionForm(id: string, revision: number) {
   return form;
 }
 
-export function CourseEditor({ draft }: { draft: Draft }) {
+export function CourseEditor({ draft, initialImport }: { draft: Draft; initialImport: CourseImport | ImportError | null }) {
   const { course, lessons, assessments } = draft;
   const [tab, setTab] = useState<Tab>("Lessons");
   const [destination, setDestination] = useState<EditorDestination | null>(null);
@@ -46,17 +58,23 @@ export function CourseEditor({ draft }: { draft: Draft }) {
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>();
   const [selectedQuestionId, setSelectedQuestionId] = useState<string>();
   const [courseEdits, setCourseEdits] = useState<CourseEdits | null>(null);
+  const [pendingMedia, setPendingMedia] = useState<PendingMedia>({});
   const [assessmentEdits, setAssessmentEdits] = useState<AssessmentEdits | null>(null);
   const [assessmentDeletion, setAssessmentDeletion] = useState("");
   const [publicationPrerequisiteError, setPublicationPrerequisiteError] = useState<string>();
+  const [resolvedSourceConflict, setResolvedSourceConflict] = useState<string>();
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement>>>({});
   const dialog = useRef<HTMLDialogElement>(null);
   const stayHere = useRef<HTMLButtonElement>(null);
   const focusAfterSwitch = useRef<string>(undefined);
   const dialogOpener = useRef<HTMLElement>(null);
+  const pendingAssessmentCreation = useRef<z.infer<typeof assessmentCreationRequest>>(undefined);
 
-  const editedLessons = courseEdits?.lessons ?? lessons;
+  const editedLessons: readonly DraftLessonInput[] = courseEdits?.lessons ?? lessons;
   const lesson = editedLessons.find(({ id }) => id === selectedLessonId) ?? editedLessons[0];
+  const savedLesson = lessons.find(({ id }) => id === lesson?.id);
+  const lessonSources = savedLesson && draft.lessonSources[savedLesson.id];
+  const pendingSource = savedLesson ? undefined : lesson?.source_ref;
   const assessment = assessmentEdits
     ? assessments.find(({ id }) => id === assessmentEdits.id)
     : assessments.find(({ id }) => id === selectedAssessmentId) ?? assessments.at(-1);
@@ -85,21 +103,65 @@ export function CourseEditor({ draft }: { draft: Draft }) {
     }));
   }
 
-  function editLesson(change: Partial<Pick<DraftLessonInput, "title" | "body_markdown">>) {
+  function editLesson(change: Partial<Pick<DraftLessonInput, "title" | "body_markdown" | "transcript_markdown" | "source_ref">>): string {
     if (!lesson) {
       const added: DraftLessonInput = {
-        id: crypto.randomUUID(), title: "", body_markdown: "", required_for_completion: null, ...change,
+        id: crypto.randomUUID(), title: "", body_markdown: course.format === "video" ? null : "",
+        required_for_completion: null, ...change,
       };
       changeCourse({ lessons: [added] });
       setSelectedLessonId(added.id);
-      return;
+      return added.id;
     }
     changeCourse({ lessons: editedLessons.map((item) => item.id === lesson.id ? { ...item, ...change } : item) });
+    return lesson.id;
+  }
+
+  function updateMedia(lessonId: string, kind: LessonMedia, file: PendingLessonMedia) {
+    setPendingMedia((previous) => ({ ...previous, [lessonId]: { ...previous[lessonId], [kind]: file } }));
+  }
+
+  async function attachSelectedMedia(lessonsToSave: DraftLessonInput[]) {
+    const prepared: DraftLessonInput[] = [];
+    for (const item of lessonsToSave) {
+      const updated = { ...item };
+      for (const kind of ["video", "caption"] as const) {
+        const selected = pendingMedia[item.id]?.[kind];
+        if (!selected) continue;
+        let mediaId = selected.uploadedId;
+        if (!mediaId) {
+          const upload = await uploadLessonMedia(course.id, kind, selected.file);
+          if ("error" in upload) {
+            updateMedia(item.id, kind, { file: selected.file, error: upload.error });
+            if (tab === "Lessons") {
+              setSelectedLessonId(item.id);
+              focusAfterSwitch.current = `lesson-${kind}`;
+            }
+            return null;
+          }
+          mediaId = upload.id;
+          updateMedia(item.id, kind, { file: selected.file, uploadedId: mediaId });
+        }
+        if (kind === "video") updated.video_file_id = mediaId;
+        else updated.caption_file_id = mediaId;
+      }
+      prepared.push(updated);
+    }
+    return prepared;
   }
 
   function selectLesson(id: string) {
     setSelectedLessonId(id);
     document.getElementById("lesson-title")?.focus();
+  }
+
+  function addLesson(source?: Pick<DraftLessonInput, "body_markdown" | "source_ref">) {
+    const added: DraftLessonInput = {
+      id: crypto.randomUUID(), title: "", body_markdown: course.format === "video" ? null : "",
+      required_for_completion: null, ...source,
+    };
+    changeCourse({ lessons: [...editedLessons, added] });
+    selectLesson(added.id);
   }
 
   function setTabDestination(target: EditorDestination) {
@@ -142,15 +204,16 @@ export function CourseEditor({ draft }: { draft: Draft }) {
     tabButtons.current[target]?.focus();
   }
 
-  async function saveCourse(previous: CourseActionState) {
+  async function saveCourse(previous: CourseActionState): Promise<CourseActionState> {
     if (!courseEdits) return previous;
     const form = versionForm(course.id, courseEdits.revision);
     if (courseEdits.title !== undefined) form.set("title", courseEdits.title);
     if (courseEdits.summary !== undefined) form.set("summary", courseEdits.summary);
     if (courseEdits.lessons) {
-      form.set("lessons", JSON.stringify(courseEdits.lessons));
-      const complete = courseEdits.lessons.length > 0 &&
-        courseEdits.lessons.every((item) => item.required_for_completion !== null);
+      const prepared = course.format === "video" ? await attachSelectedMedia(courseEdits.lessons) : courseEdits.lessons;
+      if (!prepared) return { status: "idle" };
+      form.set("lessons", JSON.stringify(prepared));
+      const complete = prepared.length > 0 && prepared.every((item) => item.required_for_completion !== null);
       form.set("lesson_confirmation", complete ? "student" : "");
     }
     if (courseEdits.prerequisiteIds) form.set("prerequisite_course_ids", JSON.stringify(courseEdits.prerequisiteIds));
@@ -160,6 +223,10 @@ export function CourseEditor({ draft }: { draft: Draft }) {
     if (result.status === "success") {
       if (courseEdits.prerequisiteIds) setPublicationPrerequisiteError(undefined);
       setCourseEdits(null);
+      setPendingMedia({});
+    } else if (result.status === "error" && result.code === "STALE_REVISION" && result.field_errors?.source_ref) {
+      if (!pendingSource) setSelectedLessonId(courseEdits.lessons?.find(({ source_ref }) => source_ref)?.id);
+      setTab("Lessons");
     }
     return result;
   }
@@ -173,6 +240,53 @@ export function CourseEditor({ draft }: { draft: Draft }) {
     form.set("questions", JSON.stringify(questions));
     const result = await saveAssessmentDraft(previous, form);
     if (result.status === "success") setAssessmentEdits(null);
+    return result;
+  }
+
+  async function addAssessment(previous: CourseActionState): Promise<CourseActionState> {
+    const storageKey = `ecskwela:assessment-creation:${course.id}`;
+    const cached = pendingAssessmentCreation.current;
+    let request = cached?.versionId === course.id ? cached : undefined;
+    if (!request) {
+      try {
+        const saved = assessmentCreationRequest.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
+        if (saved.success && saved.data.versionId === course.id) request = saved.data;
+      } catch {
+        // Keep the mounted editor usable when browser storage is unavailable.
+      }
+      request ??= { versionId: course.id, revision: course.draft_revision, requestKey: crypto.randomUUID() };
+      pendingAssessmentCreation.current = request;
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(request));
+      } catch {
+        // The in-memory request is still available for retries in this editor.
+      }
+    }
+    const form = versionForm(request.versionId, request.revision);
+    form.set("request_key", request.requestKey);
+
+    let result: Awaited<ReturnType<typeof createAssessmentDraft>>;
+    try {
+      result = await createAssessmentDraft(previous, form);
+    } catch {
+      return {
+        status: "error", code: "UNAVAILABLE", request_id: request.requestKey,
+        message: "Assessment creation could not be confirmed. Try again to recover the draft.",
+      };
+    }
+    if (result.status === "success" || result.code === "STALE_REVISION") {
+      pendingAssessmentCreation.current = undefined;
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        // A confirmed response can be shown even when browser storage is unavailable.
+      }
+    }
+    if (result.status === "success") {
+      setSelectedAssessmentId(result.assessment_id);
+      setSelectedQuestionId(undefined);
+      focusAfterSwitch.current = "assessment-title";
+    }
     return result;
   }
 
@@ -191,15 +305,8 @@ export function CourseEditor({ draft }: { draft: Draft }) {
         if (result.status === "success" && destination) setTabDestination(destination);
         return result;
       }
-      case "create-assessment": {
-        const result = await createAssessmentDraft(previous, courseForm);
-        if (result.status === "success") {
-          setSelectedAssessmentId(undefined);
-          setSelectedQuestionId(undefined);
-          focusAfterSwitch.current = "assessment-title";
-        }
-        return result;
-      }
+      case "create-assessment":
+        return addAssessment(previous);
       case "review-assessment": {
         if (!assessment) return previous;
         const assessmentForm = versionForm(assessment.id, assessment.draft_revision);
@@ -229,7 +336,7 @@ export function CourseEditor({ draft }: { draft: Draft }) {
     if (!target || target.matches(":disabled")) return;
     target.focus();
     focusAfterSwitch.current = undefined;
-  }, [pending, tab, dirty, selectedAssessmentId, selectedQuestionId, assessment?.id, assessmentDeletion]);
+  }, [pending, tab, dirty, selectedLessonId, selectedAssessmentId, selectedQuestionId, assessment?.id, assessmentDeletion]);
 
   const assessmentReviewed = assessment?.reviewed_revision != null && assessment.reviewed_revision === assessment.draft_revision;
   const assessmentComplete = assessmentFields && assessmentFields.title.trim() &&
@@ -238,6 +345,10 @@ export function CourseEditor({ draft }: { draft: Draft }) {
   const prerequisites = draft.prerequisiteChoices.map(({ id, title }) => ({ id, name: title }));
   const unavailablePrerequisites = draft.prerequisiteIds.filter((id) => !prerequisites.some((choice) => choice.id === id));
   const errors = state.status === "error" ? state.field_errors : undefined;
+  const sourceConflictId = state.status === "error" && state.code === "STALE_REVISION" && errors?.source_ref
+    ? state.request_id : undefined;
+  const hasSourceConflict = Boolean(sourceConflictId && sourceConflictId !== resolvedSourceConflict
+    && editedLessons.some(({ source_ref }) => source_ref));
   const prerequisiteError = publicationPrerequisiteError ??
     (courseEdits?.prerequisiteIds ? errors?.prerequisite_course_ids : undefined);
   const assessmentTitle = assessment?.title?.trim() || "Untitled assessment";
@@ -259,7 +370,14 @@ export function CourseEditor({ draft }: { draft: Draft }) {
       <div className="p-4 sm:p-6">
         {pending ? <p className="phase-one-notice" role="status">Saving changes…</p> : assessmentDeletion
           ? <p className="phase-one-notice" data-tone="success" role="status">{assessmentDeletion}</p>
-          : <CourseActionFeedback state={state} />}
+          : sourceConflictId ? hasSourceConflict && (
+            <div className="phase-one-error-summary" key={sourceConflictId}>
+              <Feedback id="lesson-source-conflict" kind="error" focus>
+                {errors?.source_ref}
+              </Feedback>
+              <CourseFailureReference reference={sourceConflictId} />
+            </div>
+          ) : <CourseActionFeedback state={state} />}
         <div role="tabpanel" id="editor-panel-Lessons" aria-labelledby="editor-tab-Lessons" hidden={tab !== "Lessons"}>
           {tab === "Lessons" && <form action={act} className="phase-one-form" aria-busy={pending}>
             <fieldset disabled={pending} className="grid min-w-0 gap-4">
@@ -268,31 +386,51 @@ export function CourseEditor({ draft }: { draft: Draft }) {
                 <Field id="course-summary" label="Course summary" value={summary} onChange={(event) => changeCourse({ summary: event.target.value })} />
               </div>
               <LessonOutline lessons={editedLessons} selectedId={lesson?.id} onSelect={selectLesson}
-                onAdd={() => {
-                  const added: DraftLessonInput = {
-                    id: crypto.randomUUID(), title: "", body_markdown: "", required_for_completion: null,
-                  };
-                  changeCourse({ lessons: [...editedLessons, added] });
-                  selectLesson(added.id);
-                }}
+                onAdd={() => addLesson()}
                 onMove={(index, offset) => {
                   const id = editedLessons[index].id;
                   flushSync(() => changeCourse({ lessons: moveItem(editedLessons, index, offset) }));
                   document.getElementById(`lesson-outline-${id}`)?.focus();
                 }}
                 onRemove={(index) => {
+                  const removed = editedLessons[index];
                   const remaining = editedLessons.filter((_, itemIndex) => itemIndex !== index);
                   changeCourse({ lessons: remaining });
-                  if (editedLessons[index]?.id === lesson?.id) {
+                  if (pendingMedia[removed.id]) {
+                    const files = { ...pendingMedia };
+                    delete files[removed.id];
+                    setPendingMedia(files);
+                  }
+                  if (removed.id === lesson?.id) {
                     setSelectedLessonId(remaining[Math.max(0, index - 1)]?.id);
                   }
                   document.getElementById("lesson-title")?.focus();
                 }}
                 blockers={blockers} onOpenQuestion={(assessmentId, questionId) =>
                   requestDestination({ tab: "Assessments", assessmentId, questionId, focusId: "question-editor-heading" })} />
-              <LessonEditor title={lesson?.title ?? ""} source={lesson?.body_markdown ?? ""}
-                onTitleChange={(value) => editLesson({ title: value })}
-                onSourceChange={(value) => editLesson({ body_markdown: value })} />
+              {course.format === "video" ? (
+                <VideoLessonEditor title={lesson?.title ?? ""} transcript={lesson?.transcript_markdown ?? ""}
+                  savedLesson={savedLesson} files={lesson && pendingMedia[lesson.id]} saving={pending}
+                  onTitleChange={(value) => editLesson({ title: value })}
+                  onTranscriptChange={(value) => editLesson({ transcript_markdown: value })}
+                  onSelect={(kind, file) => updateMedia(editLesson({}), kind, { file })} />
+              ) : (
+                <LessonEditor title={lesson?.title ?? ""} source={lesson?.body_markdown ?? ""}
+                  onTitleChange={(value) => editLesson({ title: value })}
+                  onSourceChange={(value) => editLesson({ body_markdown: value })} />
+              )}
+              {lessonSources && lessonSources.length > 0 &&
+                <LessonSourceDetails key={savedLesson?.id} sources={lessonSources} />}
+              {pendingSource && <div className="flex flex-wrap items-center gap-x-3">
+                <p className="text-sm text-slate-600">Source selected for this unsaved lesson.</p>
+                <button type="button" data-phase-one-action="secondary"
+                  aria-describedby={!pending && hasSourceConflict ? "lesson-source-conflict" : undefined}
+                  onClick={() => {
+                    editLesson({ source_ref: undefined });
+                    setResolvedSourceConflict(sourceConflictId);
+                    document.getElementById("lesson-title")?.focus();
+                  }}>Remove source</button>
+              </div>}
               {draft.topicChoices.length > 0 && <EditorChoices label="Course topics" choices={draft.topicChoices}
                 selected={courseEdits?.topicIds ?? draft.topicIds} empty={null} onChange={(topicIds) => changeCourse({ topicIds })} />}
               {draft.specialisationChoices.length > 0 && <EditorChoices label="Specialisations" choices={draft.specialisationChoices}
@@ -303,6 +441,20 @@ export function CourseEditor({ draft }: { draft: Draft }) {
               <button data-phase-one-action="primary" name="intent" value="save-course" disabled={pending || !courseEdits}>Save draft</button>
             </div>
           </form>}
+          {course.format === "text" && <SourceImport key={course.id} draftId={course.id}
+            draftRevision={course.draft_revision} initialImport={initialImport} isVisible={tab === "Lessons"}
+            sourceConflictId={sourceConflictId} sourceToUpdate={hasSourceConflict ? pendingSource : undefined}
+            isSavingDraft={pending} onUseSource={(text, segmentId, reviewRevision) => {
+              if (pending) return;
+              const source_ref = { segment_id: segmentId, review_revision: reviewRevision };
+              if (hasSourceConflict && pendingSource?.segment_id === segmentId && pendingSource.review_revision !== reviewRevision) {
+                editLesson({ source_ref });
+                setResolvedSourceConflict(sourceConflictId);
+                document.getElementById("lesson-title")?.focus();
+              } else {
+                addLesson({ body_markdown: text, source_ref });
+              }
+            }} />}
         </div>
         <div role="tabpanel" id="editor-panel-Assessments" aria-labelledby="editor-tab-Assessments" hidden={tab !== "Assessments"}>
           {tab === "Assessments" && <>
@@ -394,6 +546,7 @@ export function CourseEditor({ draft }: { draft: Draft }) {
             <button data-phase-one-action="primary" name="intent" value="save-and-switch" disabled={pending}>Save and switch</button>
             <button data-phase-one-action="secondary" type="button" disabled={pending} onClick={() => {
               setCourseEdits(null);
+              setPendingMedia({});
               setAssessmentEdits(null);
               dialogOpener.current = null;
               dialog.current?.close();

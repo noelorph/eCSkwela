@@ -64,6 +64,7 @@ test("FR-ROLE-02, FR-COURSE-06 and FR-ASSESS-01/03/04 protect reviews, immutable
       const questions = [question("multiple_choice", 1, lessons[0].id), question("true_false", 2, lessons[1].id)];
       let assessment = saved(await client.rpc("create_assessment_draft", {
         p_course_version_id: course.id, p_expected_revision: course.draft_revision,
+        p_request_key: randomUUID(),
       }), revision);
       assessment = await editAssessment(assessment, {
         title: "Course knowledge", questions, policy, required_for_completion: true,
@@ -148,6 +149,7 @@ test("FR-ROLE-02, FR-COURSE-06 and FR-ASSESS-01/03/04 protect reviews, immutable
     saved(await client.rpc("review_assessment_draft", revisionArgs(originalAssessment)), revision);
     const unused = saved(await client.rpc("create_assessment_draft", {
       p_course_version_id: originalCourse.id, p_expected_revision: originalCourse.draft_revision,
+      p_request_key: randomUUID(),
     }), revision);
     expect((await publish(originalCourse, originalAssessment)).error?.code).toBe("PT409");
     expect(await client.rpc("delete_assessment_draft", revisionArgs(unused))).toMatchObject({
@@ -161,14 +163,17 @@ test("FR-ROLE-02, FR-COURSE-06 and FR-ASSESS-01/03/04 protect reviews, immutable
     }), enrollment);
     const attempt = saved(await originalStudent.client.rpc("start_assessment_attempt", {
       p_version_id: originalAssessment.id, p_enrollment_id: pinned.id,
-    }), rowId);
-    for (const question of first.questions) {
+    }), rowId.extend({ answer_revision: z.literal(0) }));
+    for (const [index, question] of first.questions.entries()) {
       expect((await originalStudent.client.rpc("save_attempt_answer", {
-        p_attempt_id: attempt.id, p_question_id: question.id, p_selected_option_id: question.correct_option_id,
+        p_attempt_id: attempt.id, p_expected_answer_revision: index,
+        p_question_id: question.id, p_selected_option_id: question.correct_option_id,
       })).error).toBeNull();
     }
     const resultFields = "id,course_version_id,assessment_version_id,correct_count,question_count,passed,submitted_at";
-    expect((await originalStudent.client.rpc("finalize_assessment_attempt", { p_attempt_id: attempt.id })).error).toBeNull();
+    expect((await originalStudent.client.rpc("finalize_assessment_attempt", {
+      p_attempt_id: attempt.id, p_expected_answer_revision: first.questions.length,
+    })).error).toBeNull();
     const originalResult = await originalStudent.client.from("assessment_attempts").select(resultFields).eq("id", attempt.id).single();
     expect(originalResult).toMatchObject({ error: null, data: {
       course_version_id: originalCourse.id, assessment_version_id: originalAssessment.id, correct_count: 2, question_count: 2,

@@ -5,6 +5,8 @@ import { CourseActionForm } from "@/src/components/courses/course-action-form";
 import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readCourseDraft } from "@/src/lib/courses/authoring";
+import { actionFailure } from "@/src/lib/courses/data-access";
+import { readLatestCourseImport } from "@/src/lib/processing/course-import";
 import { CourseEditor } from "./course-editor";
 
 export const metadata = { title: "Course editor" };
@@ -14,6 +16,10 @@ export default async function Page({ params }: PageProps<"/professor/courses/[ve
   const { versionId } = await params;
   const draft = await readCourseDraft(versionId);
   if (!draft) notFound();
+  const initialImport = draft.course.published_at || draft.course.format !== "text" ? null
+    : await readLatestCourseImport(draft.course.id).catch(() =>
+      actionFailure("UNAVAILABLE", "The latest import could not be loaded. Reload Lessons to check your saved import."),
+    );
   const isCurrentVersion = draft.publishedVersion?.id === draft.course.id;
   const availabilityMessage = draft.availability === "unpublished"
     ? "Study is paused. Student learning records are kept."
@@ -57,7 +63,7 @@ export default async function Page({ params }: PageProps<"/professor/courses/[ve
             <Link href={`/professor/progress/${draft.course.course_id}`} data-phase-one-action="secondary">Course progress</Link>
           </div>
         </section>
-      ) : <CourseEditor draft={draft} />}
+      ) : <CourseEditor draft={draft} initialImport={initialImport} />}
     </>
   );
 }

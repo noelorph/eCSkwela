@@ -54,6 +54,7 @@ export type Database = {
       }
       assessment_attempts: {
         Row: {
+          answer_revision: number
           assessment_version_id: string
           attempt_number: number
           correct_count: number | null
@@ -70,6 +71,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          answer_revision?: number
           assessment_version_id: string
           attempt_number: number
           correct_count?: number | null
@@ -86,6 +88,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          answer_revision?: number
           assessment_version_id?: string
           attempt_number?: number
           correct_count?: number | null
@@ -789,6 +792,69 @@ export type Database = {
           },
         ]
       }
+      extraction_runs: {
+        Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
+          confirmed_revision: number | null
+          corrected_text: Json
+          extractor_version: string
+          finished_at: string
+          id: string
+          job_id: string
+          outcome: string
+          review_revision: number
+          source_file_id: string
+          started_at: string
+          warnings: string[]
+        }
+        Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_revision?: number | null
+          corrected_text?: Json
+          extractor_version: string
+          finished_at: string
+          id?: string
+          job_id: string
+          outcome: string
+          review_revision?: number
+          source_file_id: string
+          started_at: string
+          warnings?: string[]
+        }
+        Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_revision?: number | null
+          corrected_text?: Json
+          extractor_version?: string
+          finished_at?: string
+          id?: string
+          job_id?: string
+          outcome?: string
+          review_revision?: number
+          source_file_id?: string
+          started_at?: string
+          warnings?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extraction_runs_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extraction_runs_job_id_source_file_id_fkey"
+            columns: ["job_id", "source_file_id"]
+            isOneToOne: false
+            referencedRelation: "processing_jobs"
+            referencedColumns: ["id", "source_file_id"]
+          },
+        ]
+      }
       lesson_progress: {
         Row: {
           confirmed_at: string
@@ -825,38 +891,229 @@ export type Database = {
           },
         ]
       }
+      lesson_source_refs: {
+        Row: {
+          confirmed_at: string
+          confirmed_by: string
+          confirmed_text: string
+          course_version_id: string
+          lesson_id: string
+          source_review_revision: number
+          source_segment_id: string
+        }
+        Insert: {
+          confirmed_at: string
+          confirmed_by: string
+          confirmed_text: string
+          course_version_id: string
+          lesson_id: string
+          source_review_revision: number
+          source_segment_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          confirmed_by?: string
+          confirmed_text?: string
+          course_version_id?: string
+          lesson_id?: string
+          source_review_revision?: number
+          source_segment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_source_refs_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_source_refs_lesson_id_course_version_id_fkey"
+            columns: ["lesson_id", "course_version_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id", "course_version_id"]
+          },
+          {
+            foreignKeyName: "lesson_source_refs_source_segment_id_fkey"
+            columns: ["source_segment_id"]
+            isOneToOne: false
+            referencedRelation: "source_segments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lessons: {
         Row: {
           body_markdown: string | null
+          caption_file_id: string | null
           course_version_id: string
           id: string
           position: number
           required_for_completion: boolean | null
           title: string | null
+          transcript_markdown: string | null
+          video_file_id: string | null
         }
         Insert: {
           body_markdown?: string | null
+          caption_file_id?: string | null
           course_version_id: string
           id?: string
           position: number
           required_for_completion?: boolean | null
           title?: string | null
+          transcript_markdown?: string | null
+          video_file_id?: string | null
         }
         Update: {
           body_markdown?: string | null
+          caption_file_id?: string | null
           course_version_id?: string
           id?: string
           position?: number
           required_for_completion?: boolean | null
           title?: string | null
+          transcript_markdown?: string | null
+          video_file_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "lessons_caption_file_id_fkey"
+            columns: ["caption_file_id"]
+            isOneToOne: false
+            referencedRelation: "source_files"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "lessons_course_version_id_fkey"
             columns: ["course_version_id"]
             isOneToOne: false
             referencedRelation: "course_versions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_video_file_id_fkey"
+            columns: ["video_file_id"]
+            isOneToOne: false
+            referencedRelation: "source_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      processing_jobs: {
+        Row: {
+          accepted_at: string
+          active_time: string
+          claim_expires_at: string | null
+          deadline_at: string
+          execution_started_at: string | null
+          execution_token: string | null
+          failure_code: string | null
+          finished_at: string | null
+          id: string
+          input_draft_revision: number
+          kind: string
+          live_target_version_id: string | null
+          non_ai_retry_count: number
+          owner_id: string
+          queue_message_id: number
+          request_key: string
+          retry_of_job_id: string | null
+          source_file_id: string
+          source_kind: string | null
+          started_at: string | null
+          state: string
+          target_version_id: string
+        }
+        Insert: {
+          accepted_at: string
+          active_time?: string
+          claim_expires_at?: string | null
+          deadline_at: string
+          execution_started_at?: string | null
+          execution_token?: string | null
+          failure_code?: string | null
+          finished_at?: string | null
+          id?: string
+          input_draft_revision: number
+          kind?: string
+          live_target_version_id?: string | null
+          non_ai_retry_count?: number
+          owner_id: string
+          queue_message_id: number
+          request_key: string
+          retry_of_job_id?: string | null
+          source_file_id: string
+          source_kind?: string | null
+          started_at?: string | null
+          state?: string
+          target_version_id: string
+        }
+        Update: {
+          accepted_at?: string
+          active_time?: string
+          claim_expires_at?: string | null
+          deadline_at?: string
+          execution_started_at?: string | null
+          execution_token?: string | null
+          failure_code?: string | null
+          finished_at?: string | null
+          id?: string
+          input_draft_revision?: number
+          kind?: string
+          live_target_version_id?: string | null
+          non_ai_retry_count?: number
+          owner_id?: string
+          queue_message_id?: number
+          request_key?: string
+          retry_of_job_id?: string | null
+          source_file_id?: string
+          source_kind?: string | null
+          started_at?: string | null
+          state?: string
+          target_version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processing_jobs_live_target_version_id_fkey"
+            columns: ["live_target_version_id"]
+            isOneToOne: false
+            referencedRelation: "course_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "processing_jobs_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "processing_jobs_retry_of_job_id_owner_id_kind_source_file__fkey"
+            columns: [
+              "retry_of_job_id",
+              "owner_id",
+              "kind",
+              "source_file_id",
+              "target_version_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "processing_jobs"
+            referencedColumns: [
+              "id",
+              "owner_id",
+              "kind",
+              "source_file_id",
+              "target_version_id",
+            ]
+          },
+          {
+            foreignKeyName: "processing_jobs_source_file_id_owner_id_source_kind_fkey"
+            columns: ["source_file_id", "owner_id", "source_kind"]
+            isOneToOne: false
+            referencedRelation: "source_files"
+            referencedColumns: ["id", "owner_id", "kind"]
           },
         ]
       }
@@ -1015,6 +1272,94 @@ export type Database = {
           },
         ]
       }
+      source_files: {
+        Row: {
+          bucket_id: string
+          byte_size: number
+          created_at: string
+          id: string
+          kind: string
+          media_type: string
+          media_version_id: string | null
+          object_key: string
+          original_filename: string
+          owner_id: string
+        }
+        Insert: {
+          bucket_id?: string
+          byte_size: number
+          created_at?: string
+          id: string
+          kind: string
+          media_type: string
+          media_version_id?: string | null
+          object_key: string
+          original_filename: string
+          owner_id: string
+        }
+        Update: {
+          bucket_id?: string
+          byte_size?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          media_type?: string
+          media_version_id?: string | null
+          object_key?: string
+          original_filename?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_files_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      source_segments: {
+        Row: {
+          extraction_run_id: string
+          id: string
+          method: string
+          page_number: number | null
+          position: number
+          slide_number: number | null
+          text: string
+          warnings: string[]
+        }
+        Insert: {
+          extraction_run_id: string
+          id?: string
+          method: string
+          page_number?: number | null
+          position: number
+          slide_number?: number | null
+          text: string
+          warnings?: string[]
+        }
+        Update: {
+          extraction_run_id?: string
+          id?: string
+          method?: string
+          page_number?: number | null
+          position?: number
+          slide_number?: number | null
+          text?: string
+          warnings?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_segments_extraction_run_id_fkey"
+            columns: ["extraction_run_id"]
+            isOneToOne: false
+            referencedRelation: "extraction_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       specialisations: {
         Row: {
           id: string
@@ -1106,6 +1451,74 @@ export type Database = {
         Args: { assignment_reason: string; target_id: string }
         Returns: Json
       }
+      authorized_lesson_media: {
+        Args: {
+          p_enrollment_id?: string
+          p_file_id: string
+          p_lesson_id: string
+        }
+        Returns: Json
+      }
+      authorized_source_file: {
+        Args: { p_file_id: string; p_lesson_id?: string }
+        Returns: Json
+      }
+      begin_course_file_upload: {
+        Args: {
+          p_byte_size: number
+          p_content_sha256: string
+          p_kind: string
+          p_media_type: string
+          p_original_filename: string
+          p_owner_id: string
+          p_session_id: string
+          p_version_id: string
+        }
+        Returns: {
+          committed: boolean
+          file_id: string
+          object_key: string
+        }[]
+      }
+      claim_expired_course_file_uploads: {
+        Args: never
+        Returns: {
+          object_key: string
+        }[]
+      }
+      claim_extraction_job: {
+        Args: never
+        Returns: {
+          accepted_at: string
+          active_time: string
+          claim_expires_at: string | null
+          deadline_at: string
+          execution_started_at: string | null
+          execution_token: string | null
+          failure_code: string | null
+          finished_at: string | null
+          id: string
+          input_draft_revision: number
+          kind: string
+          live_target_version_id: string | null
+          non_ai_retry_count: number
+          owner_id: string
+          queue_message_id: number
+          request_key: string
+          retry_of_job_id: string | null
+          source_file_id: string
+          source_kind: string | null
+          started_at: string | null
+          state: string
+          target_version_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "processing_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_password_recovery: {
         Args: { target_form_id: string; target_handle_digest: string }
         Returns: boolean
@@ -1126,7 +1539,11 @@ export type Database = {
         }
       }
       create_assessment_draft: {
-        Args: { p_course_version_id: string; p_expected_revision: number }
+        Args: {
+          p_course_version_id: string
+          p_expected_revision: number
+          p_request_key: string
+        }
         Returns: {
           assessment_id: string
           course_id: string | null
@@ -1153,32 +1570,59 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      create_course_draft: {
-        Args: { p_title: string }
-        Returns: {
-          completion_policy: Json | null
-          course_id: string
-          created_at: string
-          draft_revision: number
-          format: string
-          id: string
-          published_at: string | null
-          published_by: string | null
-          reviewed_at: string | null
-          reviewed_by: string | null
-          reviewed_revision: number | null
-          summary: string | null
-          title: string | null
-          updated_at: string
-          version_number: number
-        }
-        SetofOptions: {
-          from: "*"
-          to: "course_versions"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      create_course_draft:
+        | {
+            Args: { p_title: string }
+            Returns: {
+              completion_policy: Json | null
+              course_id: string
+              created_at: string
+              draft_revision: number
+              format: string
+              id: string
+              published_at: string | null
+              published_by: string | null
+              reviewed_at: string | null
+              reviewed_by: string | null
+              reviewed_revision: number | null
+              summary: string | null
+              title: string | null
+              updated_at: string
+              version_number: number
+            }
+            SetofOptions: {
+              from: "*"
+              to: "course_versions"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { p_format: string; p_title: string }
+            Returns: {
+              completion_policy: Json | null
+              course_id: string
+              created_at: string
+              draft_revision: number
+              format: string
+              id: string
+              published_at: string | null
+              published_by: string | null
+              reviewed_at: string | null
+              reviewed_by: string | null
+              reviewed_revision: number | null
+              summary: string | null
+              title: string | null
+              updated_at: string
+              version_number: number
+            }
+            SetofOptions: {
+              from: "*"
+              to: "course_versions"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       create_diagnostic_draft: {
         Args: never
         Returns: {
@@ -1245,9 +1689,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      extraction_job_status: {
+        Args: { p_cancel?: boolean; p_job_id?: string; p_version_id?: string }
+        Returns: Json
+      }
       finalize_assessment_attempt: {
-        Args: { p_attempt_id: string }
+        Args: { p_attempt_id: string; p_expected_answer_revision: number }
         Returns: {
+          answer_revision: number
           assessment_version_id: string
           attempt_number: number
           correct_count: number | null
@@ -1270,15 +1719,44 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      finalize_lesson_media: {
+        Args: {
+          p_byte_size: number
+          p_id: string
+          p_kind: string
+          p_media_type: string
+          p_object_key: string
+          p_original_filename: string
+          p_owner_id: string
+          p_session_id: string
+          p_version_id: string
+        }
+        Returns: string
+      }
+      finalize_source_file: {
+        Args: {
+          p_byte_size: number
+          p_id: string
+          p_kind: string
+          p_media_type: string
+          p_original_filename: string
+          p_owner_id: string
+          p_session_id: string
+          p_version_id: string
+        }
+        Returns: string
+      }
       navigate_assessment_attempt: {
         Args: {
           p_attempt_id: string
           p_destination_question_id?: string
+          p_expected_answer_revision: number
           p_question_id?: string
           p_selected_option_id?: string
         }
         Returns: string
       }
+      owned_lesson_sources: { Args: { p_version_id: string }; Returns: Json }
       professor_course_roster: {
         Args: { p_course_id: string }
         Returns: {
@@ -1443,6 +1921,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_extraction: {
+        Args: {
+          p_confirm?: boolean
+          p_corrected_text?: Json
+          p_expected_draft_revision?: number
+          p_expected_review_revision?: number
+          p_run_id: string
+        }
+        Returns: Json
+      }
       revise_course: {
         Args: { p_course_id: string; p_expected_published_version_id: string }
         Returns: {
@@ -1504,6 +1992,7 @@ export type Database = {
       save_attempt_answer: {
         Args: {
           p_attempt_id: string
+          p_expected_answer_revision: number
           p_question_id: string
           p_selected_option_id: string
         }
@@ -1547,6 +2036,7 @@ export type Database = {
       start_assessment_attempt: {
         Args: { p_enrollment_id?: string; p_version_id: string }
         Returns: {
+          answer_revision: number
           assessment_version_id: string
           attempt_number: number
           correct_count: number | null
@@ -1569,6 +2059,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      start_extraction: {
+        Args: {
+          p_expected_revision: number
+          p_request_key: string
+          p_retry_of_job_id?: string
+          p_source_file_id: string
+          p_version_id: string
+        }
+        Returns: string
+      }
       store_password_recovery: {
         Args: {
           target_form_id: string
@@ -1577,6 +2077,18 @@ export type Database = {
           target_token_fingerprint: string
         }
         Returns: string
+      }
+      transition_extraction_job: {
+        Args: {
+          p_execution_token: string
+          p_extractor_version?: string
+          p_failure_code?: string
+          p_job_id: string
+          p_outcome?: string
+          p_segments?: Json
+          p_warnings?: string[]
+        }
+        Returns: boolean
       }
       verify_course_completion: {
         Args: { p_enrollment_id: string }

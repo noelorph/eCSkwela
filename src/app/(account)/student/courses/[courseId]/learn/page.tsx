@@ -4,6 +4,7 @@ import { startAssessment } from "@/src/app/actions/course-learning";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
 import { requireCoursePageRole } from "@/src/components/courses/course-page-access";
 import { LessonMarkdown } from "@/src/components/courses/lesson-markdown";
+import { VideoLesson } from "@/src/components/courses/video-lesson";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentCourse, readStudentStudy } from "@/src/lib/learning/student";
 import { AssessmentHistory } from "../../../assessment-history";
@@ -51,7 +52,11 @@ export default async function Page({ params, searchParams }: PageProps<"/student
               <p className="text-sm font-semibold text-slate-600">Lesson {selected + 1} of {lessons.length}</p>
               <LessonHeading key={lesson.id} title={lesson.title} />
             </div>
-            <LessonMarkdown source={lesson.body_markdown ?? ""} />
+            {course.format === "video" ? (
+              <VideoLesson key={`video-${lesson.id}`} lessonId={lesson.id} enrollmentId={enrollment.id}
+                videoFileId={lesson.video_file_id} captionFileId={lesson.caption_file_id}
+                transcript={lesson.transcript_markdown} label={`${lesson.title ?? "Lesson"} video`} />
+            ) : <LessonMarkdown source={lesson.body_markdown ?? ""} />}
             {lesson.required_for_completion && (
               <LessonCompletion key={lesson.id} courseId={course.id} enrollmentId={enrollment.id}
                 lessonId={lesson.id} confirmed={lesson.confirmed} />

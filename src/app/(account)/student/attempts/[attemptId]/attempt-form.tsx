@@ -3,13 +3,14 @@
 import { startTransition, useActionState, useEffect, useRef, useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import { navigateAssessment, submitAssessment } from "@/src/app/actions/course-learning";
-import { CourseActionFeedback, CourseFailureReference } from "@/src/components/courses/course-action-form";
+import { CourseActionFeedback } from "@/src/components/courses/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
+import type { CourseActionState } from "@/src/lib/courses/action-state";
 
 type NavigationState = {
+  failure?: Extract<CourseActionState, { status: "error" }>;
   message?: string;
   destination?: string;
-  reference?: string;
 };
 
 async function moveAttempt(_previous: NavigationState, form: FormData): Promise<NavigationState> {
@@ -17,10 +18,17 @@ async function moveAttempt(_previous: NavigationState, form: FormData): Promise<
   const destination = typeof value === "string" ? value : undefined;
   try {
     const state = await navigateAssessment({ status: "idle" }, form);
-    return state.status === "error" ? { message: state.message, destination, reference: state.request_id } : {};
+    if (state.status !== "error") return {};
+    return { failure: state, destination: state.code === "STALE_REVISION" ? undefined : destination };
   } catch {
     return { message: "Your progress could not be confirmed. Try saving again.", destination };
   }
+}
+
+function NavigationFeedback({ state }: { state: NavigationState }) {
+  if (state.failure) return <CourseActionFeedback state={state.failure} />;
+  if (!state.message) return null;
+  return <div className="phase-one-error-summary"><Feedback kind="error" focus>{state.message}</Feedback></div>;
 }
 
 function StepHeading({ title }: { title: string }) {
@@ -36,8 +44,9 @@ type Question = {
   selected_option_id: string | null;
 };
 
-export function AttemptForm({ attemptId, question, number, total, previous, next, overview }: {
+export function AttemptForm({ attemptId, answerRevision, question, number, total, previous, next, overview }: {
   attemptId: string;
+  answerRevision: number;
   question: Question;
   number: number;
   total: number;
@@ -47,13 +56,14 @@ export function AttemptForm({ attemptId, question, number, total, previous, next
 }) {
   const [editedSelection, setEditedSelection] = useState<string | null>(null);
   const [state, move, pending] = useActionState(moveAttempt, {});
+  const blocked = pending || state.failure?.code === "STALE_REVISION";
   const selection = editedSelection ?? question.selected_option_id;
   const hasUnsavedAnswer = editedSelection !== null && editedSelection !== question.selected_option_id;
 
   function handleMove(event: SubmitEvent<HTMLFormElement>) {
     // A React form action resets the controls even when it returns a recoverable error.
     event.preventDefault();
-    if (pending) return;
+    if (blocked) return;
     const form = new FormData(event.currentTarget, event.submitter);
     startTransition(() => move(form));
   }
@@ -63,13 +73,14 @@ export function AttemptForm({ attemptId, question, number, total, previous, next
       <StepHeading title={`Question ${number} of ${total}`} />
       <form onSubmit={handleMove} method="post" className="grid gap-4" aria-busy={pending}>
         <input name="attempt_id" type="hidden" value={attemptId} />
+        <input name="answer_revision" type="hidden" value={answerRevision} />
         {hasUnsavedAnswer && (
           <>
             <input name="question_id" type="hidden" value={question.id} />
             <input name="selected_option_id" type="hidden" value={editedSelection} />
           </>
         )}
-        <fieldset disabled={pending} className="grid min-w-0 gap-2">
+        <fieldset disabled={blocked} className="grid min-w-0 gap-2">
           <legend className="mb-3 font-semibold">{question.prompt}</legend>
           {question.options.map((option) => (
             <label key={option.id}
@@ -83,25 +94,24 @@ export function AttemptForm({ attemptId, question, number, total, previous, next
         </fieldset>
         <div className="flex flex-wrap gap-2">
           {previous && (
-            <button type="submit" name="destination" value={previous} disabled={pending}
+            <button type="submit" name="destination" value={previous} disabled={blocked}
               data-phase-one-action="secondary">Previous</button>
           )}
           {next && (
-            <button type="submit" name="destination" value={next} disabled={pending}
+            <button type="submit" name="destination" value={next} disabled={blocked}
               data-phase-one-action="primary">Next</button>
           )}
-          <button type="submit" name="destination" value="review" disabled={pending}
+          <button type="submit" name="destination" value="review" disabled={blocked}
             data-phase-one-action={next ? "secondary" : "primary"}>Review answers</button>
         </div>
-        {!pending && state.message && (
-          <div className="phase-one-error-summary">
-            <Feedback kind="error" focus>{state.message}</Feedback>
-            {state.reference && <CourseFailureReference reference={state.reference} />}
+        {!pending && (
+          <>
+            <NavigationFeedback state={state} />
             {state.destination && (
               <button type="submit" name="destination" value={state.destination}
-                className="mt-2" data-phase-one-action="secondary">Retry saving</button>
+                className="justify-self-start" data-phase-one-action="secondary">Retry saving</button>
             )}
-          </div>
+          </>
         )}
       </form>
       {pending && <p role="status" className="text-sm text-slate-600">Saving progress…</p>}
@@ -114,13 +124,16 @@ export function AttemptForm({ attemptId, question, number, total, previous, next
   );
 }
 
-export function AttemptReview({ attemptId, questions }: {
+export function AttemptReview({ attemptId, answerRevision, questions }: {
   attemptId: string;
+  answerRevision: number;
   questions: ReadonlyArray<{ id: string; answered: boolean }>;
 }) {
   const [state, move, moving] = useActionState(moveAttempt, {});
   const [submission, submit, submitting] = useActionState(submitAssessment, { status: "idle" });
   const pending = moving || submitting;
+  const blocked = pending || state.failure?.code === "STALE_REVISION" ||
+    (submission.status === "error" && submission.code === "STALE_REVISION");
   const unanswered = questions.filter((question) => !question.answered).length;
 
   return (
@@ -129,6 +142,7 @@ export function AttemptReview({ attemptId, questions }: {
       <p>{questions.length - unanswered} of {questions.length} questions answered.</p>
       <form action={move} aria-busy={moving} className="grid gap-3">
         <input name="attempt_id" type="hidden" value={attemptId} />
+        <input name="answer_revision" type="hidden" value={answerRevision} />
         <ol className="divide-y divide-slate-200 rounded-xl border border-slate-300 px-4">
           {questions.map((question, index) => (
             <li key={question.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
@@ -138,17 +152,12 @@ export function AttemptReview({ attemptId, questions }: {
                   {question.answered ? "Answered" : "Unanswered"}
                 </p>
               </div>
-              <button type="submit" name="destination" value={question.id} disabled={pending}
+              <button type="submit" name="destination" value={question.id} disabled={blocked}
                 data-phase-one-action="secondary">Edit question {index + 1}</button>
             </li>
           ))}
         </ol>
-        {!pending && state.message && (
-          <div className="phase-one-error-summary">
-            <Feedback kind="error" focus>{state.message}</Feedback>
-            {state.reference && <CourseFailureReference reference={state.reference} />}
-          </div>
-        )}
+        {!pending && <NavigationFeedback state={state} />}
       </form>
       {pending && <p role="status" className="text-sm text-slate-600">
         {submitting ? "Submitting answers…" : "Opening question…"}
@@ -156,7 +165,8 @@ export function AttemptReview({ attemptId, questions }: {
       {unanswered > 0 && <p className="text-sm text-slate-600">Answer every question before submitting.</p>}
       <form action={submit} aria-busy={submitting} className="grid justify-items-start gap-3">
         <input name="attempt_id" type="hidden" value={attemptId} />
-        <button type="submit" data-phase-one-action="primary" disabled={pending || unanswered > 0}>Submit answers</button>
+        <input name="answer_revision" type="hidden" value={answerRevision} />
+        <button type="submit" data-phase-one-action="primary" disabled={blocked || unanswered > 0}>Submit answers</button>
         {!submitting && <CourseActionFeedback state={submission} />}
       </form>
     </>

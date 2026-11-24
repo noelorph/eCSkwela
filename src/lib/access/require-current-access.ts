@@ -1,5 +1,6 @@
 import "server-only";
-import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, isAuthSessionMissingError } from "@supabase/supabase-js";
+import type { AuthError } from "@supabase/supabase-js";
 import { createClient, hasAuthSessionCookie } from "@/src/lib/supabase/server";
 
 type Role = "student" | "professor" | "admin";
@@ -14,7 +15,13 @@ export type CurrentAccess = {
 type AccessResult =
   | { status: "granted"; access: CurrentAccess }
   | { status: "sign-in-required"; reason: "expired" | "unavailable" }
-  | { status: "denied" };
+  | { status: "denied"; reason?: "provider-unavailable" };
+
+export function isAuthProviderUnavailable(error: AuthError | null): boolean {
+  // The Auth SDK leaves the status unset when it cannot read an error response.
+  return error?.name === "AuthUnknownError" || isAuthRetryableFetchError(error) ||
+    error?.status === 429 || (error?.status ?? 0) >= 500;
+}
 
 export async function requireCurrentAccess(
   operationClient?: CurrentAccess["client"],
@@ -30,10 +37,16 @@ export async function readCurrentAccess(operationClient?: CurrentAccess["client"
     if (error?.code === "session_expired" || (isAuthSessionMissingError(error) && await hasAuthSessionCookie())) {
       return { status: "sign-in-required", reason: "expired" };
     }
+    if (isAuthProviderUnavailable(error)) {
+      return { status: "denied", reason: "provider-unavailable" };
+    }
     return { status: "denied" };
   }
 
-  const { data: state, error: accessError } = await client.rpc("sign_in_access_state");
+  const { data: state, error: accessError, status } = await client.rpc("sign_in_access_state");
+  if (accessError && (status === 0 || status === 429 || status >= 500)) {
+    return { status: "denied", reason: "provider-unavailable" };
+  }
   // Auth can still verify the identity after the database session has expired.
   if (!accessError && state === null) return { status: "sign-in-required", reason: "unavailable" };
   if (accessError || (state !== "student" && state !== "professor" && state !== "admin")) {

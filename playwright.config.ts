@@ -20,7 +20,8 @@ if (!process.env.ECSKWELA_TEST_FAILURE_DIR) {
 // Live Auth links use the hosted test project's existing localhost Site URL.
 const liveEmail = Boolean(process.env.ECSKWELA_SMTP_TEST_EMAIL && process.env.ECSKWELA_SMTP_MAILBOX_SOCKET);
 const hostname = liveEmail ? "localhost" : "127.0.0.1";
-const port = liveEmail ? 3000 : 3100;
+const port = liveEmail ? 3000 : Number(process.env.ECSKWELA_TEST_PORT ?? 3100);
+if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error("Choose a valid loopback test port.");
 const baseURL = `http://${hostname}:${port}`;
 const failurePreloader = pathToFileURL(resolve("tests/support/controlled-provider-failures.mjs")).href;
 const webServerOptions = [process.env.NODE_OPTIONS, `--import=${failurePreloader}`].filter(Boolean).join(" ");
@@ -40,9 +41,14 @@ export default defineConfig({
   webServer: {
     command: `${buildCommand} && npm run start -- --hostname ${hostname} --port ${port}`,
     env: {
+      APP_ORIGIN: baseURL,
       NEXT_PUBLIC_SUPABASE_URL: origin,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SUPABASE_URL: origin,
+      SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SUPABASE_SECRET_KEY: process.env.ECSKWELA_TEST_APP_SUPABASE_SECRET_KEY ?? "",
       SUPABASE_SERVICE_ROLE_KEY: "",
+      ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN: "",
       ECSKWELA_DIAGNOSTIC_ASSESSMENT_ID: process.env.ECSKWELA_TEST_DIAGNOSTIC_ASSESSMENT_ID,
       PASSWORD_RECOVERY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       NODE_OPTIONS: webServerOptions,

@@ -7,8 +7,20 @@ import type { Tables } from "@/src/lib/supabase/database.types";
 import { readAllCourseData, readCourseAccess, readCourseData } from "./data-access";
 
 const courseSummaryFields = "id, course_id, title, summary, version_number, published_at, draft_revision";
-const lessonFields = "id, position, title, body_markdown, required_for_completion";
+const lessonFields = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
 const completionPolicy = z.object({ version: z.literal(1), lesson_confirmation: z.literal("student") });
+const lessonSource = z.object({
+  lesson_id: z.uuid(),
+  source_file_id: z.uuid(),
+  original_filename: z.string(),
+  confirmed_text: z.string(),
+  source_review_revision: z.number().int().nonnegative(),
+  confirmed_at: z.iso.datetime({ offset: true }),
+  position: z.number().int().positive(),
+  page_number: z.number().int().positive().nullable(),
+  slide_number: z.number().int().positive().nullable(),
+  method: z.enum(["native", "ocr"]),
+});
 
 export type OwnedCourseSummary = Pick<Tables<"course_versions">,
   "id" | "course_id" | "title" | "summary" | "version_number" | "published_at" | "draft_revision">;
@@ -58,7 +70,7 @@ export async function readCourseDraft(versionId: string) {
     .eq("id", versionId)
     .maybeSingle();
   const courseRow = readCourseData(courseResponse);
-  if (!courseRow || courseRow.format !== "text") return null;
+  if (!courseRow) return null;
   const { owner_course: ownerCourse, ...version } = courseRow;
   const publishedVersion = ownerCourse.published;
   const parsedCompletionPolicy = completionPolicy.safeParse(version.completion_policy);
@@ -66,7 +78,7 @@ export async function readCourseDraft(versionId: string) {
 
   const [
     lessons, assessmentRows, topics, specialisations, catalogue,
-    courseTopics, courseSpecialisations, prerequisites,
+    courseTopics, courseSpecialisations, prerequisites, sources,
   ] = await Promise.all([
     readAllCourseData((first, last) => client.from("lessons").select(lessonFields, { count: "exact" })
       .eq("course_version_id", versionId).order("position").range(first, last)),
@@ -93,6 +105,10 @@ export async function readCourseDraft(versionId: string) {
     readAllCourseData((first, last) => client.from("course_prerequisites")
       .select("prerequisite_course_id", { count: "exact" }).eq("course_version_id", versionId)
       .order("prerequisite_course_id").range(first, last)),
+    course.format === "text" && course.published_at === null
+      ? client.rpc("owned_lesson_sources", { p_version_id: versionId })
+        .then((response) => z.array(lessonSource).parse(readCourseData(response)))
+      : [],
   ]);
   const assessments = await Promise.all(assessmentRows.map(async (assessment) => ({
     ...assessment,
@@ -105,6 +121,7 @@ export async function readCourseDraft(versionId: string) {
     publishedVersion,
     availability: ownerCourse.availability,
     lessons,
+    lessonSources: { ...Object.groupBy(sources, (source) => source.lesson_id) },
     assessments,
     topicChoices: topics,
     specialisationChoices: specialisations,

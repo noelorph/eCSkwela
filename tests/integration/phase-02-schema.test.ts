@@ -111,7 +111,7 @@ test("FR-ROLE-02, FR-COURSE-06, and FR-ASSESS-01 protect draft ownership, curren
     for (const operation of [
       student.client.rpc("enroll_in_course", { p_course_id: missingId }),
       student.client.rpc("start_assessment_attempt", { p_version_id: missingId }),
-      student.client.rpc("finalize_assessment_attempt", { p_attempt_id: missingId }),
+      student.client.rpc("finalize_assessment_attempt", { p_attempt_id: missingId, p_expected_answer_revision: 0 }),
       student.client.rpc("verify_course_completion", { p_enrollment_id: missingId }),
     ]) {
       expect((await operation).error?.code).toBe("42501");
@@ -159,6 +159,7 @@ test("FR-ROLE-02, FR-COURSE-06, and FR-ASSESS-01 protect draft ownership, curren
 
     const createdAssessment = await professor.client.rpc("create_assessment_draft", {
       p_course_version_id: draft.id, p_expected_revision: savedDraft.draft_revision,
+      p_request_key: randomUUID(),
     });
     expect(createdAssessment.error).toBeNull();
     const assessment = singletonDraftSchema.parse(createdAssessment.data);

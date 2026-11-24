@@ -1,0 +1,15 @@
+---
+phase: 03-files-and-processing
+plan: "02"
+status: complete
+---
+
+# Plan 03-02 summary
+
+An approved professor can send a raw PDF to `POST /api/files/uploads/{draftId}` from their own editable text draft. The request uses the ordinary session cookie, the same Origin and `Content-Type: application/pdf`. Set `X-File-Name` to `encodeURIComponent(file.name)`. The 201 receipt exposes `id`, `kind`, `original_filename`, `media_type` and `byte_size`. No object keys or Storage URLs cross the browser boundary.
+
+- `GET /api/files/{fileId}` rechecks the current owner and streams the original as a PDF attachment with a UTF-8 filename, `private, no-store` and `nosniff`. The app returns bounded errors with `code`, `message` and `request_id`, with field errors for applicable rejected uploads. The installed Next.js response adapter owns the streamed body framing.
+- The upload route checks current access and draft ownership before consuming bytes. Its dedicated Proxy exclusion preserves the original stream. It rejects an overage before the sender finishes the body. The app verifies the file structure needed at intake and leaves deeper validation to processing. After Storage success the private finalizer rechecks the owner's session and draft. An uncertain provider response uses the same immutable file identity and mismatched bytes cannot complete verification. Unknown final states remain private. A lost browser receipt before job admission has no rediscovery path yet, and an inconclusive provider or cleanup result can leave an unreferenced private object.
+- The guarded Next.js 16.4.6 app ran using `npm run dev -- --hostname 127.0.0.1 --port 3101` on November 22, 2026 on the working tree based on `b8a1c76`. Set `APP_ORIGIN` to the chosen loopback origin and `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to isolated `eCSkwela-test` (`hoshihrcjuklyyhacktd`). The app process receives a separate `SUPABASE_SECRET_KEY`. The fixture runner keeps the test service-role key, provisioning operator, readiness, and CLI environment. Run `ECSKWELA_TEST_APP_BASE_URL=http://127.0.0.1:3101 npm run test:integration -- tests/integration/private-files.test.ts --maxWorkers=1`.
+- The final hosted run passed the labelled 640-byte PDF and exact 10,485,760-byte PDF round trips, the extra byte in a completed stream and in a still-open request, a real disconnected partial upload, wrong type/name and invalid trailer, cross-origin and unrelated role denial, direct Storage denial, suspension, deactivation and session revocation. Existing draft revision and verified originals remained intact. The runner removed the temporary operator and run-scoped fixtures. Earlier attempts exposed the dropped `Content-Length` assertion and the need to separately verify the response before request EOF.
+- Orca reviewed the code and Lessons handoff. Lint, typecheck, 13 focused unit tests and the Webpack production build passed. Turbopack could not bind its internal port in this environment. The text Lessons import UI uses this transfer boundary in Plan 03-03. Media and authenticated range responses belong to Plan 03-05.

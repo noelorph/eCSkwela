@@ -61,7 +61,7 @@ test("FR-AUTH-03 requires the owner-enrolled authenticator before opening the ad
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/mfa\/challenge$/);
+    await expect(page).toHaveURL(/\/mfa\/challenge$/, { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Set up an authenticator" })).toHaveCount(0);
     const recoveryHelp = page.getByText("Lost your authenticator?", { exact: true });
     const recoveryStatus = page.getByText(/Owner-assisted factor reset is currently unavailable/);

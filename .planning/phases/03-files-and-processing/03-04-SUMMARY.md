@@ -1,0 +1,13 @@
+---
+phase: 03-files-and-processing
+plan: "04"
+status: complete
+---
+
+# Plan 03-04 summary
+
+The separate authoring worker retains the database's claim and accounting rules on restart, keeps one supervised extraction slot, and waits for parser exit before reusing that slot. A same-host loopback reservation prevents a second local supervisor. Lessons rechecks the draft's latest accepted job on re-entry, polls every two seconds while visible and online, and offers allowed recovery actions without discarding local correction edits.
+
+- The final focused hosted run of `npm run test:integration -- tests/integration/authoring-recovery.test.ts --maxWorkers=1` passed one test in 168.42 s on November 22, 2026. Test target was isolated `eCSkwela-test` (`hoshihrcjuklyyhacktd`) with a guarded local app, Node 24.22.1 and the separate application and fixture credentials. It verified a real worker restart, exact redelivery identity, at most one transient retry, concurrent cancellation and successful commit, fencing before a read clears an expired token, the 300-second active and 600-second total deadlines with controlled database times, and the expired-claim versus draft-deletion case using two database connections. It also verified owner-visible state, unchanged saved lessons, parser exit before the next job, and run-scoped cleanup. An earlier rerun during shared parser edits failed while waiting for the next job after a cancellation. The later pass used the completed parser and failure-only diagnostics. The earlier cause was unconfirmed.
+- The initial hosted Chromium run of `npm run test:e2e -- tests/e2e/authoring-job-recovery.spec.ts --project=chromium` passed one case in 3.5 minutes on the Webpack production build. A subsequent hosted run on the migrated schema also passed the expanded case. The two-editor regression verified mounted latest-job adoption, protected dirty corrections after another editor saved, and fenced prior responses. The same case covered offline and hidden-panel polling, timeout with a stopped worker, retry after an interrupted response, replacement, role denials, reflow and axe. Earlier reruns exposed a concurrent-build type error, an incorrect test expectation for a correction-save control disabled after a known conflict, and a five-second expectation that expired while the app was still saving. The passing rerun asserted the disabled control and used a bounded wait for the completed save.
+- The controlled tests verify the duration rules and local worker behavior. Reference workloads and device timings remain open under OI-005, OI-019 and OI-028. Manual browser and screen-reader results belong to Plan 03-07.
