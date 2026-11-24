@@ -162,6 +162,9 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
     const originalHeading = "Original practice notes";
     const revisedHeading = "Revised practice notes";
     const firstPrompt = "Which statement describes testing?";
+    const authoredPrompt = `  ${firstPrompt}  `;
+    const authoredOption = "    programBehavior()  ";
+    const authoredExplanation = "    const result = programBehavior();\n    expect(result).toBe(true);\n";
     const secondPrompt = "Can regression tests protect a fix?";
     const original = await createAccount("original", "student");
     const newlyEnrolled = await createAccount("new", "student");
@@ -270,11 +273,11 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
       await expect(page.getByRole("status").filter({ hasText: "Assessment draft deleted." })).toBeVisible();
       await assessment.getByRole("button", { name: "Add assessment", exact: true }).click();
       await assessment.getByLabel("Assessment title", { exact: true }).fill("Review the draft");
-      await assessment.getByLabel("Question prompt", { exact: true }).fill(firstPrompt);
-      await assessment.getByLabel("Option 1", { exact: true }).fill("A check on program behavior");
+      await assessment.getByLabel("Question prompt", { exact: true }).fill(authoredPrompt);
+      await assessment.getByLabel("Option 1", { exact: true }).fill(authoredOption);
       await assessment.getByLabel("Option 2", { exact: true }).fill("A substitute for source code");
       await assessment.getByLabel("Correct option", { exact: true }).selectOption("one");
-      await assessment.getByLabel("Explanation", { exact: true }).fill("Tests check how a program behaves.");
+      await assessment.getByLabel("Explanation", { exact: true }).fill(authoredExplanation);
       await assessment.getByRole("group", { name: "Topics", exact: true })
         .getByRole("checkbox", { name: `${runId}-authoring-topic`, exact: true }).check();
       await assessment.getByRole("group", { name: "Lesson references", exact: true })
@@ -285,6 +288,7 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
       await assessment.getByLabel("Question prompt", { exact: true }).fill(secondPrompt);
       await expect(assessment.getByText(/Missing fields:.*correct/i)).toBeVisible();
       await assessment.getByLabel("Correct option", { exact: true }).selectOption({ label: "True" });
+      await assessment.getByLabel("Explanation", { exact: true }).fill("\t \n");
       await assessment.getByLabel("Passing percentage", { exact: true }).fill("75");
       await assessment.getByLabel("Attempt limit", { exact: true }).fill("2");
       await assessment.getByLabel("Feedback timing", { exact: true }).selectOption("immediate");
@@ -293,12 +297,14 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
       await assessment.getByRole("button", { name: "Save assessment", exact: true }).click();
       await expect(page.getByRole("status").filter({ hasText: "Assessment saved." })).toBeVisible();
 
+      await page.reload();
       await page.getByRole("tab", { name: "Lessons", exact: true }).click();
       const lessons = page.getByRole("tabpanel", { name: "Lessons" });
       await expect(lessons.getByRole("button", { name: `Remove lesson: ${secondLesson}`, exact: true })).toBeDisabled();
       await lessons.getByRole("button", { name: new RegExp(`Review the draft.*${firstPrompt.slice(0, -1)}`) }).click();
-      await expect(assessment.getByLabel("Question prompt", { exact: true })).toHaveValue(firstPrompt);
-      await expect(assessment.getByLabel("Explanation", { exact: true })).toHaveValue("Tests check how a program behaves.");
+      await expect.soft(assessment.getByLabel("Question prompt", { exact: true })).toHaveValue(authoredPrompt);
+      await expect.soft(assessment.getByLabel("Option 1", { exact: true })).toHaveValue(authoredOption);
+      await expect.soft(assessment.getByLabel("Explanation", { exact: true })).toHaveValue(authoredExplanation);
       await expect(assessment.getByRole("group", { name: "Topics", exact: true })
         .getByRole("checkbox", { name: `${runId}-authoring-topic`, exact: true })).toBeChecked();
       await assessment.getByRole("button", { name: "Confirm assessment review", exact: true }).click();
@@ -313,6 +319,15 @@ test("FR-ROLE-02, FR-COURSE-01/06 and FR-ASSESS-01/03/04 persist and review a mi
     const courseId = published.data.course_id;
     const mapped = await owner.client.from("question_topics").select("question_id").eq("topic_id", topic);
     expect(mapped).toMatchObject({ error: null, data: [{ question_id: expect.any(String) }] });
+    const savedAssessment = await owner.client.from("assessment_versions").select("id")
+      .eq("course_version_id", originalVersionId).single();
+    if (savedAssessment.error) throw new Error("Could not read the saved assessment.");
+    expect(await owner.client.rpc("assessment_author_keys", { p_version_id: savedAssessment.data.id })).toMatchObject({
+      error: null, data: expect.arrayContaining([
+        expect.objectContaining({ explanation: authoredExplanation }),
+        expect.objectContaining({ explanation: null }),
+      ]),
+    });
 
     const originalContext = await browser.newContext({ baseURL });
     const newContext = await browser.newContext({ baseURL });

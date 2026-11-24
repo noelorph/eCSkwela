@@ -33,6 +33,7 @@ interface AuthoringFixtures {
   commissionDiagnostic: () => Promise<string>;
   setDiagnosticAvailability: (versionId: string | null) => Promise<void>;
   publishIncompleteDiagnostic: () => Promise<void>;
+  markPreviouslyReviewed: (kind: "course" | "assessment", versionId: string) => Promise<void>;
   setCourseAvailability: (courseId: string, availability: "archived" | "unpublished") => Promise<void>;
 }
 
@@ -176,6 +177,27 @@ export async function withCourseAuthoringFixtures(
             values (version_id, 2, 'true_false', 'Unmapped legacy fixture question');
           end
           $fixture_incomplete_diagnostic$;
+        `);
+      },
+      async markPreviouslyReviewed(kind, versionId) {
+        const id = z.uuid().parse(versionId);
+        const ownedVersion = kind === "course"
+          ? `public.course_versions v join public.courses c on c.id = v.course_id and c.professor_id = '${owner.id}'`
+          : `public.assessment_versions v join public.assessments a on a.id = v.assessment_id and a.author_id = '${owner.id}'`;
+        const versions = kind === "course" ? "public.course_versions" : "public.assessment_versions";
+        await runFixtureSql(`
+          do $fixture_legacy_review$
+          begin
+            update ${versions} target
+            set reviewed_revision = draft_revision, reviewed_by = '${owner.id}', reviewed_at = now()
+            where target.id = '${id}' and target.published_at is null and exists (
+              select 1 from ${ownedVersion} where v.id = target.id
+            ) and exists (
+              select 1 from auth.users where id = '${owner.id}' and starts_with(email, '${runId}-')
+            );
+            if not found then raise exception 'Legacy review requires an unpublished draft in this fixture run'; end if;
+          end
+          $fixture_legacy_review$;
         `);
       },
       async setCourseAvailability(courseId, availability) {

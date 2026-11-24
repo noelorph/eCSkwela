@@ -249,6 +249,7 @@ test("FR-COURSE-03/04 scope original upload, import and status to current ordina
         do $work$
         declare
           claimed public.processing_jobs;
+          rejected_blank boolean := false;
         begin
           if not pg_try_advisory_xact_lock(5250301) then raise exception 'Authoring worker must be quiesced'; end if;
           perform 1 from public.course_versions v join public.courses c on c.id = v.course_id
@@ -274,9 +275,22 @@ test("FR-COURSE-03/04 scope original upload, import and status to current ordina
             or claimed.execution_token is null then raise exception 'Expected a running claim for the retry fixture'; end if;
           if not public.transition_extraction_job(claimed.id, claimed.execution_token)
             then raise exception 'Expected the fixture claim to renew'; end if;
+          begin
+            if not public.transition_extraction_job(claimed.id, claimed.execution_token, 'succeeded', null,
+              'fixture-blank', '{}', jsonb_build_array(jsonb_build_object(
+                'position', 1, 'text', U&'\\0009\\000A\\00A0\\FEFF', 'page_number', 1, 'method', 'native')))
+            then raise exception 'Expected the fixture claim to stay current'; end if;
+            raise exception 'Roll back the blank worker transition probe' using errcode = 'P0099';
+          exception when check_violation then rejected_blank := true;
+            when sqlstate 'P0099' then null;
+          end;
           if not public.transition_extraction_job(claimed.id, claimed.execution_token, 'succeeded', null,
-              'fixture-1', array['partial_text'],
-              '[{"position":1,"text":"Raw fixture text","page_number":1,"method":"native"}]'::jsonb)
+              case when rejected_blank then 'fixture-1' else 'fixture-blank-was-accepted' end, array['partial_text'],
+              '[
+                {"position":1,"text":"Raw fixture text","page_number":1,"method":"native"},
+                {"position":2,"text":"Second fixture text","page_number":2,"method":"ocr"},
+                {"position":3,"text":"","page_number":3,"method":"unreadable"}
+              ]'::jsonb)
             then raise exception 'Expected one fixture result commit'; end if;
           if public.transition_extraction_job(claimed.id, claimed.execution_token)
             then raise exception 'A terminal claim must refuse renewal'; end if;
@@ -293,15 +307,22 @@ test("FR-COURSE-03/04 scope original upload, import and status to current ordina
       expect(result).toMatchObject({ error: null, data: { state: "succeeded" } });
       const extractionRunId = z.object({ extraction_run_id: z.uuid() }).parse(result.data).extraction_run_id;
       const review = await professor.rpc("review_extraction", { p_run_id: extractionRunId });
+      expect.soft(z.object({ extractor_version: z.string() }).parse(review.data).extractor_version,
+        "terminal success rejected a whitespace-only extraction").toBe("fixture-1");
       expect(review).toMatchObject({ error: null, data: {
         id: extractionRunId, job_id: retryId, outcome: "succeeded", warnings: ["partial_text"], review_revision: 0,
-        segments: [{ text: "Raw fixture text", page_number: 1, method: "native" }],
+        segments: [
+          { text: "Raw fixture text", page_number: 1, method: "native" },
+          { text: "Second fixture text", page_number: 2, method: "ocr" },
+          { text: "", page_number: 3, method: "unreadable" },
+        ],
       } });
       expectKeys(review.data, [
         "id", "job_id", "source_file_id", "extractor_version", "outcome", "warnings", "started_at", "finished_at",
         "review_revision", "corrected_text", "confirmed_revision", "confirmed_by", "confirmed_at", "segments",
       ]);
-      const [segment] = z.object({ segments: z.tuple([z.object({ id: z.uuid() }).passthrough()]) })
+      const segmentId = z.object({ id: z.uuid() }).passthrough();
+      const [segment, second, unreadable] = z.object({ segments: z.tuple([segmentId, segmentId, segmentId]) })
         .parse(review.data).segments;
       expectKeys(segment, ["id", "position", "text", "page_number", "slide_number", "method", "warnings"]);
       for (const client of [foreign, learner]) {
@@ -317,22 +338,53 @@ test("FR-COURSE-03/04 scope original upload, import and status to current ordina
       expect(await professor.rpc("review_extraction", { ...reviewArgs, p_confirm: true })).toMatchObject({
         error: null, data: { confirmed_revision: 0, confirmed_by: ownerId },
       });
-      const correction = { ...reviewArgs, p_corrected_text: { [segment.id]: "Corrected fixture text" } };
+      const blank = "\t\n\u00a0\ufeff";
+      const correction = { ...reviewArgs, p_corrected_text: { [segment.id]: blank, [second.id]: "" } };
       expect(await professor.rpc("review_extraction", correction)).toMatchObject({
         error: null, data: {
           review_revision: 1, corrected_text: correction.p_corrected_text,
           confirmed_revision: null, confirmed_by: null, confirmed_at: null,
-          segments: [{ text: "Raw fixture text" }],
+          segments: [{ text: "Raw fixture text" }, { text: "Second fixture text" }, { text: "" }],
         },
       });
       expect((await professor.rpc("review_extraction", correction)).error?.code).toBe("PT409");
       expect((await professor.rpc("review_extraction", { ...reviewArgs, p_confirm: true })).error?.code).toBe("PT409");
+      const editedReview = { ...reviewArgs, p_expected_review_revision: 1 };
+      expect.soft((await professor.rpc("review_extraction", { ...editedReview, p_confirm: true })).error?.code,
+        "corrections replacing all usable text").toBe("23514");
+      const correctedText = `${blank}${"Worked example from the source. ".repeat(10)}${blank}`;
+      expect((await professor.rpc("review_extraction", {
+        ...editedReview, p_corrected_text: { [unreadable.id]: correctedText },
+      })).error?.code).toBe("22023");
       expect(await professor.rpc("review_extraction", {
-        ...reviewArgs, p_expected_review_revision: 1, p_confirm: true,
-      })).toMatchObject({ error: null, data: { confirmed_revision: 1, confirmed_by: ownerId } });
+        ...editedReview, p_corrected_text: { [segment.id]: blank, [second.id]: correctedText },
+      })).toMatchObject({ error: null, data: { review_revision: 2, confirmed_revision: null } });
+      expect(await professor.rpc("review_extraction", {
+        ...reviewArgs, p_expected_review_revision: 2, p_confirm: true,
+      })).toMatchObject({ error: null, data: { confirmed_revision: 2, confirmed_by: ownerId } });
+
+      function createLessonFromSegment(segmentId: string, revision: number) {
+        return owner.client.rpc("save_course_draft", {
+          p_version_id: draft.id, p_expected_revision: revision,
+          p_changes: { lessons: [{
+            id: randomUUID(), position: 1, title: "Source lesson", body_markdown: "Edited lesson text",
+            required_for_completion: true, source_ref: { segment_id: segmentId, review_revision: 2 },
+          }] },
+        });
+      }
+      const blankSource = await createLessonFromSegment(segment.id, draft.draft_revision);
+      expect.soft(blankSource.error?.code, "new provenance from a whitespace-only correction").toBe("PT409");
+      // Continue to the positive control after a failed assertion on the original implementation.
+      const currentRevision = blankSource.error ? draft.draft_revision
+        : fixtureRow(blankSource, z.object({ draft_revision: z.number().int() })).draft_revision;
+      const lessonDraft = fixtureRow(await createLessonFromSegment(second.id, currentRevision),
+        z.object({ draft_revision: z.number().int() }));
+      expect(await owner.client.rpc("owned_lesson_sources", { p_version_id: draft.id })).toMatchObject({
+        error: null, data: [{ confirmed_text: correctedText, source_review_revision: 2, page_number: 2 }],
+      });
 
       expect((await owner.client.rpc("delete_course_draft", {
-        p_version_id: draft.id, p_expected_revision: draft.draft_revision, p_expected_assessment_revisions: {},
+        p_version_id: draft.id, p_expected_revision: lessonDraft.draft_revision, p_expected_assessment_revisions: {},
       })).error).toBeNull();
       expect(await professor.rpc("start_extraction", retryArgs)).toMatchObject({ data: retryId, error: null });
       expect((await professor.rpc("start_extraction", { ...retryArgs, p_request_key: randomUUID() }))

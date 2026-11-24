@@ -29,10 +29,10 @@ export const assessmentVersionForm = z.object({ ...versionFields, course_version
 const draftQuestion = z.object({
   id: z.uuid(),
   type: z.enum(["multiple_choice", "true_false"]).nullable(),
-  prompt: z.string().trim().nullable(),
-  options: z.array(z.object({ id: z.uuid(), text: z.string().trim() })),
+  prompt: z.string().nullable(),
+  options: z.array(z.object({ id: z.uuid(), text: z.string() })),
   correct_option_id: z.uuid().nullable(),
-  explanation: z.string().trim().nullable(),
+  explanation: z.string().nullable(),
   topic_ids: distinctIds,
   lesson_ids: distinctIds,
 }).refine(
@@ -127,7 +127,7 @@ export async function saveAssessmentDraftChanges(
         ...question,
         position: index + 1,
         options: question.options.map((option, optionIndex) => ({ ...option, position: optionIndex + 1 })),
-        explanation: question.explanation || null,
+        explanation: question.explanation?.trim() ? question.explanation : null,
       })),
     },
   });

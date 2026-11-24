@@ -21,6 +21,134 @@ function revisionArgs(draft: z.infer<typeof revision>) {
   return { p_version_id: draft.id, p_expected_revision: draft.draft_revision };
 }
 
+test("FR-COURSE-06 and FR-ASSESS-01 require meaningful learning content for review and first publication", async () => {
+  await withCourseAuthoringFixtures(async ({ runId, owner, createTopic, commissionDiagnostic, markPreviouslyReviewed }) => {
+    const { client } = owner;
+    const blank = "\t\n\u00a0\ufeff";
+    const body = `${blank}## Practice\n\n${"Read this worked example. ".repeat(10)}${blank}`;
+    const completionPolicy = { version: 1, lesson_confirmation: "student" };
+    const makeLesson = () => ({
+      id: randomUUID(), position: 1, title: `${blank}Practice`, body_markdown: body, required_for_completion: true,
+    });
+    const lesson = makeLesson();
+    const material = {
+      title: `${blank}${runId}`, summary: `Learn the basics.${blank}`, lessons: [lesson], completion_policy: completionPolicy,
+    };
+    async function createCourse() {
+      return saved(await client.rpc("create_course_draft", { p_title: runId }), courseVersion);
+    }
+    async function editCourse(course: z.infer<typeof courseVersion>, changes: Json) {
+      return saved(await client.rpc("save_course_draft", { ...revisionArgs(course), p_changes: changes }), courseVersion);
+    }
+    let course = await createCourse();
+    for (const [field, changes] of [
+      ["course title", { ...material, title: blank }],
+      ["course summary", { ...material, summary: "\t\r\n" }],
+      ["lesson title", { ...material, lessons: [{ ...lesson, title: "\u00a0" }] }],
+      ["lesson body", { ...material, lessons: [{ ...lesson, body_markdown: blank }] }],
+    ] satisfies [string, Json][]) {
+      course = await editCourse(course, changes);
+      expect.soft((await client.rpc("review_course_draft", revisionArgs(course))).error?.code, field).toBe("23514");
+    }
+
+    function makeQuestion() {
+      const correct = { id: randomUUID(), position: 1, text: `${blank}A reproducible result` };
+      const other = { id: randomUUID(), position: 2, text: `An unverified result${blank}` };
+      return {
+        id: randomUUID(), position: 1, type: "multiple_choice", prompt: `Which result is useful?${blank}`,
+        options: [correct, other], correct_option_id: correct.id,
+      };
+    }
+    async function createAssessment(course: z.infer<typeof courseVersion>) {
+      return saved(await client.rpc("create_assessment_draft", {
+        p_course_version_id: course.id, p_expected_revision: course.draft_revision, p_request_key: randomUUID(),
+      }), revision);
+    }
+    async function editAssessment(assessment: z.infer<typeof revision>, changes: Json) {
+      return saved(await client.rpc("save_assessment_draft", { ...revisionArgs(assessment), p_changes: changes }), revision);
+    }
+    function publish(course: z.infer<typeof courseVersion>, assessment: z.infer<typeof revision>) {
+      return client.rpc("publish_course", {
+        ...revisionArgs(course), p_expected_assessment_revisions: { [assessment.id]: assessment.draft_revision },
+      });
+    }
+    const fields = { title: `${blank}Course check`, policy, required_for_completion: true };
+    const courseAssessment = await editAssessment(await createAssessment(course), { ...fields, questions: [makeQuestion()] });
+    saved(await client.rpc("review_assessment_draft", revisionArgs(courseAssessment)), revision);
+    await markPreviouslyReviewed("course", course.id);
+    expect.soft((await publish(course, courseAssessment)).error?.code, "previously reviewed blank lesson").toBe("23514");
+    expect(await client.from("courses").select("current_published_version_id").eq("id", course.course_id).single())
+      .toMatchObject({ error: null, data: { current_published_version_id: null } });
+
+    const validLesson = makeLesson();
+    const validCourse = await editCourse(await createCourse(), { ...material, lessons: [validLesson] });
+    saved(await client.rpc("review_course_draft", revisionArgs(validCourse)), courseVersion);
+    const question = makeQuestion();
+    const [correct, other] = question.options;
+    let assessment = await createAssessment(validCourse);
+    for (const [field, changes] of [
+      ["assessment title", { ...fields, title: "\ufeff", questions: [question] }],
+      ["question prompt", { ...fields, questions: [{ ...question, prompt: "\n\t" }] }],
+      ["option text", { ...fields, questions: [{ ...question, options: [correct, { ...other, text: blank }] }] }],
+    ] satisfies [string, Json][]) {
+      assessment = await editAssessment(assessment, changes);
+      expect.soft((await client.rpc("review_assessment_draft", revisionArgs(assessment))).error?.code, field).toBe("23514");
+    }
+
+    await markPreviouslyReviewed("assessment", assessment.id);
+    const legacyAssessmentPublish = await publish(validCourse, assessment);
+    expect.soft(legacyAssessmentPublish.error?.code, "previously reviewed blank option").toBe("23514");
+    expect(await client.from("assessment_versions").select("published_at").eq("id", assessment.id).single())
+      .toMatchObject({ error: null, data: { published_at: null } });
+    const freshLesson = makeLesson();
+    const freshCourse = await editCourse(await createCourse(), { ...material, lessons: [freshLesson] });
+    saved(await client.rpc("review_course_draft", revisionArgs(freshCourse)), courseVersion);
+    const trueOption = { id: randomUUID(), position: 1, text: `${blank}TRUE` };
+    const freshAssessment = await editAssessment(await createAssessment(freshCourse), {
+      ...fields,
+      questions: [makeQuestion(), {
+        id: randomUUID(), position: 2, type: "true_false", prompt: "Can results be reproduced?",
+        options: [trueOption, { id: randomUUID(), position: 2, text: `false${blank}` }],
+        correct_option_id: trueOption.id, explanation: blank, topic_ids: [], lesson_ids: [],
+      }],
+    });
+    const assessmentReview = await client.rpc("review_assessment_draft", revisionArgs(freshAssessment));
+    expect.soft(assessmentReview.error, "true/false options padded with whitespace").toBeNull();
+    if (!assessmentReview.error) {
+      const publishedVersion = courseVersion.extend({ published_at: z.string() });
+      const first = saved(await publish(freshCourse, freshAssessment), publishedVersion);
+      expect(saved(await publish(freshCourse, freshAssessment), publishedVersion)).toEqual(first);
+    }
+    expect(await client.from("lessons").select("body_markdown").eq("id", freshLesson.id).single())
+      .toMatchObject({ data: { body_markdown: body }, error: null });
+
+    const topicId = await createTopic();
+    await commissionDiagnostic();
+    const newDiagnostic = saved(await client.rpc("create_diagnostic_draft"), revision);
+    const diagnosticQuestion = { ...makeQuestion(), topic_ids: [topicId] };
+    const diagnosticFields = {
+      title: `${blank}Foundation check`, policy: { version: 1, feedback: "immediate" }, questions: [diagnosticQuestion],
+    };
+    const diagnostic = await editAssessment(newDiagnostic, {
+      ...diagnosticFields, questions: [{ ...diagnosticQuestion, prompt: blank }],
+    });
+    const diagnosticReview = await client.rpc("review_assessment_draft", revisionArgs(diagnostic));
+    expect.soft(diagnosticReview.error?.code, "blank diagnostic prompt").toBe("23514");
+    await markPreviouslyReviewed("assessment", diagnostic.id);
+    const diagnosticPublish = await client.rpc("publish_diagnostic", revisionArgs(diagnostic));
+    expect.soft(diagnosticPublish.error?.code, "previously reviewed blank diagnostic prompt").toBe("23514");
+    expect(await client.from("assessment_versions").select("published_at").eq("id", diagnostic.id).single())
+      .toMatchObject({ error: null, data: { published_at: null } });
+    if (diagnosticPublish.error) {
+      const complete = await editAssessment(diagnostic, diagnosticFields);
+      saved(await client.rpc("review_assessment_draft", revisionArgs(complete)), revision);
+      const publishedVersion = revision.extend({ published_at: z.string() });
+      const first = saved(await client.rpc("publish_diagnostic", revisionArgs(complete)), publishedVersion);
+      expect(saved(await client.rpc("publish_diagnostic", revisionArgs(complete)), publishedVersion)).toEqual(first);
+    }
+  });
+}, 180_000);
+
 test("FR-ROLE-02, FR-COURSE-06 and FR-ASSESS-01/03/04 protect reviews, immutable learning records and concurrent prerequisite edges", async () => {
   await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount, createTopic }) => {
     const other = await createAccount("other", "professor");

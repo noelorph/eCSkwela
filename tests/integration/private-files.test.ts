@@ -619,7 +619,8 @@ test("FR-COURSE-02 authorizes exact lesson media and enrollment pins before serv
 
       const originalLesson = {
         id: randomUUID(), position: 1, title: "Signal 1", body_markdown: null, required_for_completion: true,
-        video_file_id: videoId, caption_file_id: captionId, transcript_markdown: "The signal changes from blue to yellow.",
+        video_file_id: videoId, caption_file_id: captionId,
+        transcript_markdown: `\t\u00a0${"The signal changes from blue to yellow. ".repeat(6)}\ufeff\n`,
       };
       await assertDenied(await readFileRoute(videoId, originalLesson.id, professor.cookie), 404);
       expect((await client.rpc("save_course_draft", {
@@ -631,6 +632,9 @@ test("FR-COURSE-02 authorizes exact lesson media and enrollment pins before serv
         ...originalLesson, caption_file_id: null,
       }] }), revision);
       expect((await client.rpc("review_course_draft", revisionArgs(draft))).error?.code).toBe("23514");
+      draft = fixtureRow(await save({ lessons: [{ ...originalLesson, transcript_markdown: "\ufeff\u00a0\n" }] }), revision);
+      expect.soft((await client.rpc("review_course_draft", revisionArgs(draft))).error?.code,
+        "video transcript has only whitespace despite both media files being present").toBe("23514");
       draft = fixtureRow(await save({ lessons: [originalLesson] }), revision);
 
       await assertBytes(await readFileRoute(videoId, originalLesson.id, professor.cookie), 200, "video/mp4", video);
