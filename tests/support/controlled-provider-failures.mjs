@@ -1,4 +1,4 @@
-import { access, watch } from "node:fs/promises";
+import { access, watch, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const failureDirectory = process.env.ECSKWELA_TEST_FAILURE_DIR;
@@ -10,6 +10,7 @@ const testEndpoints = new Map([
   ["POST /rest/v1/rpc/read_password_recovery", "recovery-read"],
   ["GET /rest/v1/profiles", "profile-read"],
   ["GET /rest/v1/account_applications", "application-read"],
+  ["POST /rest/v1/rpc/current_application_status", "application-read"],
   ["POST /rest/v1/rpc/review_applications", "review-queue"],
   ["POST /rest/v1/rpc/review_application_rejection_reason", "review-reason"],
   ["POST /rest/v1/rpc/review_application_decision", "review-decision"],
@@ -75,6 +76,18 @@ if (failureDirectory && process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
       }]);
     }
     if (endpoint === "application-read" && await marked("application-missing")) return Response.json([]);
+    if (endpoint === "application-read" && await marked("application-invalid")) {
+      return Response.json([{
+        requested_role: "student",
+        status: "approved",
+        approved_role: "professor",
+        rejection_reason: null,
+      }]);
+    }
+    if (endpoint === "application-read" && await marked("application-decision")) {
+      await writeFile(join(failureDirectory, "application-decision-arrived"), "", { mode: 0o600 });
+      await waitForRelease("application-decision");
+    }
     if (endpoint === "profile-read" && await marked("profile-missing")) return Response.json(null);
     const loading = loadingConditions.get(endpoint);
     if (loading && await marked(loading)) await waitForRelease(loading);

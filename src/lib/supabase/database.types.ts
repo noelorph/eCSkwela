@@ -1653,6 +1653,15 @@ export type Database = {
       }
       current_access_role: { Args: never; Returns: string }
       current_administrator_factor: { Args: never; Returns: string }
+      current_application_status: {
+        Args: never
+        Returns: {
+          approved_role: string
+          rejection_reason: string
+          requested_role: string
+          status: string
+        }[]
+      }
       current_auth_session_is_live: { Args: never; Returns: boolean }
       delete_assessment_draft: {
         Args: { p_expected_revision: number; p_version_id: string }

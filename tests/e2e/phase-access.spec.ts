@@ -50,6 +50,61 @@ test("FR-AUTH-04 shows the same sign-in error for invalid credentials, unconfirm
   }
 });
 
+test("FR-AUTH-02 shows an approval committed during application status refresh", async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const runId = createFixtureRunId();
+  const password = randomUUID();
+  const applicantEmail = `${runId}-refresh@example.com`;
+  const adminEmail = `${runId}-refresh-admin@example.com`;
+  const applicantName = `${runId} Refresh Applicant`;
+  const ids: string[] = [];
+  const adminContext = await browser.newContext({ baseURL });
+  try {
+    ids.push(await createFixtureUser(runId, applicantEmail, password, {
+      full_name: applicantName,
+      requested_role: "student",
+    }));
+    const adminId = await createFixtureUser(runId, adminEmail, password);
+    ids.push(adminId);
+    const { secret } = await provisionFixtureAdministrator(runId, adminId, adminEmail, password);
+
+    await signIn(page, applicantEmail, password);
+    const status = page.getByRole("definition").filter({ hasText: /^Pending review$/ });
+    await expect(status).toBeVisible();
+    const admin = await adminContext.newPage();
+    await signIn(admin, adminEmail, password);
+    await expect(admin).toHaveURL(/\/mfa\/challenge$/);
+    await admin.getByLabel("Authenticator code").fill(authenticatorCode(secret));
+    await admin.getByRole("button", { name: "Verify code" }).click();
+    await expect(admin).toHaveURL(/\/admin$/);
+    await admin.getByRole("link", { name: "Review applications" }).click();
+    await admin.getByRole("link", { name: `Open application for ${applicantName}` }).click();
+    await admin.getByRole("button", { name: "Approve application" }).click();
+    const approval = admin.getByRole("dialog");
+    await approval.getByLabel("Review reason").fill("Approved isolated refresh fixture.");
+
+    await withProviderCondition("application-decision", async (requestArrived) => {
+      await page.getByRole("button", { name: "Refresh status", exact: true }).click();
+      await expect.poll(requestArrived).toBe(true);
+      await expect(status).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
+      await approval.getByRole("button", { name: "Approve application" }).click();
+      await expect(admin.getByRole("status").filter({ hasText: "Application approved." })).toBeVisible();
+    });
+
+    await expect(page.getByRole("definition").filter({ hasText: /^Approved$/ })).toBeVisible();
+    await expect(page).toHaveURL(/\/application-status$/);
+    await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveAttribute("href", "/student");
+  } finally {
+    const cleanup = await Promise.allSettled([
+      adminContext.close(),
+      ...ids.map((id) => deleteFixtureUser(runId, id)),
+    ]);
+    const failures = cleanup.filter((result) => result.status === "rejected");
+    if (failures.length) throw new AggregateError(failures.map((failure) => failure.reason), "Refresh fixture cleanup failed");
+  }
+});
+
 test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist account changes", async ({
   page,
   browser,
@@ -118,7 +173,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
       await expect(main.getByRole("table")).toHaveCount(0);
     });
     await expectAccessiblePage(page);
-    await test.step("E04 shows initial loading and safely handles unavailable or missing application data", async () => {
+    await test.step("E04 shows initial loading and handles unavailable, missing, or inconsistent status", async () => {
       await withProviderCondition("application-loading", async () => {
         await page.goto("/application-status", { waitUntil: "commit" });
         await expect(page.getByRole("status")).toHaveText("Checking your application…");
@@ -132,12 +187,14 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
       });
       await page.getByRole("button", { name: "Try again", exact: true }).click();
       await expect(pendingGuidance).toBeVisible();
-      await withProviderCondition("application-missing", async () => {
-        await page.goto("/application-status");
-        await expect(page).toHaveURL(/\/restricted$/);
-        await expect(page.getByRole("definition")).toHaveCount(0);
-        await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
-      });
+      for (const condition of ["application-missing", "application-invalid"] as const) {
+        await withProviderCondition(condition, async () => {
+          await page.goto("/application-status");
+          await expect(page).toHaveURL(/\/restricted$/);
+          await expect(page.getByRole("definition")).toHaveCount(0);
+          await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
+        });
+      }
     });
     await page.goto("/settings/profile");
     await expect(page.getByText("Sign in with an approved account to view your profile.")).toBeVisible();

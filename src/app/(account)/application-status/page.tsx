@@ -4,13 +4,30 @@ import Link from "next/link";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getSignInAccessState } from "@/src/lib/access/sign-in";
+import { z } from "zod";
 import { createClient } from "@/src/lib/supabase/server";
 import { SignOutForm } from "@/src/components/account/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "./refresh-status-button";
 import "@/src/styles/phase-one.css";
 import styles from "./application-status.module.css";
+
+const applicantRole = z.enum(["student", "professor"]);
+const applicationStatus = z.strictObject({
+  requested_role: applicantRole,
+  status: z.enum(["pending", "approved", "rejected"]),
+  approved_role: applicantRole.nullable(),
+  rejection_reason: z.string().nullable(),
+}).refine(({ requested_role, status, approved_role, rejection_reason }) =>
+  (status === "approved" ? approved_role === requested_role : approved_role === null)
+  && (status === "rejected" || rejection_reason === null),
+);
+
+const statusLabels = {
+  pending: "Pending review",
+  approved: "Approved",
+  rejected: "Rejected",
+};
 
 async function refreshApplicationStatus() {
   "use server";
@@ -40,16 +57,10 @@ async function ApplicationStatus() {
   const { data: identity, error: identityError } = await client.auth.getUser();
   if (identityError || !identity.user?.email_confirmed_at) redirect("/restricted");
 
-  const state = await getSignInAccessState(client);
-  const role = state === "student" || state === "professor" ? state : null;
-  if (!role && state !== "pending" && state !== "rejected") redirect("/restricted");
-
-  const { data: application, error: applicationError } = await client
-    .from("account_applications")
-    .select("requested_role, status")
-    .eq("profile_id", identity.user.id)
+  const { data, error } = await client
+    .rpc("current_application_status")
     .maybeSingle();
-  if (applicationError) {
+  if (error) {
     return (
       <>
         <p role="alert">Application status could not be loaded.</p>
@@ -59,38 +70,28 @@ async function ApplicationStatus() {
       </>
     );
   }
-  if (!application || application.status !== (role ? "approved" : state)) {
-    redirect("/restricted");
-  }
-  if (application.requested_role !== "student" && application.requested_role !== "professor") {
-    redirect("/restricted");
-  }
-  if (role && role !== application.requested_role) redirect("/restricted");
-
-  const status = role ? "Approved" : state === "pending" ? "Pending review" : "Rejected";
-  const rejection = state === "rejected" ? await client.rpc("applicant_rejection_reason") : null;
-  const reason = rejection && !rejection.error && typeof rejection.data === "string"
-    ? rejection.data
-    : null;
+  const application = applicationStatus.safeParse(data);
+  if (!application.success) redirect("/restricted");
+  const { requested_role: requestedRole, status, approved_role: role, rejection_reason: reason } = application.data;
 
   return (
     <>
       <p className={styles.copy}>
-        {state === "pending" && (
-          <>Your {application.requested_role} application is pending review. We’ll let you know when a decision is available.</>
+        {status === "pending" && (
+          <>Your {requestedRole} application is pending review. We’ll let you know when a decision is available.</>
         )}
-        {state === "rejected" && "Your application was not approved."}
+        {status === "rejected" && "Your application was not approved."}
         {role && <>Your application is approved. You can continue to your {role} home.</>}
       </p>
       <dl className={styles.facts}>
         <div>
           <dt>Requested role</dt>
-          <dd>{application.requested_role === "student" ? "Student" : "Professor"}</dd>
+          <dd>{requestedRole === "student" ? "Student" : "Professor"}</dd>
         </div>
         <div>
           <dt>Status</dt>
           <dd aria-live="polite">
-            <span className={styles.status} data-status={application.status}>{status}</span>
+            <span className={styles.status} data-status={status}>{statusLabels[status]}</span>
           </dd>
         </div>
       </dl>

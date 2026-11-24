@@ -5,6 +5,7 @@ import { authenticatorCode } from "../support/authenticator-code";
 import {
   assertHostedTestConfiguration,
   assignFixtureAdministrator,
+  createFixtureRecoveryToken,
   createFixtureRunId,
   createFixtureUser,
   deleteFixtureUser,
@@ -46,7 +47,13 @@ test("FR-AUTH-02 guards applicant and administrator reads of the recorded reject
     expect((await owner.auth.signInWithPassword({ email: ownerEmail, password })).error).toBeNull();
     expect((await other.auth.signInWithPassword({ email: otherEmail, password })).error).toBeNull();
     expect((await anonymous.rpc("applicant_rejection_reason")).error).not.toBeNull();
+    expect((await anonymous.rpc("current_application_status")).error?.code).toBe("42501");
     expect(await owner.rpc("applicant_rejection_reason")).toMatchObject({ data: null, error: null });
+    const pendingStatus = await owner.rpc("current_application_status").maybeSingle();
+    expect(pendingStatus.error).toBeNull();
+    expect(pendingStatus.data).toEqual({
+      requested_role: "student", status: "pending", approved_role: null, rejection_reason: null,
+    });
     const [ownerApplication, otherApplication] = await Promise.all([
       owner.from("account_applications").select("id").single(),
       other.from("account_applications").select("id").single(),
@@ -78,12 +85,18 @@ test("FR-AUTH-02 guards applicant and administrator reads of the recorded reject
       .toMatchObject({ data: { status: "rejected", applied: false }, error: null });
 
     expect(await owner.rpc("applicant_rejection_reason")).toMatchObject({ data: decision.decision_reason, error: null });
+    const rejectedStatus = await owner.rpc("current_application_status").maybeSingle();
+    expect(rejectedStatus.error).toBeNull();
+    expect(rejectedStatus.data).toEqual({
+      requested_role: "student", status: "rejected", approved_role: null, rejection_reason: decision.decision_reason,
+    });
     expect(await owner.rpc("current_access_role")).toMatchObject({ data: null, error: null });
     expect(await owner.from("profiles").select("id").eq("id", ownerId))
       .toMatchObject({ data: [], error: null });
     expect(await owner.from("profiles").update({ full_name: "Denied name change" }).eq("id", ownerId).select("id"))
       .toMatchObject({ data: [], error: null });
     expect(await admin.rpc("applicant_rejection_reason")).toMatchObject({ data: null, error: null });
+    expect(await admin.rpc("current_application_status").maybeSingle()).toMatchObject({ data: null, error: null });
     expect(await owner.from("account_applications").select("requested_role, status").eq("id", ownerApplication.data.id).single())
       .toMatchObject({ data: { requested_role: "student", status: "rejected" }, error: null });
     for (const column of ["reviewed_by", "reviewed_at"]) {
@@ -101,6 +114,11 @@ test("FR-AUTH-02 guards applicant and administrator reads of the recorded reject
     })).error?.code).toBe("PGRST202");
     expect(await other.rpc("sign_in_access_state")).toMatchObject({ data: "pending", error: null });
     expect(await other.rpc("applicant_rejection_reason")).toMatchObject({ data: null, error: null });
+    const otherStatus = await other.rpc("current_application_status").maybeSingle();
+    expect(otherStatus.error).toBeNull();
+    expect(otherStatus.data).toEqual({
+      requested_role: "professor", status: "pending", approved_role: null, rejection_reason: null,
+    });
 
     const rejected = { target_application_id: ownerApplication.data.id };
     expect(await admin.rpc("review_application_rejection_reason", rejected))
@@ -116,6 +134,11 @@ test("FR-AUTH-02 guards applicant and administrator reads of the recorded reject
     expect(await admin.rpc("review_application_decision", {
       application_id: memberApplication.data.id, decision: "approved", decision_reason: runId,
     })).toMatchObject({ data: { status: "approved", applied: true }, error: null });
+    const approvedStatus = await member.rpc("current_application_status").maybeSingle();
+    expect(approvedStatus.error).toBeNull();
+    expect(approvedStatus.data).toEqual({
+      requested_role: "student", status: "approved", approved_role: "student", rejection_reason: null,
+    });
     expect(await admin.rpc("review_application_rejection_reason", { target_application_id: memberApplication.data.id }))
       .toMatchObject({ data: null, error: null });
     const memberFactor = await member.auth.mfa.enroll({ factorType: "totp" });
@@ -126,6 +149,17 @@ test("FR-AUTH-02 guards applicant and administrator reads of the recorded reject
     })).error).toBeNull();
     expect(await member.rpc("current_access_role")).toMatchObject({ data: "student", error: null });
     expect(await member.rpc("review_application_rejection_reason", rejected))
+      .toMatchObject({ data: null, error: null });
+
+    const recovery = createClient(origin, publishableKey, options);
+    const recoveryToken = await createFixtureRecoveryToken(runId, memberEmail);
+    expect((await recovery.auth.verifyOtp({ type: "recovery", token_hash: recoveryToken })).error).toBeNull();
+    expect(await recovery.rpc("current_application_status").maybeSingle()).toMatchObject({ data: null, error: null });
+    const applicantToken = (await member.auth.getSession()).data.session?.access_token;
+    if (!applicantToken) throw new Error("Could not read the approved applicant fixture session");
+    const revokedApplicant = createClient(origin, publishableKey, { accessToken: async () => applicantToken });
+    expect((await member.auth.signOut({ scope: "local" })).error).toBeNull();
+    expect(await revokedApplicant.rpc("current_application_status").maybeSingle())
       .toMatchObject({ data: null, error: null });
 
     const token = (await admin.auth.getSession()).data.session?.access_token;
