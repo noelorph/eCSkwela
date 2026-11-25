@@ -26,8 +26,7 @@ function StepSkeleton({ children }: { children: ReactNode }) {
 export function StudentHomeSkeleton() {
   return (
     <>
-      <h1 className="sr-only">Student home</h1>
-      <p className="sr-only" role="status">Loading student home…</p>
+      <p className="sr-only" role="status">Checking account access…</p>
       <div className={styles.pageHeader} aria-hidden="true">
         <div style={{ display: "grid", gap: "0.5rem" }}>
           <Skeleton width="14rem" height="2rem" />
