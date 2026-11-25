@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { startDiagnostic } from "@/src/app/actions/course-learning";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
@@ -12,17 +10,13 @@ import { ProgressBar } from "@/src/components/ui/progress-bar";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./student-home.module.css";
 
+// Home links to the diagnostic page instead of starting an attempt here: Next keeps Home mounted
+// (hidden) after navigation, and a second "Start diagnostic" button would compete with the page's own.
 function DiagnosticAction({ diagnostic }: { diagnostic: HomeDiagnostic }) {
   const next = diagnosticNextAction(diagnostic);
   if (!next) return null;
-  if (next.kind === "resume") {
-    return <Link href={`/student/attempts/${next.attemptId}`} data-phase-one-action={next.variant}>{next.label}</Link>;
-  }
-  if (!diagnostic.version) return null;
-  return (
-    <CourseActionForm action={startDiagnostic} fields={{ version_id: diagnostic.version.id }} variant={next.variant}
-      showSpinner label={next.label} pendingLabel="Starting diagnostic…" />
-  );
+  const href = next.kind === "resume" ? `/student/attempts/${next.attemptId}` : "/student/diagnostic";
+  return <Link href={href} data-phase-one-action={next.variant}>{next.label}</Link>;
 }
 
 function DiagnosticStatus({ diagnostic }: { diagnostic: HomeDiagnostic }) {
@@ -52,7 +46,12 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
             <span className={styles.stepMarker} aria-hidden="true">{latest ? <Icon name="check" size={16} /> : "1"}</span>
             <div className={styles.stepBody}>
               <div className={styles.stepHead}>
-                <h3><Link href="/student/diagnostic">Diagnostic</Link></h3>
+                {/* One visible "Diagnostic" link per width: the sidebar has it on wide screens,
+                    this title has it on phones, where the sidebar is collapsed. */}
+                <h3>
+                  <Link href="/student/diagnostic" className={styles.phoneOnly}>Diagnostic</Link>
+                  <span className={styles.wideOnly}>Diagnostic</span>
+                </h3>
                 <DiagnosticStatus diagnostic={diagnostic} />
               </div>
               <p className={styles.stepText}>Checks your computer science foundations. Required before a personalised path.</p>

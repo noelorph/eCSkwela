@@ -201,3 +201,10 @@
 .badge h3 { font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif; }
 .badge p { color: var(--subtle-foreground); font: var(--text-meta); }
 .badgeKind { color: var(--success); font: var(--text-label); }
+
+/* Breakpoint matches the app-shell sidebar (48rem). */
+.phoneOnly { display: none; }
+@media (max-width: 47.99rem) {
+  .phoneOnly { display: inline; }
+  .wideOnly { display: none; }
+}
