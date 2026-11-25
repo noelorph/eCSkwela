@@ -4,7 +4,7 @@
 
 Deliver the approved supplementary-learning prototype through five milestones covering secure access, manual reviewed courses and learning, private files and processing, controlled AI and accepted learning paths, and integrated evaluation and demonstration. Each of the 56 formal requirements has one completion-owning phase. [REQUIREMENTS.md](REQUIREMENTS.md) and its owning sources define full acceptance.
 
-Granularity: **standard** (read-only default; no config exists). Phase IDs: **sequential**. The source [root roadmap](../ROADMAP.md) remains provisional, at risk, and unverified. Its windows—November 17–18, 19–20, 21–22, 22–23, and 24–25, 2026—are tentative context, not commitments or new estimates. The demonstration target is November 26, 2026.
+Granularity: **standard** (read-only default; no config exists). Phase IDs: **sequential**. The source [root roadmap](../ROADMAP.md) remains provisional, at risk, and unverified. Its windows—November 17–18, 19–20, 21–22, 22–23, and 24–25, 2026—are tentative context, not commitments or new estimates. The demonstration target is November 27, 2026.
 
 ## Phases
 

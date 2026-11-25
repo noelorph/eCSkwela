@@ -10,7 +10,7 @@ IDs are stable and must not be renumbered when status or classification changes.
 
 Each item's milestone is its affected dependency, not a blanket stop on development. Arrange readiness/evaluation decisions and faculty/student participation early. Approved implementation and clearly labelled fixture-based work can proceed where independent; publication, live use, and acceptance claims wait for their own required inputs and evidence.
 
-Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditional work applies only if its triggering proposal occurs. Deferred work is outside the prototype commitment. Milestones are planned boundaries, not claims that testing, review, or acceptance has succeeded. The demonstration target remains November 26, 2026; the total OpenAI allocation remains $5, with controls defined in SYSTEM_DESIGN.md.
+Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditional work applies only if its triggering proposal occurs. Deferred work is outside the prototype commitment. Milestones are planned boundaries, not claims that testing, review, or acceptance has succeeded. The demonstration target remains November 27, 2026; the total OpenAI allocation remains $5, with controls defined in SYSTEM_DESIGN.md.
 
 ## Register
 
@@ -384,4 +384,4 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Deferred
 - **Responsible:** Unassigned
 - **Owning document:** [GOALS.md](GOALS.md#non-goals)
-- **Must precede:** Before a separately authorised production/service commitment; not required for the November 26, 2026 prototype.
+- **Must precede:** Before a separately authorised production/service commitment; not required for the November 27, 2026 prototype.

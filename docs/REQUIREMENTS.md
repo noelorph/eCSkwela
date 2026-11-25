@@ -13,7 +13,7 @@ eCSkwela is an AI-assisted learning-path recommendation system for computer scie
 Courses may use lessons from official university subjects, but eCSkwela awards supplementary course completion badges and no university academic credits. Learning performance comes from eCSkwela, excluding official university grades. In this prototype, demonstrated skills mean topic readiness evidenced by diagnostics and assessments; these results do not establish practical programming proficiency.
 
 - The users are students, professors, and administrators.
-- The demonstration target is November 26, 2026.
+- The demonstration target is November 27, 2026.
 - The total OpenAI API testing and demonstration budget is $5.
 - OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](../ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
 - The project team prepares original demonstration lessons and diagnostic questions. Professor-role test accounts support functional testing. Actual faculty review is recorded separately.

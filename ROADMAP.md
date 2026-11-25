@@ -1,6 +1,6 @@
 # eCSkwela roadmap
 
-**Updated:** November 21, 2026 · **Finish target:** November 25 · **Demonstration:** November 26
+**Updated:** November 25, 2026 · **Finish target:** November 26 · **Demonstration:** November 27
 
 Phase 1 account and access workflows, schema migrations, and guarded tests are in the repository. Earlier test results are recorded against their original runs. The demonstration target dates are provisional and at risk.
 

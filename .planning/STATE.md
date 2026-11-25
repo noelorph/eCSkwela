@@ -65,7 +65,7 @@ No separate session todos captured. [OPEN_ITEMS.md](../OPEN_ITEMS.md) remains th
 
 - Start early readiness/rubric and faculty/student arrangements under [OI-001](../OPEN_ITEMS.md#oi-001), [OI-002](../OPEN_ITEMS.md#oi-002), [OI-007](../OPEN_ITEMS.md#oi-007), and [OI-008](../OPEN_ITEMS.md#oi-008); independent implementation can proceed.
 - Authentication completion depends on [OI-003](../OPEN_ITEMS.md#oi-003) and [OI-004](../OPEN_ITEMS.md#oi-004). Publication/content, measurement, and live AI depend on their own [roadmap gates](ROADMAP.md#cross-phase-obligations-and-gates), including OI-021 before any paid generation.
-- The November 26 demo and provisional November 25 finish remain at risk. Release and formal acceptance depend on the applicable open items.
+- The November 27 demo and provisional November 26 finish remain at risk. Release and formal acceptance depend on the applicable open items.
 
 ## Deferred Items
 
