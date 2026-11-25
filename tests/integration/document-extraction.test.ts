@@ -1,11 +1,11 @@
 import { createConnection } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, test, vi } from "vitest";
-import { AUTHORING_CPU_PORT, tryReserveAuthoringCpu } from "../../src/lib/processing/authoring-cpu";
+import { AUTHORING_CPU_PORT, tryReserveAuthoringCpu } from "../../src/infrastructure/processing/authoring-cpu";
 import { reserveAuthoringLane } from "../../worker/authoring-lane";
-import { readDocumentBody } from "../../src/lib/source-files/document-body";
-import { documentFormat, DOCUMENT_MEDIA_TYPES, readDocumentFilename } from "../../src/lib/source-files/document-format";
-import type { DocumentFormat } from "../../src/lib/source-files/document-format";
+import { readDocumentBody } from "../../src/infrastructure/files/document-body";
+import { documentFormat, DOCUMENT_MEDIA_TYPES, readDocumentFilename } from "../../src/infrastructure/files/document-format";
+import type { DocumentFormat } from "../../src/infrastructure/files/document-format";
 import { runDocumentSlot } from "../../worker/pdf-slot";
 import { docxFixture, pdfFixture, pptxFixture } from "../fixtures/phase-03/documents/fixtures";
 

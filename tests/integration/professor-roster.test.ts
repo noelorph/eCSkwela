@@ -1,15 +1,15 @@
 import { createClient as createApiClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { readProfessorCourseProgress } from "@/src/lib/learning/professor";
-import type { Database } from "@/src/lib/supabase/database.types";
-import { createClient } from "@/src/lib/supabase/server";
+import { readProfessorCourseProgress } from "@/src/features/learning/progress/professor-progress.server";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
+import { createClient } from "@/src/infrastructure/supabase/server";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration } from "../support/hosted-project";
 import { fixtureRow, publishStudentCourse } from "../support/student-learning-fixtures";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient: vi.fn(), hasAuthSessionCookie: async () => false }));
+vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient: vi.fn(), hasAuthSessionCookie: async () => false }));
 
 test("FR-LEARN-04 reads each enrolled student once when a name changes during the roster read", async () => {
   await withCourseAuthoringFixtures(async ({ runId, password, owner, createAccount }) => {

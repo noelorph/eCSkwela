@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
-import { readCurrentAccess, requireCurrentAccess } from "../../src/lib/access/require-current-access";
-import { readMfaState, verifyTotp } from "../../src/lib/access/mfa";
-import { getSignInDestination } from "../../src/lib/access/sign-in";
+import { readCurrentAccess, requireCurrentAccess } from "../../src/features/accounts/access/require-current-access";
+import { readMfaState, verifyTotp } from "../../src/features/accounts/authentication/mfa/mfa";
+import { getSignInDestination } from "../../src/features/accounts/authentication/sign-in";
 import { authenticatorCode } from "../support/authenticator-code";
 import {
   assertHostedTestConfiguration,
@@ -14,7 +14,7 @@ import {
 } from "../support/hosted-project";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ hasAuthSessionCookie: async () => false }));
+vi.mock("@/src/infrastructure/supabase/server", () => ({ hasAuthSessionCookie: async () => false }));
 
 test("FR-AUTH-04 resolves sign-in from live approval, role, session, and administrator assurance", async () => {
   const { origin, publishableKey } = assertHostedTestConfiguration();

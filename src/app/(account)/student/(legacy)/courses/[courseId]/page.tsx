@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { enrollInCourse, setCourseBookmark } from "@/src/app/actions/course-learning";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { enrollInCourse, setCourseBookmark } from "@/src/features/learning/enrollment/actions";
+import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { listStudentCourseAttemptResults, readStudentCourse } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "@/src/components/learning/assessment-history";
-import { CourseAvailabilityNotice } from "./course-availability-notice";
+import { listStudentCourseAttemptResults } from "@/src/features/assessments/attempts/attempt-results.server";
+import { readStudentCourse } from "@/src/features/courses/catalogue/course-details.server";
+import { AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
+import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/course-availability-notice";
 
 export const metadata = { title: "Course details" };
 

@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
-import { MIN_PASSWORD_LENGTH } from "../src/lib/validation/password.ts";
+import { MIN_PASSWORD_LENGTH } from "../src/features/accounts/authentication/password-schema.ts";
 
 const demoRef = "mabcyssdrnklhzvizoof";
 const testRef = "hoshihrcjuklyyhacktd";

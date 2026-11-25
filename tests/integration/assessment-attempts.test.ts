@@ -1,15 +1,17 @@
 import { createClient as createApiClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { listStudentCourseAttemptResults, readStudentAttempt, readStudentStudy } from "@/src/lib/learning/student";
-import type { Database } from "@/src/lib/supabase/database.types";
-import { createClient } from "@/src/lib/supabase/server";
+import { listStudentCourseAttemptResults } from "@/src/features/assessments/attempts/attempt-results.server";
+import { readStudentAttempt } from "@/src/features/assessments/attempts/student-attempt.server";
+import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
+import { createClient } from "@/src/infrastructure/supabase/server";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration } from "../support/hosted-project";
 import { fixtureRow, publishStudentCourse } from "../support/student-learning-fixtures";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient: vi.fn(), hasAuthSessionCookie: async () => false }));
+vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient: vi.fn(), hasAuthSessionCookie: async () => false }));
 
 const identity = z.object({ id: z.uuid() });
 const attemptRow = identity.extend({

@@ -1,9 +1,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { createAdminClient } from "@supabase/server/core";
 import { z } from "zod";
-import { DOCUMENT_MAX_BYTES } from "../src/lib/source-files/pdf.ts";
-import { documentFormat } from "../src/lib/source-files/document-format.ts";
-import type { Database } from "../src/lib/supabase/database.types.ts";
+import { DOCUMENT_MAX_BYTES } from "../src/infrastructure/files/pdf.ts";
+import { documentFormat } from "../src/infrastructure/files/document-format.ts";
+import type { Database } from "../src/infrastructure/supabase/database.types.ts";
 import { reserveAuthoringLane } from "./authoring-lane.ts";
 import { reconcileExpiredCourseFileUploads } from "./file-reconciliation.ts";
 import { runDocumentSlot } from "./pdf-slot.ts";

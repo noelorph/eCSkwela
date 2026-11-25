@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { courseAssessmentPolicy } from "@/src/lib/assessments/course-policy";
-import type { Database } from "@/src/lib/supabase/database.types";
+import type { courseAssessmentPolicy } from "@/src/features/assessments/course-policy";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
 
 type FixtureClient = SupabaseClient<Database>;
 const draftSchema = z.object({ id: z.uuid(), draft_revision: z.number().int() });

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { isAuthProviderUnavailable, readCurrentAccess } from "@/src/lib/access/require-current-access";
-import { readBoundedBody } from "@/src/lib/source-files/bounded-body";
-import { isLessonMedia, MEDIA_MAX_BYTES, readMediaUpload } from "@/src/lib/source-files/media";
-import { isSameOrigin } from "@/src/lib/source-files/pdf";
-import { fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/lib/source-files/responses";
-import { storeCourseFile } from "@/src/lib/source-files/storage";
+import { isAuthProviderUnavailable, readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readBoundedBody } from "@/src/infrastructure/files/bounded-body";
+import { isLessonMedia, MEDIA_MAX_BYTES, readMediaUpload } from "@/src/infrastructure/files/media";
+import { isSameOrigin } from "@/src/infrastructure/files/pdf";
+import { fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/infrastructure/files/responses";
+import { storeCourseFile } from "@/src/infrastructure/files/storage";
 
 const sessionClaims = z.object({ sub: z.uuid(), session_id: z.uuid() });
 

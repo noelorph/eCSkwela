@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { z } from "zod";
-import type { Database } from "@/src/lib/supabase/database.types";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration } from "../support/hosted-project";
 import { fixtureRow, publishDiagnosticFixture } from "../support/student-learning-fixtures";

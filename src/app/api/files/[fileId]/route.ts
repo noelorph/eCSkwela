@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { readCurrentAccess } from "@/src/lib/access/require-current-access";
-import { documentFormat } from "@/src/lib/source-files/document-format";
-import { documentAttachment } from "@/src/lib/source-files/pdf";
-import { boundStorageResponse, fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/lib/source-files/responses";
-import { openOriginal, documentSource } from "@/src/lib/source-files/storage";
+import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { documentFormat } from "@/src/infrastructure/files/document-format";
+import { documentAttachment } from "@/src/infrastructure/files/pdf";
+import { boundStorageResponse, fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/infrastructure/files/responses";
+import { openOriginal, documentSource } from "@/src/infrastructure/files/storage";
 
 export async function GET(request: Request, context: RouteContext<"/api/files/[fileId]">): Promise<Response> {
   try {

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { readCurrentAccess } from "@/src/lib/access/require-current-access";
-import { lessonMedia } from "@/src/lib/source-files/media";
-import { readByteRange } from "@/src/lib/source-files/media-range";
-import { boundStorageResponse, fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/lib/source-files/responses";
-import { readAuthorizedMediaObjectKey } from "@/src/lib/source-files/storage";
-import { fetchPrivateCourseObject } from "@/src/lib/supabase/privileged";
+import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { lessonMedia } from "@/src/infrastructure/files/media";
+import { readByteRange } from "@/src/infrastructure/files/media-range";
+import { boundStorageResponse, fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/infrastructure/files/responses";
+import { readAuthorizedMediaObjectKey } from "@/src/infrastructure/files/storage";
+import { fetchPrivateCourseObject } from "@/src/infrastructure/supabase/privileged";
 
 const references = z.object({ fileId: z.uuid(), lessonId: z.uuid(), enrollmentId: z.uuid().nullable() });
 

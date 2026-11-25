@@ -1,4 +1,4 @@
-import { readCourseImport } from "@/src/lib/processing/course-import";
+import { readCourseImport } from "@/src/features/courses/imports/course-import.server";
 import { importStatusResponse } from "../response";
 
 export async function GET(_request: Request, context: RouteContext<"/api/authoring/jobs/[jobId]">): Promise<Response> {

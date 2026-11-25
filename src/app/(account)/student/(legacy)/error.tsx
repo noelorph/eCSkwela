@@ -1,6 +1,6 @@
 "use client";
 
-import { LEARNING_WORKSPACE_ERROR_TITLE, LearningWorkspaceErrorBody } from "@/src/components/learning/learning-workspace-error";
+import { LEARNING_WORKSPACE_ERROR_TITLE, LearningWorkspaceErrorBody } from "@/src/features/learning/learning-workspace-error";
 import { PageTitle } from "@/src/components/ui/page-title";
 
 export default function StudentError({ retry }: { retry: () => void }) {

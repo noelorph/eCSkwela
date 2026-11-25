@@ -89,7 +89,7 @@ The Phase 1 inventory reflects the declarations at commit `4c4e2bc` on 2026-11-2
 | `eslint` | `^9` |
 | `eslint-config-next` | `16.4.6` |
 
-Phase 1 uses `@supabase/ssr` for cookie-aware clients and session refresh. The access module verifies the user through `@supabase/supabase-js` `getUser()` and reads current access through the database. `@supabase/server` is declared for the approved composition. The implementation status of that composition is tracked in OI-015. See the [server client](../src/lib/supabase/server.ts), [current access module](../src/lib/access/require-current-access.ts), and [OI-015](../OPEN_ITEMS.md#oi-015).
+Phase 1 uses `@supabase/ssr` for cookie-aware clients and session refresh. The access module verifies the user through `@supabase/supabase-js` `getUser()` and reads current access through the database. `@supabase/server` is declared for the approved composition. The implementation status of that composition is tracked in OI-015. See the [server client](../src/infrastructure/supabase/server.ts), [current access module](../src/features/accounts/access/require-current-access.ts), and [OI-015](../OPEN_ITEMS.md#oi-015).
 
 The CI and demo release workflows pin Node.js `24.22.1` and npm `11.19.1`. The demo release workflow also pins Supabase CLI `3.2.0`, the version recorded in the Phase 1 tooling evidence. Record the exact runtime, browser, and measurement environment used for verification. See [CI](../.github/workflows/ci.yml), the [demo release workflow](../.github/workflows/demo-release.yml), and [testing standards](standards/TESTING.md).
 

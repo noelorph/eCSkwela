@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "../src/lib/supabase/database.types.ts";
+import type { Database } from "../src/infrastructure/supabase/database.types.ts";
 
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const cleanupBatch = z.array(z.object({ object_key: z.string().regex(new RegExp(`^(?:media|${uuid})/${uuid}$`)) })).max(20);

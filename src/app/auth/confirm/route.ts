@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { NextResponse } from "next/server";
-import { emailLinkHead, emailLinkPrompt, emailLinkRedirect, readEmailLinkSubmission } from "@/src/lib/accounts/email-link";
-import { createIsolatedAuthClient } from "@/src/lib/supabase/server";
+import { emailLinkHead, emailLinkPrompt, emailLinkRedirect, readEmailLinkSubmission } from "@/src/features/accounts/authentication/email-link";
+import { createIsolatedAuthClient } from "@/src/infrastructure/supabase/server";
 
 const MAX_CONFIRMATIONS_IN_FLIGHT = 256;
 const confirming = new Set<string>();

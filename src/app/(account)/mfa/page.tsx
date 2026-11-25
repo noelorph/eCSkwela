@@ -1,4 +1,4 @@
-import { MfaView } from "./view";
+import { MfaView } from "@/src/features/accounts/authentication/mfa/view";
 
 export const metadata = { title: "Administrator verification" };
 

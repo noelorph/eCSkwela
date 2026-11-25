@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AuthPanel } from "@/src/components/app-shell/public-frame";
+import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
 import text from "@/src/components/ui/text.module.css";
-import { ResetRequestForm } from "./reset-request-form";
+import { ResetRequestForm } from "@/src/features/accounts/authentication/reset-request-form";
 
 export const metadata = { title: "Reset your password" };
 

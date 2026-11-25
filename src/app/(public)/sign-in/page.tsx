@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthPanel, publicFrameClasses as frame } from "@/src/components/app-shell/public-frame";
+import { AuthPanel, publicFrameClasses as frame } from "@/src/features/accounts/authentication/auth-panel";
 import text from "@/src/components/ui/text.module.css";
-import { SignInForm } from "./sign-in-form";
-import { SignInTitle } from "./sign-in-title";
+import { SignInForm } from "@/src/features/accounts/authentication/sign-in-form";
+import { SignInTitle } from "@/src/features/accounts/authentication/sign-in-title";
 
 const SESSION_MESSAGES = {
   expired: "Your session expired. Sign in again.",

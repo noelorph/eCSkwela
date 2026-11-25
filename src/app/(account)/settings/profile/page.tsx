@@ -3,13 +3,13 @@ import { PageTitle } from "@/src/components/ui/page-title";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { readCurrentAccess } from "@/src/lib/access/require-current-access";
-import { readProfile } from "@/src/lib/accounts/profile";
-import { AccountFacts } from "@/src/components/account/account-facts";
-import { ChangePasswordForm } from "@/src/components/account/change-password-form";
-import { ProfileForm } from "./profile-form";
+import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readProfile } from "@/src/features/accounts/profile/profile.server";
+import { AccountFacts } from "@/src/features/accounts/profile/account-facts";
+import { ChangePasswordForm } from "@/src/features/accounts/authentication/change-password-form";
+import { ProfileForm } from "@/src/features/accounts/profile/profile-form";
 import "@/src/styles/phase-one.css";
-import styles from "./profile.module.css";
+import styles from "@/src/features/accounts/profile/profile.module.css";
 
 export const metadata = { title: "Profile settings" };
 

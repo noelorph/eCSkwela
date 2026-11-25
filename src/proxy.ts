@@ -1,7 +1,7 @@
 import { createServerClient, isChunkLike, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthProviderUnavailable, isTerminalAuthSessionError } from "./lib/access/provider-errors";
-import { authCookieName, hasSessionCookie, SESSION_REFRESH_HEADER, sessionCookieOptions } from "./lib/supabase/session-cookies";
+import { isAuthProviderUnavailable, isTerminalAuthSessionError } from "@/src/features/accounts/access/provider-errors";
+import { authCookieName, hasSessionCookie, SESSION_REFRESH_HEADER, sessionCookieOptions } from "./infrastructure/supabase/session-cookies";
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;

@@ -1,5 +1,5 @@
-import type { CourseImport, ImportError } from "@/src/lib/processing/import-contract";
-import { PRIVATE_FILE_HEADERS } from "@/src/lib/source-files/responses";
+import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
+import { PRIVATE_FILE_HEADERS } from "@/src/infrastructure/files/responses";
 
 const errorStatus = {
   AUTHENTICATION_REQUIRED: 401,

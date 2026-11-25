@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { Icon } from "@/src/components/ui/icon";
 import { PageHeader } from "@/src/components/ui/page-header";
-import { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
-import { listStudentBadges, listStudentEnrollments, readStudentCourseProgress } from "@/src/lib/learning/student";
+import { readStudentDiagnostic } from "@/src/features/assessments/diagnostics/diagnostic";
+import { listStudentBadges } from "@/src/features/learning/progress/badges.server";
+import { listStudentEnrollments } from "@/src/features/learning/enrollment/student-enrollments.server";
+import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
 import { BadgesStrip } from "./badges-strip";
 import { HomeMetrics } from "./home-metrics";
 import { StudentHomeSkeleton } from "./home-skeleton";

@@ -1,10 +1,10 @@
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { listProfessorCourses } from "@/src/lib/courses/authoring";
-import { readCourseAccess } from "@/src/lib/courses/data-access";
-import { CreateCourseDialog } from "./create-course-dialog";
-import { ProfessorCourses } from "./professor-courses";
+import { listProfessorCourses } from "@/src/features/courses/authoring/authoring";
+import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { CreateCourseDialog } from "@/src/features/courses/authoring/create-course-dialog";
+import { ProfessorCourses } from "@/src/features/courses/authoring/professor-courses";
 
 export const metadata = { title: "Professor home" };
 

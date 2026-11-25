@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { ExtractionJobStatus, ExtractionReview } from "@/src/lib/processing/import-contract";
+import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration, assertHostedTestReadiness, isRunOwnedFixture } from "../support/hosted-project";

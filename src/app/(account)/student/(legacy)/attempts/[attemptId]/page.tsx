@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readStudentAttempt } from "@/src/lib/learning/student";
-import { describeAttempts, describeFeedback } from "@/src/components/learning/assessment-policy";
-import { AssessmentDate } from "@/src/components/learning/assessment-history";
-import { AttemptForm, AttemptReview } from "./attempt-form";
+import { readStudentAttempt } from "@/src/features/assessments/attempts/student-attempt.server";
+import { describeAttempts, describeFeedback } from "@/src/features/assessments/assessment-policy";
+import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { AttemptForm, AttemptReview } from "@/src/features/assessments/attempts/attempt-form";
 
 export const metadata = { title: "Assessment attempt" };
 

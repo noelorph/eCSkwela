@@ -1,6 +1,6 @@
-import { isStudyPaused, type CourseState } from "@/src/components/courses/course-status";
+import { isStudyPaused, type CourseState } from "@/src/features/learning/progress/course-status";
 
-// Student home only. Shared course and diagnostic rules live in components/courses and components/learning.
+// Student home only. Shared course and diagnostic rules live in features/learning/progress and features/assessments/diagnostics.
 
 // Enrolments arrive newest first; feature the newest one the student can still study.
 export function selectFeaturedCourse<T extends CourseState>(enrolled: ReadonlyArray<T>): T | null {

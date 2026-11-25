@@ -1,4 +1,4 @@
-import { readLatestCourseImportStatus } from "@/src/lib/processing/course-import";
+import { readLatestCourseImportStatus } from "@/src/features/courses/imports/course-import.server";
 import { importStatusResponse } from "./response";
 
 export async function GET(request: Request): Promise<Response> {

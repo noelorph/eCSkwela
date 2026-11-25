@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readProfessorCourseProgress } from "@/src/lib/learning/professor";
+import { readProfessorCourseProgress } from "@/src/features/learning/progress/professor-progress.server";
 
 export const metadata = { title: "Course progress" };
 

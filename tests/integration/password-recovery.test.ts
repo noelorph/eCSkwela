@@ -5,7 +5,7 @@ import {
   beginPasswordRecovery,
   readPasswordRecoveryForm,
   replaceRecoveredPassword,
-} from "../../src/lib/accounts/password-recovery";
+} from "../../src/features/accounts/authentication/password-recovery";
 import {
   assertHostedTestConfiguration,
   createFixtureRecoveryToken,
@@ -47,7 +47,7 @@ test("FR-AUTH-05 accepts one recovery exchange and one password replacement", as
 
     // A different Vercel instance has a fresh module and client but the same Supabase database.
     vi.resetModules();
-    const nextInstance = await import("../../src/lib/accounts/password-recovery");
+    const nextInstance = await import("../../src/features/accounts/authentication/password-recovery");
     const formId = await nextInstance.readPasswordRecoveryForm(recovery.handle);
     if (!formId) throw new Error("Expected a live recovery context to authorize the form");
     const claimArgs = {

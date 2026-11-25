@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { AuthApiError, createClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
-import { changeAccountPassword } from "../../src/lib/accounts/change-password";
-import { revokeCurrentSession } from "../../src/lib/access/revoke-session";
+import { changeAccountPassword } from "../../src/features/accounts/authentication/change-password";
+import { revokeCurrentSession } from "../../src/features/accounts/authentication/revoke-session";
 import {
   assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRecoveryToken,
   createFixtureRunId, createFixtureUser, deleteFixtureUser,
@@ -11,7 +11,7 @@ import { authenticatorCode } from "../support/authenticator-code";
 
 const createServerClient = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient: createServerClient, hasAuthSessionCookie: async () => false }));
+vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient: createServerClient, hasAuthSessionCookie: async () => false }));
 
 test("FR-AUTH-05/06 and NFR-SEC-01 require password authentication for access and revoke only the current session", async () => {
   const { origin, publishableKey } = assertHostedTestConfiguration();

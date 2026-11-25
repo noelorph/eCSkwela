@@ -33,6 +33,7 @@ npm run build
 
 ## Test structure and conventions
 
+- Keep feature and worker unit tests beside their modules. Cross-feature unit tests live in `tests/unit/`. Vitest discovers both source trees and the central suites.
 - Colocate unit tests as `*.test.ts`/`*.test.tsx`; use `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`, and `tests/fixtures/` for hosted tests, browser workflows, and samples. Create directories when needed.
 - Name the condition and outcome, for example `refuses a stale preview without replacing the accepted path`. Include a requirement ID in the case or suite.
 - Arrange, act through the supported interface, and assert results and stored effects. Specify expected values independently of the implementation.

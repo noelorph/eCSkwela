@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AuthPanel } from "@/src/components/app-shell/public-frame";
+import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
 import text from "@/src/components/ui/text.module.css";
-import { RegistrationForm } from "./registration-form";
+import { RegistrationForm } from "@/src/features/accounts/applications/registration-form";
 
 export const metadata = { title: "Create your account" };
 

@@ -71,9 +71,25 @@ Isolated database tests use the separate hosted `eCSkwela-test` project. Develop
 
 These are responsibility boundaries, not separate services. Administrative actions use the relevant component's rules and produce the audit records required by NFR-SEC-05.
 
+## Source layout
+
+Start in [src/app](src/app) for a URL or in [src/features](src/features) for a workflow. Routes compose features for a role. A student and a professor can reach the same rule through different routes.
+
+| Directory | What lives here |
+| --- | --- |
+| [accounts](src/features/accounts) | Current access checks, sign-in and MFA, registration and application review, profile settings. |
+| [courses](src/features/courses) | Published catalogue and course details, professor draft editing and publication, source import review. Shared course read, form and mutation helpers sit at the feature root. |
+| [assessments](src/features/assessments) | Assessment authoring and policy, questions, attempt actions and results, baseline diagnostics. |
+| [learning](src/features/learning) | Bookmarks and enrollment, pinned lesson study, completion, badges and professor progress views. |
+| [application shell](src/app/_components), [UI primitives](src/components/ui), [global styles](src/styles) | The shell composes account identity and navigation. Shared fields and controls serve all features. Feature-specific CSS modules sit beside their components. |
+| [infrastructure](src/infrastructure) | Supabase clients and generated schema types, private file adapters and format inspection, processing contracts and CPU coordination. |
+| [worker](worker), [migrations](supabase/migrations), [scripts](scripts) | Node queue consumer and extraction threads, chronological database history, operator and release commands. |
+
+For example, a profile edit enters through the [settings page](src/app/(account)/settings/profile/page.tsx). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [attempt actions](src/features/assessments/attempts/actions.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
+
 ## Foundation and access in Phase 1
 
-The Next.js application contains registration and email callbacks, applicant status, administrator application review, role entry pages, and account settings. The accounts modules handle profile, application, and password workflows. The access modules verify identity and use database functions to read current account and session state. The session proxy handles cookie refresh. See [accounts](src/lib/accounts), [access](src/lib/access), and the [protected-operation boundary](docs/SYSTEM_DESIGN.md#protected-operation-boundary).
+The Next.js application contains registration and email callbacks, applicant status, administrator application review, role entry pages, and account settings. The accounts modules handle profile, application, and password workflows. The access modules verify identity and use database functions to read current account and session state. The session proxy handles cookie refresh. See [accounts](src/features/accounts), [access](src/features/accounts/access), and the [protected-operation boundary](docs/SYSTEM_DESIGN.md#protected-operation-boundary).
 
 Supabase Auth owns the identity, session, and factor records. Postgres owns role and approval decisions, enforces the applicable grants and row-level security, and commits each application decision with its audit event. Trusted administrator provisioning uses the owner-operated command and the same protected records. See the [identity record catalogue](docs/DATA_MODEL.md#identity-and-personalisation) and [administrator provisioning](scripts/provision-trusted-administrator.ts).
 

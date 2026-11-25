@@ -1,0 +1,21 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { CourseActionState } from "@/src/features/courses/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
+import { refreshCourse, enrollmentForm } from "@/src/features/learning/enrollment/enrollment-form";
+
+export async function recheckCourseCompletion(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
+  const result = await runCourseMutation("student", enrollmentForm, form,
+    "Select an enrollment to check completion.", refreshCourse,
+    (client, input) => client.rpc("verify_course_completion", { p_enrollment_id: input.enrollment_id }));
+  if (result.status === "error") return result;
+  revalidatePath("/student");
+  revalidatePath("/(account)/student/courses/[courseId]", "page");
+  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
+  revalidatePath("/(account)/student/courses/[courseId]/progress", "page");
+  if (!readSavedId(result.data)) {
+    return actionFailure("UNAVAILABLE", "Completion could not be verified. Check your course requirements.");
+  }
+  return { status: "success", message: "Course completion verified." };
+}

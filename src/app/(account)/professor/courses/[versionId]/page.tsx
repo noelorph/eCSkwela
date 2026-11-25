@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { reviseCourse } from "@/src/app/actions/course-authoring";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { reviseCourse } from "@/src/features/courses/authoring/actions";
+import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readCourseDraft } from "@/src/lib/courses/authoring";
-import { actionFailure } from "@/src/lib/courses/data-access";
-import { readLatestCourseImport } from "@/src/lib/processing/course-import";
-import { CourseEditor } from "./course-editor";
+import { readCourseDraft } from "@/src/features/courses/authoring/authoring";
+import { actionFailure } from "@/src/features/courses/course-mutation";
+import { readLatestCourseImport } from "@/src/features/courses/imports/course-import.server";
+import { CourseEditor } from "@/src/features/courses/authoring/course-editor";
 
 export const metadata = { title: "Course editor" };
 

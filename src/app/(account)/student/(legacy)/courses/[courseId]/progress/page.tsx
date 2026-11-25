@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readStudentCourseProgress } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "@/src/components/learning/assessment-history";
-import { CourseBadge } from "@/src/components/courses/course-badge";
-import { CourseProgressStatus } from "@/src/components/courses/course-progress-status";
-import { CourseAvailabilityNotice } from "../course-availability-notice";
-import { CompletionRecheck } from "./completion-recheck";
+import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
+import { AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
+import { CourseBadge } from "@/src/features/learning/progress/course-badge";
+import { CourseProgressStatus } from "@/src/features/learning/progress/course-progress-status";
+import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/course-availability-notice";
+import { CompletionRecheck } from "@/src/features/learning/progress/completion-recheck";
 
 export const metadata = { title: "Course progress" };
 

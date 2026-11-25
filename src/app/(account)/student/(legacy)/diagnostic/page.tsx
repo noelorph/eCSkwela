@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { startDiagnostic } from "@/src/app/actions/course-learning";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { startDiagnostic } from "@/src/features/assessments/diagnostics/actions";
+import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
-import { AssessmentDate, AssessmentHistory } from "@/src/components/learning/assessment-history";
+import { readStudentDiagnostic } from "@/src/features/assessments/diagnostics/diagnostic";
+import { AssessmentDate, AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
 
 export const metadata = { title: "Diagnostic" };
 

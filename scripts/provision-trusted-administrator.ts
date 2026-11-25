@@ -4,7 +4,7 @@ import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "../src/lib/supabase/database.types";
+import type { Database } from "../src/infrastructure/supabase/database.types";
 
 const setupSchema = z.strictObject({
   "project-ref": z.string().regex(/^[a-z0-9]{20}$/),

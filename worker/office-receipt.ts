@@ -1,6 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { inspectOfficeContainer, InvalidOfficeDocument } from "../src/lib/source-files/office-container.ts";
-import { DOCUMENT_MAX_BYTES } from "../src/lib/source-files/pdf.ts";
+import { inspectOfficeContainer, InvalidOfficeDocument } from "../src/infrastructure/files/office-container.ts";
+import { DOCUMENT_MAX_BYTES } from "../src/infrastructure/files/pdf.ts";
 
 const input: unknown = workerData;
 if (!parentPort || typeof input !== "object" || input === null ||

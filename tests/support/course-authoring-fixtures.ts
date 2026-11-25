@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/src/lib/supabase/database.types";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { authenticatorCode } from "./authenticator-code";
 import {
   assertHostedTestConfiguration,

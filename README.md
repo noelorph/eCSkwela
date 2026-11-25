@@ -4,6 +4,8 @@ eCSkwela is an AI-assisted supplementary learning platform for computer science 
 
 Phase 1 provides student and professor registration, email confirmation, application status, administrator review, password sign-in and recovery, and profile settings. Administrators enrol an authenticator through trusted setup and verify it at sign-in. The development roadmap and open-items register record delivery and verification status. See [ROADMAP.md](ROADMAP.md) and [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
+For development, start with the [source layout and workflow map](ARCHITECTURE.md#source-layout).
+
 ## Local application
 
 Use Node.js `24.22.1` and npm `11.19.1`, the versions pinned in CI. Application development uses hosted Supabase. Hosted integration and browser tests use the separate `eCSkwela-test` project. See the [approved environments](docs/TECH_STACK.md#approved-supabase-environments).

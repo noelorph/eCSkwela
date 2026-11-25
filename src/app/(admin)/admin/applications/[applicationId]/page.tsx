@@ -2,10 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { loadReviewApplication, readAdministratorAccess } from "@/src/lib/accounts/applications";
+import { loadReviewApplication, readAdministratorAccess } from "@/src/features/accounts/applications/applications";
 import { PageHeader } from "@/src/components/ui/page-header";
-import styles from "../application-review.module.css";
-import { ApplicationLoading, ApplicationRecord, ApplicationUnavailable } from "./application-record";
+import styles from "@/src/features/accounts/applications/application-review.module.css";
+import { ApplicationLoading, ApplicationRecord, ApplicationUnavailable } from "@/src/features/accounts/applications/application-record";
 
 type Params = PageProps<"/admin/applications/[applicationId]">["params"];
 

@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/src/lib/supabase/database.types";
+import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestReadiness, assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hosted-project";

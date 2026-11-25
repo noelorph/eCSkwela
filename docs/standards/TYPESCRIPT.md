@@ -7,13 +7,13 @@ Applies to the application and worker. See [CODING_STANDARDS.md](CODING_STANDARD
 - Write new application and worker code in `.ts`; use `.tsx` when the file contains JSX.
 - Preserve [tsconfig.json](../../tsconfig.json), including `strict: true`. Fix errors without weakening checks or enabling `ignoreBuildErrors`.
 - Use ES module imports and `import type` for imports used only as types. Prefer named exports; keep default exports where Next.js requires them.
-- Use relative imports nearby. The `@/*` alias maps to the repository root: use `@/src/lib/...` for `src/lib`. TypeScript paths do not rewrite runtime imports; verify worker alias support separately.
+- Use relative imports nearby. The `@/*` alias maps to the repository root: use paths such as `@/src/features/accounts/access/require-current-access` when crossing feature boundaries. TypeScript paths do not rewrite runtime imports; verify worker alias support separately.
 - Use the installed Next.js route helpers, such as `LayoutProps`, when applicable. Generate framework types before standalone type checking; never hand-edit `next-env.d.ts` or `.next/types`.
 
 ## Types that explain the data
 
 - Infer obvious local values and component return types. Declare parameter and return types for exported business operations and shared helpers, including `Promise<T>` for asynchronous results.
-- Keep types beside their implementation or schema and export only what callers need. Reuse the generated public schema types for database callers. Regenerate them from the same hosted test target after verifying schema changes. See [database.types.ts](../../src/lib/supabase/database.types.ts) and the [migration workflow](../DATA_MODEL.md#migrations-and-version-history).
+- Keep types beside their implementation or schema and export only what callers need. Reuse the generated public schema types for database callers. Regenerate them from the same hosted test target after verifying schema changes. See [database.types.ts](../../src/infrastructure/supabase/database.types.ts) and the [migration workflow](../DATA_MODEL.md#migrations-and-version-history).
 - Use `type` for unions and aliases, and `interface` for extensible object contracts. Prefer plain data shapes to data-only classes or elaborate generics.
 - Represent alternatives with discriminated unions and narrow by their discriminator. Handle every variant; use a `never` check when a switch must remain exhaustive.
 - Use optional properties for omitted values and `T | null` for explicit nulls. Preserve provider representations unless a caller needs conversion.

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { readStudentCourseProgress } from "@/src/lib/learning/student";
+import type { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
 import type { HomeEnrollment } from "./home-metrics";
-import { courseStatus, isStudyPaused } from "@/src/components/courses/course-status";
+import { courseStatus, isStudyPaused } from "@/src/features/learning/progress/course-status";
 import { ProgressBar } from "@/src/components/ui/progress-bar";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { StatusChip } from "@/src/components/ui/status-chip";

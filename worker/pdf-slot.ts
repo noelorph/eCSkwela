@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { tryReserveAuthoringCpu } from "../src/lib/processing/authoring-cpu.ts";
-import { runDocumentThread } from "../src/lib/processing/document-thread.ts";
+import { tryReserveAuthoringCpu } from "../src/infrastructure/processing/authoring-cpu.ts";
+import { runDocumentThread } from "../src/infrastructure/processing/document-thread.ts";
 import { z } from "zod";
-import { IMPORT_MAX_PAGES } from "../src/lib/processing/import-contract.ts";
+import { IMPORT_MAX_PAGES } from "../src/infrastructure/processing/import-contract.ts";
 
-import type { DocumentFormat } from "../src/lib/source-files/document-format.ts";
-import { IMPORT_MAX_SLIDES } from "../src/lib/source-files/office-container.ts";
+import type { DocumentFormat } from "../src/infrastructure/files/document-format.ts";
+import { IMPORT_MAX_SLIDES } from "../src/infrastructure/files/office-container.ts";
 
 const report = z.object({
   failure: z.enum(["invalid_input", "unreadable"]).nullable(),

@@ -1,6 +1,6 @@
 import type { NextResponse } from "next/server";
-import { emailLinkHead, emailLinkPrompt, emailLinkRedirect, readEmailLinkSubmission } from "@/src/lib/accounts/email-link";
-import { beginPasswordRecovery, recoveryCookie, recoveryCookiePath } from "@/src/lib/accounts/password-recovery";
+import { emailLinkHead, emailLinkPrompt, emailLinkRedirect, readEmailLinkSubmission } from "@/src/features/accounts/authentication/email-link";
+import { beginPasswordRecovery, recoveryCookie, recoveryCookiePath } from "@/src/features/accounts/authentication/password-recovery";
 
 export function GET(request: Request): NextResponse {
   return emailLinkPrompt(request, "recovery");

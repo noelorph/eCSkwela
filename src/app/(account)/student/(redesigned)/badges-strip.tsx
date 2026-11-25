@@ -3,7 +3,7 @@ import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
-import { AssessmentDate } from "@/src/components/learning/assessment-history";
+import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
 import type { HomeBadge } from "./home-metrics";
 import styles from "./student-home.module.css";
 

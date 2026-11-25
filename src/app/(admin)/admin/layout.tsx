@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/src/components/app-shell/app-shell";
-import { SidebarIdentity } from "@/src/components/app-shell/sidebar-identity";
+import { AppShell } from "@/src/app/_components/app-shell";
+import { SidebarIdentity } from "@/src/app/_components/sidebar-identity";
 
 // Administrator routes. Each page keeps its own administrator access check.
 export default function AdminLayout({ children }: { children: ReactNode }) {

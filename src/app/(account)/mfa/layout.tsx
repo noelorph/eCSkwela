@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PublicFrame } from "@/src/components/app-shell/public-frame";
+import { PublicFrame } from "@/src/app/_components/public-frame";
 
 // Administrator verification happens before administrator access is granted, so it uses the
 // sign-in frame rather than the administrator sidebar.

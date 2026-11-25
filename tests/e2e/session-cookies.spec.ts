@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { combineChunks, createChunks, isChunkLike } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { authCookieName } from "../../src/lib/supabase/session-cookies";
+import { authCookieName } from "../../src/infrastructure/supabase/session-cookies";
 import {
   assertHostedTestConfiguration, createFixtureRunId, createFixtureUser, deleteFixtureUser,
 } from "../support/hosted-project";

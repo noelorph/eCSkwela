@@ -4,10 +4,10 @@ import { dirname, join } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { OfficeErrorType, OfficeParser, OfficeWarningType, terminateOcr } from "officeparser";
 import type { OfficeContentNode, OfficeParserConfig } from "officeparser";
-import { IMPORT_MAX_CHARACTERS, IMPORT_MAX_PAGES } from "../src/lib/processing/import-contract.ts";
-import { InvalidOfficeDocument, inspectOfficeContainer, OFFICE_MAX_EXPANDED_BYTES } from "../src/lib/source-files/office-container.ts";
-import { DOCUMENT_MAX_BYTES, hasPdfStructure } from "../src/lib/source-files/pdf.ts";
-import type { DocumentFormat } from "../src/lib/source-files/document-format.ts";
+import { IMPORT_MAX_CHARACTERS, IMPORT_MAX_PAGES } from "../src/infrastructure/processing/import-contract.ts";
+import { InvalidOfficeDocument, inspectOfficeContainer, OFFICE_MAX_EXPANDED_BYTES } from "../src/infrastructure/files/office-container.ts";
+import { DOCUMENT_MAX_BYTES, hasPdfStructure } from "../src/infrastructure/files/pdf.ts";
+import type { DocumentFormat } from "../src/infrastructure/files/document-format.ts";
 import type { ExtractionResult } from "./pdf-slot.ts";
 import { isBoundedOcrRaster, MAX_OCR_RASTER_PIXELS } from "./ocr-raster.ts";
 

@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
-import { listStudentCourses, listStudentSavedCourses } from "@/src/lib/learning/student";
-import { CatalogueView } from "./catalogue-view";
+import { listStudentCourses } from "@/src/features/courses/catalogue/course-details.server";
+import { listStudentSavedCourses } from "@/src/features/learning/enrollment/student-enrollments.server";
+import { CatalogueView } from "@/src/features/courses/catalogue/catalogue-view";
 
 export const metadata = { title: "Courses" };
 

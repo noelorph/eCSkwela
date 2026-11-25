@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { startAssessment } from "@/src/app/actions/course-learning";
-import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { AccessUnavailable } from "@/src/components/account/access-unavailable";
-import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
-import { LessonMarkdown } from "@/src/components/courses/lesson-markdown";
-import { VideoLesson } from "@/src/components/courses/video-lesson";
+import { startAssessment } from "@/src/features/assessments/attempts/actions";
+import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
+import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
+import { VideoLesson } from "@/src/features/learning/study/video-lesson";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readStudentCourse, readStudentStudy } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "@/src/components/learning/assessment-history";
-import { describeAttempts, describeFeedback } from "@/src/components/learning/assessment-policy";
-import { LessonCompletion } from "./lesson-completion";
-import { LessonHeading } from "./lesson-heading";
+import { readStudentCourse } from "@/src/features/courses/catalogue/course-details.server";
+import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
+import { AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
+import { describeAttempts, describeFeedback } from "@/src/features/assessments/assessment-policy";
+import { LessonCompletion } from "@/src/features/learning/study/lesson-completion";
+import { LessonHeading } from "@/src/features/learning/study/lesson-heading";
 
 export const metadata = { title: "Study course" };
 

@@ -1,5 +1,5 @@
-import { AuthenticatorForm } from "../authenticator-form";
-import { MfaPanel, MfaView, RecoveryGuidance } from "../view";
+import { AuthenticatorForm } from "@/src/features/accounts/authentication/mfa/authenticator-form";
+import { MfaPanel, MfaView, RecoveryGuidance } from "@/src/features/accounts/authentication/mfa/view";
 
 export const metadata = { title: "Verify authenticator code" };
 

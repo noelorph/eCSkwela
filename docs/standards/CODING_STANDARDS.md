@@ -26,6 +26,8 @@ Apply these standards to new and changed code. See [TYPESCRIPT.md](TYPESCRIPT.md
 
 ## Modules and control flow
 
+- Use the [source layout](../../ARCHITECTURE.md#source-layout) to choose a feature by the workflow it owns. Keep its actions, server reads, validation, UI and unit tests together. Routes can compose several features. Keep reusable visual primitives in `src/components/ui`.
+
 - Keep routes and UI focused on orchestration. Web callers and the worker use the same [business-rule owner](../../ARCHITECTURE.md#major-components-and-rule-ownership).
 - Keep helpers and schemas near their owner. Share code for actual callers; avoid empty layers and speculative wrappers.
 - Give functions one clear purpose. Prefer guard clauses to deep nesting or compressed expressions. Name policy values and units; use the owning context file's values.

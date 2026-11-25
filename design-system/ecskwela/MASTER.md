@@ -237,7 +237,7 @@ Profile settings and Sign out sit behind "Account menu" for every role. Images 0
 
 ## Build status (November 25, 2026)
 
-> Paths below are as first built. They moved in the `refactor/ui-structure` branch; see "Source layout" for where each part lives now.
+> Paths below are as first built. See [Source layout](#source-layout) for current locations.
 
 **Changed in `src/`** (no changes to `src/lib`, `src/app/actions`, migrations, `proxy.ts`, or access checks):
 
@@ -283,9 +283,9 @@ f0e9987815a1a4387e4c7cdaeb49b6431ace07dfd25303edcdc9c8729edd0f23  images/built/e
 5d61e5a5df3b4e039bcf688ca4819a71e037f8dd912824606d7822d068776a4f  images/built/loading-1440.png
 ```
 
-## Source layout (refactor/ui-structure)
+## Source layout
 
-Each folder has one job, and imports point one way: `app/` uses domain components, which use `ui/`, which uses only the tokens. `ui/` never imports from `lib/` or `app/`.
+Routes compose the application shell and feature components. Shared UI primitives use the global design tokens. See the [source layout](../../ARCHITECTURE.md#source-layout) for backend and worker ownership.
 
 ```
 src/
@@ -294,11 +294,11 @@ src/
   components/ui/               icon, page-header, metric-strip, empty-state, notice, status-chip,
                                progress-bar (+ test), skeleton, tabs, error-summary, field;
                                panel / text / actions / form / data-table / dialog style modules
-  components/app-shell/        AppShell, SidebarIdentity, nav-links, nav-drawer, navigation.ts (per-role links),
-                               current-section.ts (+ test), initials.ts (+ test), PublicFrame + AuthPanel
-  components/courses/          course-card, course-status.ts (+ test), course-badge, course-progress-status
-  components/learning/         diagnostic-action.ts (+ test), assessment-history, assessment-policy,
-                               learning-workspace-error
+  app/_components/             AppShell, SidebarIdentity, navigation, PublicFrame, legacy header and workspace
+  features/accounts/           Application review and profile UI, authentication forms and AuthPanel
+  features/courses/            Catalogue cards, authoring editor and import review
+  features/assessments/        Diagnostic next action, assessment policy, editor and attempt history
+  features/learning/           Lesson study, course progress, badges, learning workspace error
   app/(public)/                layout → PublicFrame: sign-in, register, forgot/reset password, confirm email
   app/(account)/mfa/           layout → PublicFrame (verification happens before admin access)
   app/(account)/student/

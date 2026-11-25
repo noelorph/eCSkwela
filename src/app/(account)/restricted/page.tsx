@@ -1,6 +1,6 @@
 import { PageTitle } from "@/src/components/ui/page-title";
 import Link from "next/link";
-import { SignOutForm } from "@/src/components/account/sign-out-form";
+import { SignOutForm } from "@/src/features/accounts/authentication/sign-out-form";
 import "@/src/styles/phase-one.css";
 
 export const metadata = { title: "Account access restricted" };

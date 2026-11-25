@@ -5,14 +5,14 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/src/lib/supabase/server";
-import { readConfirmedIdentity, readSessionAfterEmptyAccess } from "@/src/lib/access/require-current-access";
-import { isDatabasePermissionDenied } from "@/src/lib/access/provider-errors";
-import { SignOutForm } from "@/src/components/account/sign-out-form";
+import { createClient } from "@/src/infrastructure/supabase/server";
+import { readConfirmedIdentity, readSessionAfterEmptyAccess } from "@/src/features/accounts/access/require-current-access";
+import { isDatabasePermissionDenied } from "@/src/features/accounts/access/provider-errors";
+import { SignOutForm } from "@/src/features/accounts/authentication/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
-import { RefreshStatusButton } from "./refresh-status-button";
+import { RefreshStatusButton } from "@/src/features/accounts/applications/refresh-status-button";
 import "@/src/styles/phase-one.css";
-import styles from "./application-status.module.css";
+import styles from "@/src/features/accounts/applications/application-status.module.css";
 
 const applicantRole = z.enum(["student", "professor"]);
 const applicationStatus = z.strictObject({

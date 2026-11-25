@@ -1,0 +1,31 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { decideReviewApplication } from "./applications";
+
+type ReviewFeedback = { status: "idle" | "invalid" | "failed"; message: string };
+
+export async function reviewApplication(form: FormData): Promise<ReviewFeedback> {
+  const result = await decideReviewApplication({
+    applicationId: form.get("application_id"),
+    decision: form.get("decision"),
+    reason: form.get("reason"),
+  });
+  if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "invalid") return { status: "invalid", message: "Enter a review reason of 1 to 500 characters." };
+  if (result.status === "unavailable") {
+    return { status: "failed", message: "Application review is temporarily unavailable. Try again in a moment." };
+  }
+  if (result.status === "unconfirmed") {
+    return { status: "failed", message: "The decision could not be confirmed. Refresh this application to check its status before trying again." };
+  }
+  if (result.status === "denied") return { status: "failed", message: "You do not have access to save this decision." };
+  if (result.status !== "decided") return { status: "failed", message: "The decision could not be saved. Check your access and try again." };
+
+  revalidatePath("/admin/applications");
+  const detailPath = `/admin/applications/${result.applicationId}`;
+  revalidatePath(detailPath);
+  if (result.applied) redirect(`/admin/applications?decided=${result.applicationId}`);
+  redirect(detailPath);
+}

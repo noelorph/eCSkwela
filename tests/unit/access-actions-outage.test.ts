@@ -1,12 +1,12 @@
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
-import { verifyAuthenticator } from "@/src/app/(account)/mfa/actions";
-import { reviewApplication } from "@/src/app/actions/applications";
-import { changePassword } from "@/src/app/actions/password";
-import { saveProfile } from "@/src/app/actions/profile";
-import { signIn } from "@/src/app/(public)/sign-in/actions";
-import { changeAccountPassword } from "@/src/lib/accounts/change-password";
-import { saveProfileName } from "@/src/lib/accounts/profile";
+import { verifyAuthenticator } from "@/src/features/accounts/authentication/mfa/actions";
+import { reviewApplication } from "@/src/features/accounts/applications/applications-actions";
+import { changePassword } from "@/src/features/accounts/authentication/password-actions";
+import { saveProfile } from "@/src/features/accounts/profile/actions";
+import { signIn } from "@/src/features/accounts/authentication/sign-in-actions";
+import { changeAccountPassword } from "@/src/features/accounts/authentication/change-password";
+import { saveProfileName } from "@/src/features/accounts/profile/profile.server";
 
 const { createClient, hasAuthSessionCookie, redirect } = vi.hoisted(() => ({
   createClient: vi.fn(),
@@ -14,7 +14,7 @@ const { createClient, hasAuthSessionCookie, redirect } = vi.hoisted(() => ({
   redirect: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/lib/supabase/server", () => ({ createClient, hasAuthSessionCookie }));
+vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient, hasAuthSessionCookie }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
