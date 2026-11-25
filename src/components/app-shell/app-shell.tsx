@@ -8,7 +8,8 @@ import styles from "./app-shell.module.css";
 
 export type ShellAccount = { fullName: string | null; initials: string | null; email: string | null };
 
-function AccountIdentity({ account }: { account: ShellAccount | "loading" | null }) {
+/** Name and email in the sidebar. The route layout reads the account and passes this as `identity`. */
+export function AccountIdentity({ account }: { account: ShellAccount | "loading" | null }) {
   if (account === "loading") {
     return (
       <div className={styles.identity} aria-hidden="true">
@@ -35,30 +36,24 @@ function AccountIdentity({ account }: { account: ShellAccount | "loading" | null
   );
 }
 
-// Presentation only: callers pass data they have already read through the existing access checks.
-export function AppShell({ role, account, current, children }: {
-  role: AppRole;
-  account: ShellAccount | "loading" | null;
-  current: string;
-  children: ReactNode;
-}) {
+// Presentation only: data reads stay in the route layout that renders this frame.
+export function AppShell({ role, identity, children }: { role: AppRole; identity: ReactNode; children: ReactNode }) {
   return (
     <div className={`app-frame app-theme ${styles.shell}`}>
       <header className={styles.sidebar}>
         <AppBrand role={role} />
         <nav aria-label={NAVIGATION[role].label}>
-          <NavLinks role={role} current={current} />
+          <NavLinks role={role} />
         </nav>
         <div className={styles.account}>
-          <AccountIdentity account={account} />
+          {identity}
           <AccountMenu />
         </div>
-        <NavDrawer role={role} current={current} />
+        <NavDrawer role={role} />
       </header>
-      {/* The route layout already provides <main>; this frame sits inside it until every page migrates. */}
-      <div className={styles.content}>
+      <main className={styles.content}>
         <div className={styles.contentInner}>{children}</div>
-      </div>
+      </main>
     </div>
   );
 }

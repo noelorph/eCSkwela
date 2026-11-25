@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/src/components/app-shell/app-shell";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import panel from "@/src/components/ui/panel.module.css";
 import actions from "@/src/components/ui/actions.module.css";
@@ -26,7 +25,7 @@ function StepSkeleton({ children }: { children: ReactNode }) {
 // Same shapes as the loaded page so content does not jump when it arrives.
 export function StudentHomeSkeleton() {
   return (
-    <AppShell role="student" account="loading" current="home">
+    <>
       <h1 className="sr-only">Student home</h1>
       <p className="sr-only" role="status">Loading student home…</p>
       <div className={styles.pageHeader} aria-hidden="true">
@@ -65,6 +64,6 @@ export function StudentHomeSkeleton() {
           <div className={styles.badges}><Skeleton width="100%" height="4rem" /><Skeleton width="100%" height="4rem" /></div>
         </PanelSkeleton>
       </div>
-    </AppShell>
+    </>
   );
 }

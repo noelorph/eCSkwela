@@ -19,27 +19,15 @@
   --access-radius-control: var(--radius-control);
 }
 
-/* Transitional: Student home renders its own frame inside the shared CourseWorkspace <main>.
-   While that frame is visible, hide the shared header and drop the light wrapper styling.
-   Next can retain inactive routes with display: none on the page root or the layout root. */
-.account-site-header:has(~ .phase-one-page:not([hidden], [style*="display: none"]) > div > .app-frame:not([hidden], [style*="display: none"])) {
+/* The root layout still renders the shared AccountHeader for legacy pages. Hide it while a
+   redesigned frame is visible. Next can retain inactive routes with display: none. */
+.account-site-header:has(~ .app-frame:not([hidden], [style*="display: none"])) {
   display: none;
 }
 
-html:has(.phase-one-page:not([hidden], [style*="display: none"]) > div > .app-frame:not([hidden], [style*="display: none"])) {
+html:has(body > .app-frame:not([hidden], [style*="display: none"])) {
   background-color: #0b0d12;
   color-scheme: dark;
-}
-
-.phase-one-page:not([hidden], [style*="display: none"]):has(> div > .app-frame:not([hidden], [style*="display: none"])) {
-  padding: 0;
-  background: transparent;
-}
-
-.phase-one-page > div:has(> .app-frame:not([hidden], [style*="display: none"])) {
-  display: block;
-  max-inline-size: none;
-  margin: 0;
 }
 
 /* Shared components that emit global classes, themed inside the app frame.

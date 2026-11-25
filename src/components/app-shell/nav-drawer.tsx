@@ -6,7 +6,7 @@ import { AppBrand, NavLinks } from "./nav-links";
 import { NAVIGATION, type AppRole } from "./navigation";
 import styles from "./app-shell.module.css";
 
-export function NavDrawer({ role, current }: { role: AppRole; current: string }) {
+export function NavDrawer({ role }: { role: AppRole }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // Next keeps inactive routes mounted but hidden; close the modal so it cannot leave the page inert.
@@ -27,7 +27,7 @@ export function NavDrawer({ role, current }: { role: AppRole; current: string })
         onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
         <AppBrand role={role} />
         <nav aria-label={NAVIGATION[role].label}>
-          <NavLinks role={role} current={current} onNavigate={close} />
+          <NavLinks role={role} onNavigate={close} />
         </nav>
         <button type="button" className={styles.drawerClose} aria-label="Close navigation" autoFocus onClick={close}>
           <Icon name="close" />
