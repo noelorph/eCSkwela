@@ -1,0 +1,16 @@
+/* Inline status message. Tones reuse the status colours; neutral is the default. */
+
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+}
+
+.notice > svg { margin-block-start: 0.125rem; }
+.notice[data-tone="success"] { background: var(--success-soft); color: var(--success); }
+.notice[data-tone="warning"] { background: var(--warning-soft); color: var(--warning); }
+.notice[data-tone="danger"] { background: var(--destructive-soft); color: var(--destructive); }

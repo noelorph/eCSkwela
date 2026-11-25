@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { Icon } from "@/src/components/ui/icon";
-import { PageTitle } from "@/src/components/ui/page-title";
+import { PageHeader } from "@/src/components/ui/page-header";
 import { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
 import { listStudentBadges, listStudentEnrollments, readStudentCourseProgress } from "@/src/lib/learning/student";
 import { BadgesStrip } from "./badges-strip";
@@ -38,17 +38,15 @@ async function StudentHome() {
 
   return (
     <>
-      <div className={styles.pageHeader}>
-        <div>
-          <PageTitle>Student home</PageTitle>
-          <p>{hasDiagnosticResult
-            ? "Pick up where you left off and track your progress."
-            : "Pick up where you left off, or start your path with the diagnostic."}</p>
-        </div>
-        <Link href="/student/courses" data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
-          <Icon name="courses" size={16} />Browse courses
-        </Link>
-      </div>
+      <PageHeader title="Student home"
+        description={hasDiagnosticResult
+          ? "Pick up where you left off and track your progress."
+          : "Pick up where you left off, or start your path with the diagnostic."}
+        actions={
+          <Link href="/student/courses" data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
+            <Icon name="courses" size={16} />Browse courses
+          </Link>
+        } />
       <p className="sr-only" role="status">Your application is approved.</p>
       <HomeMetrics enrolled={enrolled} badges={badges} diagnostic={diagnostic} />
       <div className={styles.panels}>

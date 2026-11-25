@@ -46,6 +46,13 @@ html:has(body > .app-frame:not([hidden], [style*="display: none"])) {
   --action-border: transparent;
 }
 
+.app-frame.app-theme [data-phase-one-action="destructive"] {
+  --action-background: var(--destructive);
+  --action-hover: #fa8f8f;
+  --action-color: var(--primary-foreground);
+  --action-border: transparent;
+}
+
 .app-frame.app-theme :is(button, a):is([data-phase-one-action], [data-phase-one-action] button) {
   display: inline-flex;
   align-items: center;

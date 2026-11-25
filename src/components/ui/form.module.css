@@ -1,0 +1,74 @@
+/* Form controls on redesigned screens. Field (field.tsx) is also used by legacy pages, so every
+   rule is scoped to .app-theme; legacy pages keep phase-one.css until they migrate. */
+
+:global(.app-theme) .form { display: grid; gap: var(--space-5); }
+
+:global(.app-theme) .field { display: grid; gap: var(--space-2); min-inline-size: 0; }
+:global(.app-theme) .field > label,
+:global(.app-theme) .legend { font: 500 0.875rem/1.25rem var(--font-geist-sans), sans-serif; }
+:global(.app-theme) .hint { color: var(--subtle-foreground); font: var(--text-meta); }
+:global(.app-theme) .fieldError { color: var(--destructive); font: var(--text-meta); }
+
+:global(.app-theme) :is(.field input:not([type="radio"], [type="checkbox"], [type="hidden"]), .field textarea, .input) {
+  inline-size: 100%;
+  min-block-size: var(--target);
+  padding: 0.625rem var(--space-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+:global(.app-theme) :is(.field input, .field textarea, .input):hover { border-color: var(--muted-foreground); }
+:global(.app-theme) :is(.field input, .field textarea, .input):focus-visible { border-color: var(--primary); outline-offset: 0; }
+:global(.app-theme) :is(.field input, .field textarea, .input)[aria-invalid="true"] { border-color: var(--destructive); }
+:global(.app-theme) :is(.field input, .field textarea, .input)[aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
+:global(.app-theme) :is(.field input, .field textarea, .input):read-only { border-style: dashed; color: var(--muted-foreground); }
+:global(.app-theme) textarea:is(.input, .field textarea) { min-block-size: 6.5rem; resize: vertical; }
+
+/* Radio choices (registration role, decision type) */
+:global(.app-theme) .choices { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+:global(.app-theme) .choiceGrid { display: grid; gap: var(--space-2); }
+
+:global(.app-theme) .choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  cursor: pointer;
+}
+
+:global(.app-theme) .choice:hover { border-color: var(--input); }
+:global(.app-theme) .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+:global(.app-theme) .choice:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+:global(.app-theme) .choices[aria-invalid="true"] .choice { border-color: var(--destructive); }
+:global(.app-theme) .choice input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--primary); }
+:global(.app-theme) .choice input:focus-visible { outline: none; }
+
+/* Error summary (wraps Feedback) */
+:global(.app-theme) .errorSummary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid rgb(248 113 113 / 35%);
+  border-radius: var(--radius-control);
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  font: var(--text-meta);
+}
+
+:global(.app-theme) .errorSummary [role="alert"] { font: 600 0.9375rem/1.375rem var(--font-geist-sans), sans-serif; }
+:global(.app-theme) .errorSummary ul { padding-inline-start: 1.25rem; list-style: disc; }
+:global(.app-theme) .errorSummary a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+:global(.app-theme) .submit { inline-size: 100%; }
+
+@media (min-width: 40rem) {
+  :global(.app-theme) .choiceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+}

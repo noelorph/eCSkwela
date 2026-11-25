@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { metricStripClasses as metrics } from "@/src/components/ui/metric-strip";
+import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import panel from "@/src/components/ui/panel.module.css";
 import actions from "@/src/components/ui/actions.module.css";
@@ -27,16 +29,16 @@ export function StudentHomeSkeleton() {
   return (
     <>
       <p className="sr-only" role="status">Checking account access…</p>
-      <div className={styles.pageHeader} aria-hidden="true">
+      <div className={pageHeaderClass} aria-hidden="true">
         <div style={{ display: "grid", gap: "0.5rem" }}>
           <Skeleton width="14rem" height="2rem" />
           <Skeleton width="22rem" height="1rem" />
         </div>
         <Skeleton width="10rem" height="2.75rem" />
       </div>
-      <div className={styles.metrics} aria-hidden="true">
+      <div className={metrics.metrics} aria-hidden="true">
         {["in-progress", "completed", "badges", "diagnostic"].map((key) => (
-          <div key={key} className={styles.metric}>
+          <div key={key} className={metrics.metric}>
             <Skeleton width="5rem" height="0.75rem" />
             <Skeleton width="3rem" height="2rem" />
             <Skeleton width="6rem" height="0.875rem" />

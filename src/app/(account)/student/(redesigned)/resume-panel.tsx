@@ -7,6 +7,7 @@ import actions from "@/src/components/ui/actions.module.css";
 import type { HomeEnrollment } from "./home-metrics";
 import { courseStatus, isStudyPaused } from "@/src/components/courses/course-status";
 import { ProgressBar } from "@/src/components/ui/progress-bar";
+import { EmptyState } from "@/src/components/ui/empty-state";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./student-home.module.css";
 
@@ -104,11 +105,10 @@ const courseSteps = [
 function EmptyResume() {
   return (
     <>
-      <div className={styles.empty}>
-        <span className={styles.emptyIcon}><Icon name="courses" /></span>
+      <EmptyState icon="courses">
         <h3>No courses yet</h3>
         <p>Enrol in a supplementary course and your next lesson will appear here. You can enrol before taking the diagnostic.</p>
-      </div>
+      </EmptyState>
       <div>
         <h3 className={text.label} id="how-courses-work-heading">How a course works</h3>
         <ol className={styles.how} aria-labelledby="how-courses-work-heading">

@@ -1,0 +1,24 @@
+/* Page title row: h1 and one-line purpose on the left, optional actions on the right. */
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pageHeader h1 {
+  font: var(--text-page);
+  letter-spacing: -0.02em;
+}
+
+.pageHeader p { margin-block-start: var(--space-1); color: var(--muted-foreground); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+@media (max-width: 47.99rem) {
+  .pageHeader { flex-direction: column; align-items: stretch; }
+  .pageHeader > a,
+  .actions > a { inline-size: 100%; }
+}

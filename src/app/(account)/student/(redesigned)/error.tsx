@@ -1,22 +1,20 @@
 "use client";
 
 import { LEARNING_WORKSPACE_ERROR_TITLE, LearningWorkspaceErrorBody } from "@/src/components/learning/learning-workspace-error";
-import { Icon } from "@/src/components/ui/icon";
+import { EmptyState } from "@/src/components/ui/empty-state";
 import panel from "@/src/components/ui/panel.module.css";
-import { PageTitle } from "@/src/components/ui/page-title";
-import styles from "./student-home.module.css";
+import { PageHeader } from "@/src/components/ui/page-header";
 
 // Renders inside the (redesigned) layout, so the sidebar stays available.
 export default function StudentError({ retry }: { retry: () => void }) {
   return (
     <>
-      <div className={styles.pageHeader}><PageTitle>{LEARNING_WORKSPACE_ERROR_TITLE}</PageTitle></div>
+      <PageHeader title={LEARNING_WORKSPACE_ERROR_TITLE} />
       <section aria-label="Error details" className={panel.panel}>
         <div className={panel.panelBody}>
-          <div className={styles.empty}>
-            <span className={`${styles.emptyIcon} ${styles.errorIcon}`}><Icon name="info" /></span>
+          <EmptyState icon="info" tone="danger">
             <LearningWorkspaceErrorBody retry={retry} />
-          </div>
+          </EmptyState>
         </div>
       </section>
     </>

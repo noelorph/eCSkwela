@@ -1,0 +1,25 @@
+/* Native <dialog> surface. Behaviour (focus, Escape, close on hide) stays with each dialog. */
+
+.dialog {
+  inline-size: min(calc(100% - 2rem), 32rem);
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: var(--space-6);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 50%);
+}
+
+.dialog::backdrop { background: rgb(5 6 9 / 70%); }
+.dialog h2 { font: var(--text-heading); }
+.context { margin-block: var(--space-2) var(--space-4); color: var(--muted-foreground); }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); padding-block-start: var(--space-2); }
+
+@media (max-width: 39.99rem) {
+  .dialog { padding: var(--space-5) var(--space-4); }
+  .actions > * { flex: 1 1 10rem; }
+}

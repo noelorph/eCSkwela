@@ -1,0 +1,28 @@
+/* Record lists: a table on wide screens, stacked definition cards on phones.
+   Pages keep their own markup (caption, scope, dl) and apply these classes. */
+
+.table { display: none; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); overflow: hidden; }
+.table table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; font: var(--text-meta); }
+.table th { padding: var(--space-3) var(--space-5); border-block-end: 1px solid var(--border); color: var(--subtle-foreground); font: var(--text-label); letter-spacing: 0.06em; text-align: start; text-transform: uppercase; }
+.table td { padding: var(--space-3) var(--space-5); border-block-start: 1px solid var(--border); vertical-align: middle; overflow-wrap: anywhere; }
+.table tbody tr:first-child td { border-block-start: 0; }
+.table tbody tr:hover td { background: var(--secondary); }
+.table :is(th, td):last-child { text-align: end; }
+.table time { font-family: var(--font-geist-mono), monospace; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+.cards { display: grid; gap: var(--space-3); }
+.cards > li { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
+
+.facts { display: grid; gap: var(--space-2); }
+.facts > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-3); }
+.facts dt { color: var(--subtle-foreground); font: var(--text-label); letter-spacing: 0.04em; line-height: 1.25rem; text-transform: uppercase; }
+.facts dd { min-inline-size: 0; font: var(--text-meta); overflow-wrap: anywhere; }
+
+.placeholder { display: block; inline-size: 75%; block-size: 0.875rem; margin-block: 0.3125rem; border-radius: 999px; background: var(--secondary); }
+.primaryCell { font-weight: 500; }
+.muted { color: var(--muted-foreground); }
+
+@media (min-width: 48rem) {
+  .table { display: block; }
+  .cards { display: none; }
+}

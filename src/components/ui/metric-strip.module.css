@@ -1,0 +1,46 @@
+/* One bordered strip of 2–4 numeric tiles (definition list). Two columns on phones. */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--metric-count, 4), minmax(0, 1fr));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border-inline-start: 1px solid var(--border);
+}
+
+.metric:first-child { border-inline-start: 0; }
+
+.metric dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metricValue {
+  font: var(--text-metric);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.metricValue small { color: var(--subtle-foreground); font-size: 1.125rem; line-height: 0; }
+.metricNote { color: var(--subtle-foreground); font: var(--text-meta); }
+
+@media (max-width: 47.99rem) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric { padding: var(--space-3) var(--space-4); }
+  .metric:nth-child(3) { border-inline-start: 0; }
+  .metric:nth-child(n + 3) { border-block-start: 1px solid var(--border); }
+}

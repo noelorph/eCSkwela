@@ -1,0 +1,27 @@
+/* Link tabs: a labelled nav whose current link carries aria-current="page". */
+
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-block-end: 1px solid var(--border); }
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  padding-inline: var(--space-3);
+  color: var(--muted-foreground);
+  font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif;
+  text-decoration: none;
+}
+
+.tab:hover,
+.tab[aria-current="page"] { color: var(--foreground); }
+
+.tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-2) -1px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}

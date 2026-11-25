@@ -1,58 +1,4 @@
-/* Student home sections. Spec: design-system/ecskwela/MASTER.md ("Page anatomy"). */
-
-.pageHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.pageHeader h1 {
-  font: var(--text-page);
-  letter-spacing: -0.02em;
-}
-
-.pageHeader p { margin-block-start: var(--space-1); color: var(--muted-foreground); }
-
-/* Metrics */
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-panel);
-  background: var(--card);
-  overflow: hidden;
-}
-
-.metric {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-  border-inline-start: 1px solid var(--border);
-}
-
-.metric:first-child { border-inline-start: 0; }
-
-.metric dt {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--subtle-foreground);
-  font: var(--text-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.metricValue {
-  font: var(--text-metric);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.metricValue small { color: var(--subtle-foreground); font-size: 1.125rem; line-height: 0; }
-.metricNote { color: var(--subtle-foreground); font: var(--text-meta); }
+/* Student home sections. Shared parts (page header, metrics, empty state) live in components/ui. */
 
 /* Two top-level panels */
 .panels {
@@ -127,22 +73,6 @@
 .courseRowMain { display: grid; justify-items: start; gap: var(--space-1); min-inline-size: 0; }
 .courseRowMain h3 { font: 500 1rem/1.5rem var(--font-geist-sans), sans-serif; }
 .courseRowLinks { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
-
-/* Empty Resume */
-.empty { display: grid; justify-items: start; gap: var(--space-3); }
-
-.emptyIcon {
-  display: grid;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  color: var(--muted-foreground);
-}
-
-.empty h3 { font: var(--text-heading); }
-.empty p { max-inline-size: 34rem; color: var(--muted-foreground); }
 
 .how { display: grid; margin-block-start: var(--space-2); }
 
@@ -271,15 +201,3 @@
 .badge h3 { font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif; }
 .badge p { color: var(--subtle-foreground); font: var(--text-meta); }
 .badgeKind { color: var(--success); font: var(--text-label); }
-
-/* Error card */
-.errorIcon { color: var(--destructive); border-color: rgb(248 113 113 / 35%); }
-
-@media (max-width: 47.99rem) {
-  .pageHeader { flex-direction: column; align-items: stretch; }
-  .pageHeader > a { inline-size: 100%; }
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metric { padding: var(--space-3) var(--space-4); }
-  .metric:nth-child(3) { border-inline-start: 0; }
-  .metric:nth-child(n + 3) { border-block-start: 1px solid var(--border); }
-}
