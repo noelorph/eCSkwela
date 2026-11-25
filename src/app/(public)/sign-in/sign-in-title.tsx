@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { publicFrameClasses as frame } from "@/src/components/app-shell/public-frame";
+import { Notice } from "@/src/components/ui/notice";
 import { UNSAVED_PROFILE_NAME } from "@/src/lib/accounts/profile-draft";
 
 const browserReady = () => true;
@@ -28,13 +30,13 @@ export function SignInTitle({ description, sessionMessage, passwordChanged }: {
 
   return (
     <>
-      <div className="phase-one-heading">
+      <div className={frame.heading}>
         <h1 ref={title} tabIndex={-1}>Sign in</h1>
         <p>{description}</p>
       </div>
-      {sessionMessage && <p className="phase-one-notice" data-tone="warning" role="status">{sessionMessage}{hydrated && window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true"
-        ? " Unsaved name changes were discarded." : ""}</p>}
-      {passwordChanged && <p className="phase-one-notice" data-tone="success" role="status">Password updated. Sign in with your new password.</p>}
+      {sessionMessage && <Notice tone="warning" role="status">{sessionMessage}{hydrated && window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true"
+        ? " Unsaved name changes were discarded." : ""}</Notice>}
+      {passwordChanged && <Notice tone="success" role="status">Password updated. Sign in with your new password.</Notice>}
     </>
   );
 }

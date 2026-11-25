@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { signIn } from "../../src/app/sign-in/actions";
+import { signIn } from "../../src/app/(public)/sign-in/actions";
 
 const { createClient, redirect } = vi.hoisted(() => ({
   createClient: vi.fn(),

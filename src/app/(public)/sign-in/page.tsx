@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import "@/src/styles/phase-one.css";
+import { AuthPanel, publicFrameClasses as frame } from "@/src/components/app-shell/public-frame";
+import text from "@/src/components/ui/text.module.css";
 import { SignInForm } from "./sign-in-form";
 import { SignInTitle } from "./sign-in-title";
 
@@ -14,18 +15,20 @@ const description = "Sign in to your eCSkwela account.";
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
-    <main className="phase-one-page">
-      <div className="phase-one-panel">
-        <Suspense fallback={<div className="phase-one-heading"><h1>Sign in</h1><p>{description}</p></div>}>
+    <AuthPanel
+      heading={
+        <Suspense fallback={<div className={frame.heading}><h1>Sign in</h1><p>{description}</p></div>}>
           <Title searchParams={searchParams} />
         </Suspense>
-        <SignInForm />
-        <nav className="phase-one-links" aria-label="Account access">
-          <Link className="phase-one-link" href="/forgot-password">Forgot password?</Link>
-          <Link className="phase-one-link" href="/register">Register</Link>
+      }
+      footer={
+        <nav className={frame.footer} style={{ border: 0, padding: 0, inlineSize: "100%" }} aria-label="Account access">
+          <Link className={text.textLink} href="/forgot-password">Forgot password?</Link>
+          <Link className={text.textLink} href="/register">Register</Link>
         </nav>
-      </div>
-    </main>
+      }>
+      <SignInForm />
+    </AuthPanel>
   );
 }
 

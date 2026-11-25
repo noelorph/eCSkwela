@@ -4,7 +4,7 @@ import { verifyAuthenticator } from "@/src/app/(account)/mfa/actions";
 import { reviewApplication } from "@/src/app/actions/applications";
 import { changePassword } from "@/src/app/actions/password";
 import { saveProfile } from "@/src/app/actions/profile";
-import { signIn } from "@/src/app/sign-in/actions";
+import { signIn } from "@/src/app/(public)/sign-in/actions";
 import { changeAccountPassword } from "@/src/lib/accounts/change-password";
 import { saveProfileName } from "@/src/lib/accounts/profile";
 

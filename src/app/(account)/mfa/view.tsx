@@ -1,11 +1,11 @@
-import { PageTitle } from "@/src/components/ui/page-title";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { readMfaState } from "@/src/lib/access/mfa";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { createClient } from "@/src/lib/supabase/server";
-import "@/src/styles/phase-one.css";
+import { AuthPanel } from "@/src/components/app-shell/public-frame";
+import { Notice } from "@/src/components/ui/notice";
 import styles from "./mfa.module.css";
 
 export function MfaPanel({ title, description, children }: {
@@ -13,17 +13,7 @@ export function MfaPanel({ title, description, children }: {
   description?: string;
   children: ReactNode;
 }) {
-  return (
-    <main className="phase-one-page">
-      <div className="phase-one-panel">
-        <div className="phase-one-heading">
-          <PageTitle>{title}</PageTitle>
-          {description && <p>{description}</p>}
-        </div>
-        {children}
-      </div>
-    </main>
-  );
+  return <AuthPanel title={title} description={description}>{children}</AuthPanel>;
 }
 
 export function RecoveryGuidance({ open = false }: { open?: boolean }) {
@@ -42,7 +32,7 @@ export function MfaView({ view, children }: {
 }) {
   return <Suspense fallback={
     <MfaPanel title={view === "lost" ? "Authenticator recovery" : "Administrator verification"}>
-      <p className="phase-one-notice" role="status">Checking administrator access…</p>
+      <Notice role="status">Checking administrator access…</Notice>
     </MfaPanel>
   }>
     <MfaContent view={view}>{children}</MfaContent>
@@ -60,17 +50,15 @@ async function MfaContent({ view, children }: {
   if (state.status === "admin") redirect("/admin");
   if (state.status === "provider-unavailable") {
     return <MfaPanel title="Administrator verification">
-      <p className="phase-one-error-summary" role="alert">Administrator verification is temporarily unavailable.</p>
-      <div className="phase-one-actions" data-phase-one-action="primary"><RetryButton /></div>
+      <Notice tone="danger" role="alert">Administrator verification is temporarily unavailable.</Notice>
+      <div data-phase-one-action="primary"><RetryButton /></div>
     </MfaPanel>;
   }
   if (state.status === "unavailable") {
     return <MfaPanel title="Administrator verification">
-      <div className="phase-one-actions">
-        <p className="phase-one-error-summary" role="alert">
-          Could not load your administrator authenticator. Contact the project owner for help.
-        </p>
-      </div>
+      <Notice tone="danger" role="alert">
+        Could not load your administrator authenticator. Contact the project owner for help.
+      </Notice>
       <RecoveryGuidance />
     </MfaPanel>;
   }
