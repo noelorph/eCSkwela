@@ -1,0 +1,24 @@
+/* Shared layout for the component and pattern sheets (not app styles). */
+.sheet { display: grid; gap: 2rem; max-width: 76rem; margin: 0 auto; padding: 2.5rem 2rem 3rem; }
+.sheet h1 { font: var(--text-page); letter-spacing: -0.02em; }
+.sheet > p { color: var(--muted-foreground); }
+.group { display: grid; align-content: start; gap: 1rem; }
+.group > h2 { color: var(--subtle-foreground); font: var(--text-label); text-transform: uppercase; letter-spacing: .06em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
+.swatch { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--card); }
+.swatch i { display: block; height: 2.5rem; border-radius: .375rem; border: 1px solid rgb(255 255 255 / 8%); }
+.swatch b { font: 500 .875rem/1.25rem var(--font-sans); }
+.swatch code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
+.type { display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
+.type div { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; gap: 1rem; }
+.type code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
+.icons div { display: grid; justify-items: center; gap: .5rem; padding: .875rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
+.icons .icon { width: 1.5rem; height: 1.5rem; color: var(--foreground); }
+.icons code { font: .75rem/1rem var(--font-mono); }
+.caption { color: var(--subtle-foreground); font: var(--text-meta); }
+.demo-nav { width: 15rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.sheet code { font-family: var(--font-mono); }
+@media (max-width: 60rem) { .two { grid-template-columns: minmax(0, 1fr); } }

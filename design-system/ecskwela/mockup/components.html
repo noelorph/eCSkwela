@@ -6,49 +6,9 @@
   <title>Components | eCSkwela student theme (mockup)</title>
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./student.css">
-  <style>
-    .sheet { display: grid; gap: 2rem; max-width: 76rem; margin: 0 auto; padding: 2.5rem 2rem 3rem; }
-    .sheet h1 { font: var(--text-page); letter-spacing: -0.02em; }
-    .sheet > p { color: var(--muted-foreground); }
-    .group { display: grid; gap: 1rem; }
-    .group > h2 { color: var(--subtle-foreground); font: var(--text-label); text-transform: uppercase; letter-spacing: .06em; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; }
-    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
-    .swatch { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--card); }
-    .swatch i { display: block; height: 2.5rem; border-radius: .375rem; border: 1px solid rgb(255 255 255 / 8%); }
-    .swatch b { font: 500 .875rem/1.25rem var(--font-sans); }
-    .swatch code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
-    .type { display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
-    .type div { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; gap: 1rem; }
-    .type code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
-    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
-    .icons div { display: grid; justify-items: center; gap: .5rem; padding: .875rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
-    .icons .icon { width: 1.5rem; height: 1.5rem; color: var(--foreground); }
-    .icons code { font: .75rem/1rem var(--font-mono); }
-    .caption { color: var(--subtle-foreground); font: var(--text-meta); }
-    .demo-nav { width: 15rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
-    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
-  </style>
+  <link rel="stylesheet" href="./sheet.css">
 </head>
 <body class="student-theme">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z"/></symbol>
-  <symbol id="i-courses" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5z"/><path d="M5 19.5A2.5 2.5 0 0 0 7.5 22H19v-5"/></symbol>
-  <symbol id="i-diagnostic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.75"/></symbol>
-  <symbol id="i-saved" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
-  <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9.5 3.5h-5v17h5"/><path d="M15 7.5 19.5 12 15 16.5"/><path d="M19.5 12h-11"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.75L17 21l-1.5-7.5"/></symbol>
-  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.5a3.25 3.25 0 0 0 0-6.5h-7a3.25 3.25 0 0 1 0-6.5H16"/></symbol>
-  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
-</svg>
 
 <main class="sheet">
   <div>
@@ -171,7 +131,7 @@
       <div><svg class="icon" aria-hidden="true"><use href="#i-courses"/></svg><code>courses</code></div>
       <div><svg class="icon" aria-hidden="true"><use href="#i-diagnostic"/></svg><code>diagnostic</code></div>
       <div><svg class="icon" aria-hidden="true"><use href="#i-saved"/></svg><code>saved</code></div>
-      <div><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><code>path</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-path"/></svg><code>path</code></div>
       <div><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><code>resume</code></div>
       <div><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><code>in-progress</code></div>
       <div><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><code>check</code></div>
@@ -185,5 +145,6 @@
     </div>
   </section>
 </main>
+<script type="module">import { injectIcons } from "./shell.js"; injectIcons();</script>
 </body>
 </html>

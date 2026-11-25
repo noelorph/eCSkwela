@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patterns | eCSkwela theme (mockup)</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./student.css">
+  <link rel="stylesheet" href="./sheet.css">
+</head>
+<body class="student-theme">
+<main class="sheet" id="app"></main>
+<script type="module">
+import { icon, injectIcons } from "./shell.js";
+injectIcons();
+
+document.getElementById("app").innerHTML = `
+  <div>
+    <h1>Patterns for every role</h1>
+    <p>New parts for professor, admin, catalogue, lesson and public screens. Same tokens as Student home.</p>
+  </div>
+
+  <div class="two">
+    <section class="group">
+      <h2>Form controls</h2>
+      <div class="panel"><div class="panel-body">
+        <form class="form" onsubmit="return false">
+          <div class="field">
+            <label for="f-title">Course title</label>
+            <input class="input" id="f-title" value="Data Structures">
+          </div>
+          <div class="field">
+            <label for="f-focus">Summary</label>
+            <input class="input is-focused" id="f-focus" placeholder="One sentence students see in the catalogue">
+            <p class="help">Shown on course cards. Up to 200 characters.</p>
+          </div>
+          <div class="field">
+            <label for="f-err">Passing threshold (%)</label>
+            <input class="input" id="f-err" value="120" aria-invalid="true" aria-describedby="f-err-msg">
+            <p class="error" id="f-err-msg">${icon("alert", "icon-sm")}Enter a whole number from 1 to 100.</p>
+          </div>
+          <div class="field">
+            <label for="f-sel">Attempts allowed</label>
+            <select class="input" id="f-sel"><option>3 attempts</option><option>Unlimited</option></select>
+          </div>
+          <div class="field">
+            <label for="f-dis">Course ID</label>
+            <input class="input" id="f-dis" value="CS-201" readonly>
+            <p class="help">Set by eCSkwela. Read-only.</p>
+          </div>
+          <div class="field">
+            <label for="f-ta">Review reason</label>
+            <textarea class="input" id="f-ta">Applicant confirmed enrolment in BS Computer Science.</textarea>
+          </div>
+        </form>
+      </div></div>
+    </section>
+
+    <section class="group">
+      <h2>Feedback</h2>
+      <div class="error-summary" role="alert">
+        <p>${icon("alert", "icon-sm")}There is a problem with your submission</p>
+        <ul><li><a href="#f-err">Passing threshold (%): enter a whole number from 1 to 100.</a></li></ul>
+      </div>
+      <p class="notice-success" role="status">${icon("check", "icon-sm")}Draft saved.</p>
+      <div class="row">
+        <button class="button button-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Saving draft…</button>
+        <button class="button button-destructive" type="button">Reject application</button>
+        <button class="button button-secondary" type="button">Cancel</button>
+      </div>
+      <p class="caption">Errors sit beside the field and in a summary that links to it. Labels stay visible; placeholders never replace them.</p>
+
+      <h2 style="margin-top:1rem">Radio group · assessment question</h2>
+      <div class="panel"><div class="panel-body">
+        <p class="label">Question 1 of 5</p>
+        <fieldset class="choices">
+          <legend>Which structure gives O(1) access by index?</legend>
+          <label class="choice"><input type="radio" name="q" checked>Array</label>
+          <label class="choice is-focused"><input type="radio" name="q">Singly linked list</label>
+          <label class="choice"><input type="radio" name="q">Binary search tree</label>
+        </fieldset>
+        <div class="actions"><button class="button button-primary" type="button">Review answers</button></div>
+      </div></div>
+    </section>
+  </div>
+
+  <section class="group">
+    <h2>Tabs and course cards · catalogue</h2>
+    <nav class="tabs" aria-label="Course catalogue">
+      <a class="tab" href="#" aria-current="page">All courses <span class="count">12</span></a>
+      <a class="tab" href="#">Saved <span class="count">3</span></a>
+    </nav>
+    <ul class="card-grid">
+      <li class="course-card">
+        <div class="course-card-head"><div class="course-card-meta"><span class="chip chip-success">Enrolled</span><span class="version">v2</span></div><h2><a href="#">Data Structures</a></h2></div>
+        <p class="summary">Arrays, linked lists, stacks, queues, trees and graphs, with complexity analysis.</p>
+        <div class="course-card-foot"><a class="text-link" href="#">View course${icon("arrow", "icon-sm")}</a><button class="button button-secondary" type="button">${icon("saved-filled", "icon-sm")}Remove from saved courses</button></div>
+      </li>
+      <li class="course-card">
+        <div class="course-card-head"><div class="course-card-meta"><span class="version">v1</span></div><h2><a href="#">Discrete Mathematics</a></h2></div>
+        <p class="summary">Logic, sets, relations, counting and proofs for computer science.</p>
+        <div class="course-card-foot"><a class="text-link" href="#">View course${icon("arrow", "icon-sm")}</a><button class="button button-secondary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Saving course…</button></div>
+      </li>
+      <li class="course-card is-unavailable">
+        <div class="course-card-head"><div class="course-card-meta"><span class="chip">Unavailable</span></div><h2>Unavailable course</h2></div>
+        <p class="summary">This course is no longer published. You can remove the bookmark.</p>
+        <div class="course-card-foot"><span></span><button class="button button-secondary" type="button">Remove unavailable bookmark</button></div>
+      </li>
+    </ul>
+  </section>
+
+  <div class="two">
+    <section class="group">
+      <h2>Data table · admin and professor lists</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Applications awaiting review</caption>
+          <thead><tr><th scope="col">Name</th><th scope="col">Requested role</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+          <tbody>
+            <tr><td>Juan Dela Cruz</td><td><span class="chip">Student</span></td><td><time>Nov 24, 2026</time></td><td><a class="button button-secondary" href="#">Open application</a></td></tr>
+            <tr><td>Maria Reyes</td><td><span class="chip chip-progress">Professor</span></td><td><time>Nov 23, 2026</time></td><td><a class="button button-secondary" href="#">Open application</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Under 768px each row becomes a stacked card with the same labels, as the current admin page already does.</p>
+    </section>
+
+    <section class="group">
+      <h2>Dialog · native &lt;dialog&gt;</h2>
+      <div class="dialog-demo">
+        <div class="dialog" role="dialog" aria-labelledby="d-h" aria-modal="true">
+          <h2 id="d-h">Reject application</h2>
+          <p class="context">Reject Maria Reyes’s professor application? The applicant will see the reason you provide.</p>
+          <div class="field">
+            <label for="d-r">Review reason</label>
+            <p class="help">The applicant will see this reason.</p>
+            <textarea class="input" id="d-r" aria-invalid="true"></textarea>
+            <p class="error">${icon("alert", "icon-sm")}Enter a review reason.</p>
+          </div>
+          <div class="dialog-actions">
+            <button class="button button-secondary" type="button">Cancel</button>
+            <button class="button button-destructive" type="button">Reject application</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="group">
+    <h2>Lesson reading view</h2>
+    <div class="reader">
+      <article class="reader-body">
+        <div class="featured-title"><span class="label">Lesson 4 of 7</span><span class="chip chip-progress">Required</span></div>
+        <h2 style="font:var(--text-page);letter-spacing:-.02em">Linked lists and pointer traversal</h2>
+        <div class="prose">
+          <p>A linked list stores each value in a node that points to the next node. Unlike an array, inserting at the front takes constant time because no elements move.</p>
+          <h2>Walking the list</h2>
+          <pre>let node = head
+while (node !== null) {
+  visit(node.value)
+  node = node.next
+}</pre>
+          <ul><li>Access by position is <code>O(n)</code>.</li><li>Insertion after a known node is <code>O(1)</code>.</li></ul>
+        </div>
+        <div class="actions"><button class="button button-primary" type="button">${icon("check", "icon-sm")}Mark lesson complete</button></div>
+        <nav class="reader-nav" aria-label="Adjacent lessons">
+          <a class="button button-secondary" href="#">${icon("arrow-left", "icon-sm")}Previous</a>
+          <a class="button button-secondary" href="#">Next${icon("arrow", "icon-sm")}</a>
+        </nav>
+      </article>
+      <nav class="outline" aria-label="Lesson outline">
+        <p class="label">Course outline</p>
+        <ol>
+          <li class="done"><a href="#"><span class="mark">${icon("check", "icon-sm")}</span>Arrays</a></li>
+          <li class="done"><a href="#"><span class="mark">${icon("check", "icon-sm")}</span>Stacks</a></li>
+          <li class="done"><a href="#"><span class="mark">${icon("check", "icon-sm")}</span>Queues</a></li>
+          <li><a href="#" aria-current="page"><span class="mark">04</span>Linked lists and pointer traversal</a></li>
+          <li><a href="#"><span class="mark">05</span>Trees</a></li>
+          <li><a href="#"><span class="mark">06</span>Heaps</a></li>
+        </ol>
+      </nav>
+    </div>
+  </section>
+`;
+</script>
+</body>
+</html>

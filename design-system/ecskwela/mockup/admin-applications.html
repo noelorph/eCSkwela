@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pending applications | eCSkwela (mockup)</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./student.css">
+</head>
+<!-- Example screen built only from shared parts: shell (admin links), page header, metrics row, data table, chips. -->
+<body class="student-theme">
+<div id="app"></div>
+<script type="module">
+import { icon, renderShell, SAMPLE_ACCOUNT } from "./shell.js";
+
+const rows = [
+  ["Juan Dela Cruz", "juan.delacruz@university.edu.ph", "student", "2026-11-24", "Nov 24, 2026"],
+  ["Maria Reyes", "m.reyes@university.edu.ph", "professor", "2026-11-23", "Nov 23, 2026"],
+  ["Paolo Garcia", "p.garcia@university.edu.ph", "student", "2026-11-23", "Nov 23, 2026"],
+  ["Liza Mendoza", "l.mendoza@university.edu.ph", "student", "2026-11-22", "Nov 22, 2026"],
+  ["Ramon Villanueva", "r.villanueva@university.edu.ph", "professor", "2026-11-21", "Nov 21, 2026"],
+];
+const role = (r) => `<span class="chip ${r === "professor" ? "chip-progress" : ""}">${r[0].toUpperCase() + r.slice(1)}</span>`;
+const open = (name) => `<a class="button button-secondary" href="#" aria-label="Open application for ${name}">Open application</a>`;
+
+renderShell({
+  role: "admin", current: "applications", account: SAMPLE_ACCOUNT.admin,
+  main: `
+    <div class="page-header">
+      <div><h1>Pending applications</h1><p>Review requests for student and professor access.</p></div>
+    </div>
+    <p class="notice-success" role="status">${icon("check", "icon-sm")}Application approved.</p>
+    <section aria-label="Queue summary">
+      <dl class="metrics">
+        <div class="metric"><dt class="metric-label">${icon("inbox", "icon-sm")}Pending</dt><dd class="metric-value">5</dd><dd class="metric-note">Oldest Nov 21</dd></div>
+        <div class="metric"><dt class="metric-label">${icon("user", "icon-sm")}Students</dt><dd class="metric-value">3</dd><dd class="metric-note">Awaiting review</dd></div>
+        <div class="metric"><dt class="metric-label">${icon("users", "icon-sm")}Professors</dt><dd class="metric-value">2</dd><dd class="metric-note">Awaiting review</dd></div>
+        <div class="metric"><dt class="metric-label">${icon("check", "icon-sm")}Decided today</dt><dd class="metric-value">1</dd><dd class="metric-note">Approved</dd></div>
+      </dl>
+    </section>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">Applications awaiting review</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Requested role</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>${rows.map(([n, e, r, d, label]) => `<tr><td>${n}</td><td class="muted">${e}</td><td>${role(r)}</td><td><time datetime="${d}">${label}</time></td><td>${open(n)}</td></tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <ul class="table-cards" aria-label="Pending applications">
+      ${rows.map(([n, e, r, d, label]) => `<li><dl><div><dt>Name</dt><dd>${n}</dd></div><div><dt>Email</dt><dd>${e}</dd></div><div><dt>Role</dt><dd>${role(r)}</dd></div><div><dt>Submitted</dt><dd><time datetime="${d}">${label}</time></dd></div></dl>${open(n)}</li>`).join("")}
+    </ul>`,
+});
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # eCSkwela student redesign: `/student` foundation
 
-**Status:** Built (presentation only). Hosted e2e not yet run; see "Build status". Nothing in `src/` has changed yet.
+**Status:** Student home built and committed. Patterns for other roles (images 08–11) awaiting review. Hosted e2e not yet run. Nothing in `src/` has changed yet.
 **Date:** November 25, 2026
 **Scope:** Student home (`/student`) and its frame. Every other page keeps the current design until it is migrated.
 
@@ -18,9 +18,13 @@ This folder holds the agreed design decisions, the exact tokens, static mockups 
 | `images/05-empty-desktop-1440.png` | Approved student with no enrolments and no diagnostic. |
 | `images/06-loading-desktop-1440.png` | Skeleton loading state. |
 | `images/07-components.png` | Tokens, type scale, buttons (including spinner), chips, sidebar states, error card, icons. |
-| `mockup/` | Source for the images: `tokens.css`, `student.css`, `index.html`, `components.html`, `render.mjs`. |
+| `images/08-patterns.png` | New parts for other roles: form controls and errors, radio question, tabs, course cards, data table, dialog, lesson reading view. **Awaiting review.** |
+| `images/09-catalogue-1440.png`, `09b-catalogue-390.png` | Example: Browse courses, built only from shared parts. **Awaiting review.** |
+| `images/10-admin-applications-1440.png`, `10b-admin-applications-390.png` | Example: admin Pending applications (table on desktop, stacked cards on phones). **Awaiting review.** |
+| `images/11-sign-in-1440.png`, `11b-sign-in-error-390.png` | Example: public sign-in, centred panel with no sidebar, normal and error states. **Awaiting review.** |
+| `mockup/` | Source for the images. `shell.js` is the one shared frame and icon set for every role. `tokens.css` and `student.css` hold all styles, and `sheet.css` lays out the two sheets. Pages: `index.html`, `components.html`, `patterns.html`, `catalogue.html`, `admin-applications.html`, `sign-in.html`. |
 
-To re-render after a change, run `node design-system/ecskwela/mockup/render.mjs` from the repository root. To view the mockup in a browser, open `mockup/index.html` and add `?state=empty`, `?state=loading`, or `?drawer=open` (at phone width) to the address.
+To re-render after a change, run `node design-system/ecskwela/mockup/render.mjs` from the repository root. The pages use ES modules, so open them through a local server (for example `npx serve design-system/ecskwela/mockup`), not `file://`. `index.html` accepts `?state=empty`, `?state=loading`, or `?drawer=open` (at phone width). `sign-in.html` accepts `?state=error`.
 
 The mockup uses sample data (course names, dates, the 14/20 score). The real page fills every value from existing reads.
 
@@ -186,6 +190,8 @@ The files below change in `src/`, and none of them are in `src/lib` or `src/app/
 | 6 | How to hide `AccountHeader` on `/student` | Hide it on `/student` with the CSS `:has()` rule (the `phase-one.css` pattern) until the whole system is redesigned. |
 | 7 | Where tokens live | `src/styles/globals.css`, mapped through `@theme inline`, valued under `.student-theme` until more pages migrate. |
 | 8 | Token names | shadcn-compatible now. shadcn/ui itself waits until after the demo. |
+| 9 | Professor and admin screens | Same dark theme and frame as students. Only the navigation links differ by role. |
+| 10 | Public pages (sign-in, register, password reset, email confirmation) | Dark theme, centred panel, no sidebar. |
 
 ## Verification receipt (mockup only)
 
@@ -216,6 +222,16 @@ cab992883fac2be651d7d9618161ce502725ca55f8e289da7c1b5caf0a238cb0  mockup/tokens.
 ```
 
 These hashes cover the static mockups only. The built page is recorded under "Build status" below.
+
+## Proposed role navigation (awaiting review)
+
+| Role | Sidebar links |
+| --- | --- |
+| Student | Home, Courses, Diagnostic, Saved |
+| Professor | Home, New course |
+| Admin | Overview, Applications |
+
+Profile settings and Sign out sit behind "Account menu" for every role. Images 01–06 were re-rendered so the mockup sidebar matches the build, and their content now uses the built wording ("Course in progress", "Next required lesson", "Course completion badge").
 
 ## Build status (November 25, 2026)
 

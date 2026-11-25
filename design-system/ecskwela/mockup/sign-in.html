@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | eCSkwela (mockup)</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./student.css">
+</head>
+<!-- Public screen: brand bar and a centred panel, no sidebar. Copy matches the current sign-in page.
+     ?state=error shows the failed sign-in state. -->
+<body class="student-theme">
+<div id="app"></div>
+<script type="module">
+import { icon, renderPublic } from "./shell.js";
+const error = new URLSearchParams(location.search).get("state") === "error";
+
+renderPublic({
+  main: `
+    <section class="auth-panel" aria-labelledby="sign-in-heading">
+      <div>
+        <h1 id="sign-in-heading">Sign in</h1>
+        <p class="lede">Sign in to your eCSkwela account.</p>
+      </div>
+      ${error ? `<div class="error-summary" role="alert"><p>${icon("alert", "icon-sm")}The email address or password is incorrect.</p></div>` : ""}
+      <form class="form" onsubmit="return false">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input class="input" id="email" type="email" autocomplete="email" value="${error ? "juan.delacruz@university.edu.ph" : ""}">
+        </div>
+        <div class="field">
+          <div class="label-row"><label for="password">Password</label><a class="text-link" style="min-block-size:auto" href="#">Forgot password?</a></div>
+          <input class="input" id="password" type="password" autocomplete="current-password" ${error ? 'value="password123" aria-invalid="true"' : ""}>
+        </div>
+        <button class="button button-primary" type="submit">Sign in</button>
+      </form>
+      <p class="auth-links"><span class="step-text">New to eCSkwela?</span><a class="text-link" style="min-block-size:auto" href="#">Register${icon("arrow", "icon-sm")}</a></p>
+    </section>`,
+});
+</script>
+</body>
+</html>

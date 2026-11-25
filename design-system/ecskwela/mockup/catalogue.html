@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse courses | eCSkwela (mockup)</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./student.css">
+</head>
+<!-- Example screen built only from shared parts: shell, page header, tabs, course cards, chips, buttons. -->
+<body class="student-theme">
+<div id="app"></div>
+<script type="module">
+import { icon, renderShell, SAMPLE_ACCOUNT } from "./shell.js";
+
+const courses = [
+  ["Data Structures", "v2", "Arrays, linked lists, stacks, queues, trees and graphs, with complexity analysis.", { enrolled: true, saved: true }],
+  ["Discrete Mathematics", "v1", "Logic, sets, relations, counting and proofs for computer science.", { enrolled: true }],
+  ["Databases I", "v3", "Relational modelling, SQL, normalisation and transactions.", { saved: true }],
+  ["Web Fundamentals", "v1", "HTML, CSS and accessible interfaces, from documents to small applications.", {}],
+  ["Computer Networks", "v1", "Layers, addressing, routing and the protocols behind the web.", {}],
+  ["Introduction to Machine Learning", "v1", "Supervised learning, evaluation and responsible use of models.", {}],
+];
+
+const card = ([title, version, summary, state]) => `
+  <li class="course-card">
+    <div class="course-card-head">
+      <div class="course-card-meta">${state.enrolled ? '<span class="chip chip-success">Enrolled</span>' : ""}<span class="version">${version}</span></div>
+      <h2><a href="#">${title}</a></h2>
+    </div>
+    <p class="summary">${summary}</p>
+    <div class="course-card-foot">
+      <a class="text-link" href="#">View course${icon("arrow", "icon-sm")}</a>
+      <button class="button button-secondary" type="button" aria-label="${state.saved ? "Remove from saved courses" : "Save course"} (${title})">
+        ${icon(state.saved ? "saved-filled" : "saved", "icon-sm")}${state.saved ? "Saved" : "Save course"}
+      </button>
+    </div>
+  </li>`;
+
+renderShell({
+  role: "student", current: "courses", account: SAMPLE_ACCOUNT.student,
+  main: `
+    <div class="page-header">
+      <div><h1>Browse courses</h1><p>Supplementary courses you can enrol in and study at any time.</p></div>
+    </div>
+    <nav class="tabs" aria-label="Course catalogue">
+      <a class="tab" href="#" aria-current="page">All courses <span class="count">${courses.length}</span></a>
+      <a class="tab" href="#">Saved <span class="count">2</span></a>
+    </nav>
+    <ul class="card-grid">${courses.map(card).join("")}</ul>`,
+});
+</script>
+</body>
+</html>
