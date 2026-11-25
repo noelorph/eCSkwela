@@ -1,0 +1,102 @@
+/* eCSkwela student theme tokens (dark only), mockup copy.
+   Names follow shadcn/ui so its components can adopt this theme later.
+   Project-specific tokens are marked "project". The application copy lives in src/styles/globals.css.
+   Contrast ratios are measured against --background (#0B0D12) unless noted. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.student-theme {
+  color-scheme: dark;
+
+  --background: #0b0d12;              /* page */
+  --foreground: #e8eaf0;              /* primary text, 16.2:1 */
+  --card: #12151c;                    /* panels, metrics strip */
+  --card-foreground: #e8eaf0;
+  --popover: #1a1e27;                 /* account menu, drawer surfaces */
+  --popover-foreground: #e8eaf0;
+  --primary: #a78bfa;                 /* violet: primary buttons, links, progress, current nav. 7.1:1 */
+  --primary-foreground: #0b0d12;      /* text on violet, 7.1:1 */
+  --secondary: #1a1e27;               /* raised: hover rows, next-lesson box, current nav background */
+  --secondary-foreground: #e8eaf0;
+  --muted: #1a1e27;                   /* muted surfaces, progress track background */
+  --muted-foreground: #a1a9b8;        /* secondary text, 8.2:1 */
+  --accent: #1a1e27;                  /* shadcn meaning: subtle hover background. Not the brand colour. */
+  --accent-foreground: #e8eaf0;
+  --destructive: #f87171;             /* errors, 7.0:1 */
+  --border: #262b36;                  /* decorative dividers only */
+  --input: #646d7f;                   /* control outlines, 3.5:1 on card */
+  --ring: #a78bfa;                    /* focus ring */
+  --radius: 0.75rem;                  /* panels; controls use calc(var(--radius) - 4px) */
+
+  --sidebar: #12151c;
+  --sidebar-foreground: #a1a9b8;
+  --sidebar-primary: #a78bfa;
+  --sidebar-primary-foreground: #0b0d12;
+  --sidebar-accent: #1a1e27;
+  --sidebar-accent-foreground: #e8eaf0;
+  --sidebar-border: #262b36;
+  --sidebar-ring: #a78bfa;
+
+  --border-strong: #343a47;           /* project: panel outlines */
+  --subtle-foreground: #8a92a3;       /* project: labels and meta, 6.2:1 (5.3:1 on secondary) */
+  --primary-hover: #b9a3fb;           /* project */
+  --primary-soft: rgb(167 139 250 / 12%); /* project */
+  --success: #4ade80;                 /* project: completed, passed. 11.2:1 */
+  --success-soft: rgb(74 222 128 / 10%);
+  --warning: #fbbf24;                 /* project: study paused. 11.6:1 */
+  --warning-soft: rgb(251 191 36 / 10%);
+  --destructive-soft: rgb(248 113 113 / 10%);
+  --skeleton-highlight: #222733;      /* project */
+
+  /* Type */
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --text-label: 500 0.75rem/1rem var(--font-mono);      /* 12px uppercase labels */
+  --text-meta: 400 0.875rem/1.25rem var(--font-sans);   /* 14px secondary text */
+  --text-body: 400 1rem/1.5rem var(--font-sans);        /* 16px body */
+  --text-title: 600 1.0625rem/1.5rem var(--font-sans);  /* 17px panel titles */
+  --text-heading: 600 1.25rem/1.75rem var(--font-sans); /* 20px featured course */
+  --text-page: 600 1.75rem/2.25rem var(--font-sans);    /* 28px page title */
+  --text-metric: 500 1.75rem/2rem var(--font-mono);     /* 28px metric numbers */
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Shape and size */
+  --radius-control: calc(var(--radius) - 0.25rem);
+  --radius-panel: var(--radius);
+  --radius-pill: 999px;
+  --target: 2.75rem;                /* 44px minimum touch target */
+  --sidebar-width: 15rem;           /* 240px */
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-theme {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components | eCSkwela student theme (mockup)</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./student.css">
+  <style>
+    .sheet { display: grid; gap: 2rem; max-width: 76rem; margin: 0 auto; padding: 2.5rem 2rem 3rem; }
+    .sheet h1 { font: var(--text-page); letter-spacing: -0.02em; }
+    .sheet > p { color: var(--muted-foreground); }
+    .group { display: grid; gap: 1rem; }
+    .group > h2 { color: var(--subtle-foreground); font: var(--text-label); text-transform: uppercase; letter-spacing: .06em; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
+    .swatch { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--card); }
+    .swatch i { display: block; height: 2.5rem; border-radius: .375rem; border: 1px solid rgb(255 255 255 / 8%); }
+    .swatch b { font: 500 .875rem/1.25rem var(--font-sans); }
+    .swatch code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
+    .type { display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
+    .type div { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; gap: 1rem; }
+    .type code { color: var(--subtle-foreground); font: .75rem/1rem var(--font-mono); }
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
+    .icons div { display: grid; justify-items: center; gap: .5rem; padding: .875rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); color: var(--muted-foreground); }
+    .icons .icon { width: 1.5rem; height: 1.5rem; color: var(--foreground); }
+    .icons code { font: .75rem/1rem var(--font-mono); }
+    .caption { color: var(--subtle-foreground); font: var(--text-meta); }
+    .demo-nav { width: 15rem; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--card); }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  </style>
+</head>
+<body class="student-theme">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-courses" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5z"/><path d="M5 19.5A2.5 2.5 0 0 0 7.5 22H19v-5"/></symbol>
+  <symbol id="i-diagnostic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.75"/></symbol>
+  <symbol id="i-saved" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9.5 3.5h-5v17h5"/><path d="M15 7.5 19.5 12 15 16.5"/><path d="M19.5 12h-11"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.75L17 21l-1.5-7.5"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h7.5a3.25 3.25 0 0 0 0-6.5h-7a3.25 3.25 0 0 1 0-6.5H16"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+</svg>
+
+<main class="sheet">
+  <div>
+    <h1>Student theme components</h1>
+    <p>Dark-only tokens and the parts used on <code>/student</code>. Token names follow shadcn/ui. Contrast is measured against <code>background</code>.</p>
+  </div>
+
+  <section class="group">
+    <h2>Colour tokens</h2>
+    <div class="swatches">
+      <div class="swatch"><i style="background:var(--background)"></i><b>background</b><code>#0B0D12 · page</code></div>
+      <div class="swatch"><i style="background:var(--card)"></i><b>card</b><code>#12151C · panels</code></div>
+      <div class="swatch"><i style="background:var(--secondary)"></i><b>secondary</b><code>#1A1E27 · raised</code></div>
+      <div class="swatch"><i style="background:var(--border-strong)"></i><b>border-strong</b><code>#343A47 · outlines</code></div>
+      <div class="swatch"><i style="background:var(--input)"></i><b>input</b><code>#646D7F · 3.5:1</code></div>
+      <div class="swatch"><i style="background:var(--foreground)"></i><b>foreground</b><code>#E8EAF0 · 16.2:1</code></div>
+      <div class="swatch"><i style="background:var(--muted-foreground)"></i><b>muted-foreground</b><code>#A1A9B8 · 8.2:1</code></div>
+      <div class="swatch"><i style="background:var(--subtle-foreground)"></i><b>subtle-foreground</b><code>#8A92A3 · 6.2:1</code></div>
+      <div class="swatch"><i style="background:var(--primary)"></i><b>primary</b><code>#A78BFA · 7.1:1</code></div>
+      <div class="swatch"><i style="background:var(--success)"></i><b>success</b><code>#4ADE80 · 11.2:1</code></div>
+      <div class="swatch"><i style="background:var(--warning)"></i><b>warning</b><code>#FBBF24 · 11.6:1</code></div>
+      <div class="swatch"><i style="background:var(--destructive)"></i><b>destructive</b><code>#F87171 · 7.0:1</code></div>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2>Type scale · Geist and Geist Mono</h2>
+    <div class="type">
+      <div><code>page · 28/36 600</code><span style="font:var(--text-page);letter-spacing:-.02em">Student home</span></div>
+      <div><code>heading · 20/28 600</code><span style="font:var(--text-heading)">Data Structures</span></div>
+      <div><code>title · 17/24 600</code><span style="font:var(--text-title)">Continue learning</span></div>
+      <div><code>body · 16/24 400</code><span style="font:var(--text-body)">Checks your computer science foundations.</span></div>
+      <div><code>meta · 14/20 400</code><span style="font:var(--text-meta);color:var(--muted-foreground)">Attempt 2 · November 22, 2026</span></div>
+      <div><code>label · 12/16 mono</code><span class="metric-label">In progress</span></div>
+      <div><code>metric · 28/32 mono</code><span class="metric-value">14<small>/20</small></span></div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="group">
+      <h2>Buttons</h2>
+      <div class="row">
+        <button class="button button-primary" type="button">Continue learning</button>
+        <button class="button button-primary is-hover" type="button">Hover</button>
+        <button class="button button-primary is-focused" type="button">Focus</button>
+      </div>
+      <div class="row">
+        <button class="button button-secondary" type="button">Retake</button>
+        <button class="button button-secondary is-hover" type="button">Hover</button>
+        <button class="button button-secondary is-focused" type="button">Focus</button>
+      </div>
+      <div class="row">
+        <button class="button button-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Starting diagnostic…</button>
+        <button class="button button-secondary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Starting diagnostic…</button>
+      </div>
+      <p class="caption">Pending: spinner before the label, button disabled, label from the existing <code>pendingLabel</code>.</p>
+      <div class="row">
+        <a class="text-link" href="#">View history<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="text-link is-hover" href="#">Hover underline</a>
+        <a class="text-link is-focused" href="#">Focus ring</a>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Status chips and progress</h2>
+      <div class="row">
+        <span class="chip">Enrolled</span>
+        <span class="chip chip-progress">In progress</span>
+        <span class="chip chip-success">Complete</span>
+        <span class="chip chip-warning">Study paused</span>
+        <span class="chip chip-danger">Couldn’t load</span>
+        <span class="chip chip-upcoming">Upcoming</span>
+      </div>
+      <div class="progress" style="max-width:24rem">
+        <div class="progress-row"><span>Required lessons</span><strong>3/7</strong></div>
+        <div class="bar"><span style="width:42.8%"></span></div>
+      </div>
+      <div class="progress" style="max-width:24rem">
+        <div class="progress-row"><span>Diagnostic score</span><strong>14/20</strong></div>
+        <div class="bar bar-success"><span style="width:70%"></span></div>
+      </div>
+      <p class="caption">Violet bar = your progress. Green bar = a graded result. Text always repeats the number.</p>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="group">
+      <h2>Sidebar items</h2>
+      <ul class="nav demo-nav">
+        <li><a class="nav-link" aria-current="page" href="#"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Current page</a></li>
+        <li><a class="nav-link is-hover" href="#"><svg class="icon" aria-hidden="true"><use href="#i-courses"/></svg>Hover</a></li>
+        <li><a class="nav-link is-focused" href="#"><svg class="icon" aria-hidden="true"><use href="#i-diagnostic"/></svg>Keyboard focus</a></li>
+        <li><a class="nav-link" href="#"><svg class="icon" aria-hidden="true"><use href="#i-saved"/></svg>Default</a></li>
+      </ul>
+    </section>
+
+    <section class="group">
+      <h2>Error state on Home</h2>
+      <div class="panel">
+        <div class="panel-body">
+          <div class="empty">
+            <span class="empty-icon" style="color:var(--destructive);border-color:rgb(248 113 113 / 35%)"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span>
+            <h3>Learning workspace unavailable</h3>
+            <p>Your learning records could not be loaded. Try again in a moment.</p>
+            <div class="actions">
+              <button class="button button-primary" type="button">Try again</button>
+              <a class="button button-secondary" href="#">Back to dashboard</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption">Restyle only. Copy, retry and link are unchanged from <code>student/error.tsx</code>.</p>
+    </section>
+  </div>
+
+  <section class="group">
+    <h2>Icons · 24px grid, 1.5px stroke, inline SVG</h2>
+    <div class="icons">
+      <div><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><code>home</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-courses"/></svg><code>courses</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-diagnostic"/></svg><code>diagnostic</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-saved"/></svg><code>saved</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><code>path</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><code>resume</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><code>in-progress</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><code>check</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg><code>badge</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><code>arrow</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><code>info</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><code>user</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-signout"/></svg><code>sign-out</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><code>menu</code></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg><code>close</code></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
