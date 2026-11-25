@@ -5,9 +5,41 @@
   --foreground: #171717;
 }
 
+/* Design tokens. Names follow shadcn/ui so its components can adopt them later.
+   Values are defined by theme scopes (see .student-theme below); unmigrated pages
+   only use --background and --foreground. Spec: design-system/ecskwela/MASTER.md. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* Project tokens without a shadcn equivalent. */
+  --color-border-strong: var(--border-strong);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -83,3 +115,218 @@ body {
   text-decoration: underline;
 }
 .account-menu-actions button { font: inherit; }
+
+/* Student theme: dark only. Contrast ratios are against --background (#0B0D12). */
+.student-theme {
+  color-scheme: dark;
+
+  --background: #0b0d12;              /* page */
+  --foreground: #e8eaf0;              /* primary text, 16.2:1 */
+  --card: #12151c;                    /* panels, metrics strip */
+  --card-foreground: #e8eaf0;
+  --popover: #1a1e27;                 /* account menu popover */
+  --popover-foreground: #e8eaf0;
+  --primary: #a78bfa;                 /* violet: primary actions, links, progress, current nav. 7.1:1 */
+  --primary-foreground: #0b0d12;      /* text on violet, 7.1:1 */
+  --secondary: #1a1e27;               /* raised surfaces: hover rows, next-lesson box */
+  --secondary-foreground: #e8eaf0;
+  --muted: #1a1e27;
+  --muted-foreground: #a1a9b8;        /* secondary text, 8.2:1 */
+  --accent: #1a1e27;                  /* shadcn meaning: subtle hover background, not the brand colour */
+  --accent-foreground: #e8eaf0;
+  --destructive: #f87171;             /* errors, 7.0:1 */
+  --border: #262b36;                  /* decorative dividers only */
+  --input: #646d7f;                   /* control outlines, 3.5:1 on card */
+  --ring: #a78bfa;                    /* focus ring */
+  --radius: 0.75rem;
+
+  --sidebar: #12151c;
+  --sidebar-foreground: #a1a9b8;
+  --sidebar-primary: #a78bfa;
+  --sidebar-primary-foreground: #0b0d12;
+  --sidebar-accent: #1a1e27;
+  --sidebar-accent-foreground: #e8eaf0;
+  --sidebar-border: #262b36;
+  --sidebar-ring: #a78bfa;
+
+  --border-strong: #343a47;           /* panel outlines */
+  --subtle-foreground: #8a92a3;       /* labels and meta, 6.2:1 (5.3:1 on secondary) */
+  --primary-hover: #b9a3fb;
+  --primary-soft: rgb(167 139 250 / 12%);
+  --success: #4ade80;                 /* completed, passed. 11.2:1 */
+  --success-soft: rgb(74 222 128 / 10%);
+  --warning: #fbbf24;                 /* study paused. 11.6:1 */
+  --warning-soft: rgb(251 191 36 / 10%);
+  --destructive-soft: rgb(248 113 113 / 10%);
+  --skeleton-highlight: #222733;
+
+  --text-label: 500 0.75rem/1rem var(--font-geist-mono), ui-monospace, monospace;
+  --text-meta: 400 0.875rem/1.25rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --text-body: 400 1rem/1.5rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --text-title: 600 1.0625rem/1.5rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --text-heading: 600 1.25rem/1.75rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --text-page: 600 1.75rem/2.25rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --text-metric: 500 1.75rem/2rem var(--font-geist-mono), ui-monospace, monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --radius-control: calc(var(--radius) - 0.25rem);
+  --radius-panel: var(--radius);
+  --radius-pill: 999px;
+  --target: 2.75rem;
+  --sidebar-width: 15rem;
+
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  /* phase-one.css rules still reach shared components inside the frame; point them at these tokens. */
+  --access-surface: var(--card);
+  --access-ink: var(--foreground);
+  --access-body: var(--muted-foreground);
+  --access-border: var(--border);
+  --access-control: var(--input);
+  --access-primary: var(--primary);
+  --access-accent: var(--primary);
+  --access-quiet: var(--secondary);
+  --access-danger: var(--destructive);
+  --access-target: var(--target);
+  --access-radius-control: var(--radius-control);
+
+  min-block-size: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-theme {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}
+
+.student-theme :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Transitional: Student home renders its own frame inside the shared CourseWorkspace <main>.
+   While that frame is visible, hide the shared header and drop the light wrapper styling.
+   Next can retain inactive routes with display: none on the page root or the layout root. */
+.account-site-header:has(~ .phase-one-page:not([hidden], [style*="display: none"]) > div > .student-frame:not([hidden], [style*="display: none"])) {
+  display: none;
+}
+
+html:has(.phase-one-page:not([hidden], [style*="display: none"]) > div > .student-frame:not([hidden], [style*="display: none"])) {
+  background-color: #0b0d12;
+  color-scheme: dark;
+}
+
+.phase-one-page:not([hidden], [style*="display: none"]):has(> div > .student-frame:not([hidden], [style*="display: none"])) {
+  padding: 0;
+  background: transparent;
+}
+
+.phase-one-page > div:has(> .student-frame:not([hidden], [style*="display: none"])) {
+  display: block;
+  max-inline-size: none;
+  margin: 0;
+}
+
+/* Shared components that emit global classes, themed inside the student frame.
+   The doubled class outranks phase-one.css; drop it when phase-one.css is retired. */
+.student-frame.student-theme [data-phase-one-action] {
+  --action-background: transparent;
+  --action-hover: var(--secondary);
+  --action-color: var(--foreground);
+  --action-border: var(--input);
+}
+
+.student-frame.student-theme [data-phase-one-action="primary"] {
+  --action-background: var(--primary);
+  --action-hover: var(--primary-hover);
+  --action-color: var(--primary-foreground);
+  --action-border: transparent;
+}
+
+.student-frame.student-theme :is(button, a):is([data-phase-one-action], [data-phase-one-action] button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--action-border);
+  border-radius: var(--radius-control);
+  background: var(--action-background);
+  color: var(--action-color);
+  font: 500 0.9375rem/1.25rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.student-frame.student-theme :is(button, a):is([data-phase-one-action], [data-phase-one-action] button):disabled {
+  background: var(--action-background);
+  color: var(--action-color);
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .student-frame.student-theme :is(button, a):is([data-phase-one-action], [data-phase-one-action] button):not(:disabled):hover {
+    background: var(--action-hover);
+  }
+}
+
+.student-theme .phase-one-heading {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.student-theme .phase-one-heading h1 {
+  font: var(--text-page);
+  letter-spacing: -0.02em;
+}
+
+.student-theme .phase-one-error-summary {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  font: var(--text-meta);
+}
+
+.student-theme .phase-one-notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--success-soft);
+  color: var(--success);
+  font: var(--text-meta);
+}
+
+.action-spinner {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 999px;
+  animation: action-spin 700ms linear infinite;
+}
+
+@keyframes action-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .action-spinner { animation-duration: 1.6s; }
+}

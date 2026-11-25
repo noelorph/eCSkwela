@@ -27,7 +27,9 @@ export function CourseFailureReference({ reference }: { reference: string }) {
   return <p className="mt-1 break-all text-sm">Reference {reference}</p>;
 }
 
-export function CourseActionForm({ action, fields = {}, children, label, pendingLabel, labelContext, variant = "primary", disabled = false }: {
+export function CourseActionForm({
+  action, fields = {}, children, label, pendingLabel, labelContext, variant = "primary", disabled = false, showSpinner = false,
+}: {
   action: FormAction;
   fields?: Record<string, string | number>;
   children?: ReactNode;
@@ -36,6 +38,8 @@ export function CourseActionForm({ action, fields = {}, children, label, pending
   labelContext?: string;
   variant?: "primary" | "secondary";
   disabled?: boolean;
+  /** Shows a spinner before the pending label. Off by default so existing pages keep their look. */
+  showSpinner?: boolean;
 }) {
   const [state, runAction, pending] = useActionState(action, { status: "idle" });
   const buttonLabel = pending ? pendingLabel : label;
@@ -46,6 +50,7 @@ export function CourseActionForm({ action, fields = {}, children, label, pending
       {children}
       <button type="submit" data-phase-one-action={variant} disabled={pending || disabled}
         aria-label={labelContext ? `${buttonLabel} (${labelContext})` : undefined}>
+        {pending && showSpinner && <span className="action-spinner" aria-hidden="true" />}
         {buttonLabel}
       </button>
       <CourseActionFeedback state={state} />

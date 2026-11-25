@@ -1,0 +1,370 @@
+/* Student frame: sidebar on wide screens, top bar and <dialog> drawer on phones.
+   Spec: design-system/ecskwela/MASTER.md ("Frame: sidebar and drawer"). */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  /* Paint the sidebar column to the page bottom; the sticky header only covers the viewport. */
+  background: linear-gradient(to right,
+    var(--sidebar) calc(var(--sidebar-width) - 1px),
+    var(--sidebar-border) calc(var(--sidebar-width) - 1px) var(--sidebar-width),
+    var(--background) var(--sidebar-width));
+}
+
+.sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  padding: var(--space-4) var(--space-3);
+  overflow-y: auto;
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target);
+  padding-inline: var(--space-2);
+  margin-block-end: var(--space-6);
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  flex: none;
+  border: 1px solid rgb(167 139 250 / 35%);
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: 600 0.75rem/1 var(--font-geist-mono), monospace;
+}
+
+.brandRole {
+  margin-inline-start: auto;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+}
+
+.navLabel {
+  padding-inline: var(--space-3);
+  margin-block-end: var(--space-2);
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.navList { display: grid; gap: 2px; }
+
+.navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--sidebar-foreground);
+  font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.navLink:hover,
+.navLink[aria-current="page"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+.navLink[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--space-2);
+  inset-inline-start: calc(-1 * var(--space-3));
+  inline-size: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sidebar-primary);
+}
+
+.navLink[aria-current="page"] svg { color: var(--sidebar-primary); }
+
+.account {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--sidebar-border);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.identityText { display: grid; min-inline-size: 0; }
+
+.avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font: 500 0.75rem/1 var(--font-geist-mono), monospace;
+}
+
+.name,
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.name { font: 500 0.875rem/1.25rem var(--font-geist-sans), sans-serif; }
+.email { color: var(--subtle-foreground); font: 400 0.75rem/1rem var(--font-geist-sans), sans-serif; }
+
+.skeletonLine {
+  block-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--secondary);
+}
+
+/* Shared AccountMenu (global class names), inline disclosure in the sidebar. */
+.account :global(.account-menu-trigger) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--sidebar-foreground);
+  font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.account :global(.account-menu-trigger)::after {
+  content: "";
+  flex: none;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  margin-block-start: -0.1875rem;
+  border-inline-end: 1.5px solid;
+  border-block-start: 1.5px solid;
+  transform: rotate(135deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.account :global(.account-menu-trigger)[aria-expanded="true"]::after {
+  margin-block-start: 0.1875rem;
+  transform: rotate(-45deg);
+}
+
+.account :global(.account-menu-trigger):hover,
+.account :global(.account-menu-trigger)[aria-expanded="true"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+.account :global(.account-menu-actions) {
+  position: static;
+  display: grid;
+  gap: 2px;
+  inline-size: auto;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.account :global(.account-menu-actions)[hidden] { display: none; }
+
+.account :global(.account-menu-actions) :is(a, button) {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3) var(--space-3);
+  padding-inline-start: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--sidebar-foreground);
+  font: 500 0.875rem/1.25rem var(--font-geist-sans), sans-serif;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account :global(.account-menu-actions) :is(a, button):hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+.account :global(.account-menu-actions) [role="alert"] {
+  padding: var(--space-1) var(--space-3);
+  color: var(--destructive);
+  font: var(--text-meta);
+}
+
+.menuButton { display: none; }
+
+.content {
+  min-inline-size: 0;
+  padding: var(--space-8) var(--space-8) var(--space-10);
+}
+
+.contentInner {
+  container: student-content / inline-size;
+  display: grid;
+  gap: var(--space-6);
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+/* Phone: the sidebar becomes a top bar; navigation moves into the drawer. */
+@media (max-width: 47.99rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    background: var(--background);
+  }
+
+  .sidebar {
+    z-index: 5;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    block-size: 3.5rem;
+    padding: 0 var(--space-2) 0 var(--space-4);
+    overflow: visible;
+    border-block-end: 1px solid var(--sidebar-border);
+  }
+
+  .sidebar > .brand { margin: 0 auto 0 0; padding: 0; }
+  .sidebar > .brand .brandRole { display: none; }
+  .sidebar > nav { display: none; }
+
+  .account {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .identity { display: none; }
+
+  .account :global(.account-menu-trigger) {
+    inline-size: auto;
+    min-block-size: var(--target);
+    padding-inline: var(--space-3);
+    font-size: 0.875rem;
+  }
+
+  .account :global(.account-menu-trigger)::after { display: none; }
+
+  .account :global(.account-menu-actions) {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-end: 0;
+    z-index: 10;
+    inline-size: min(14rem, calc(100vw - 2rem));
+    padding: var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--popover);
+    box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 40%);
+  }
+
+  .account :global(.account-menu-actions) :is(a, button) {
+    min-block-size: var(--target);
+    padding-inline: var(--space-3);
+  }
+
+  .menuButton {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    flex: none;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .content { padding: var(--space-5) var(--space-4) var(--space-8); }
+}
+
+@media (max-width: 22.5rem) {
+  .sidebar > .brand .brandText {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Drawer: native modal <dialog> gives focus containment, Escape and a backdrop. */
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  inline-size: min(18rem, 85vw);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  border: 0;
+  border-inline-end: 1px solid var(--border-strong);
+  background: var(--sidebar);
+  color: var(--foreground);
+}
+
+.drawer::backdrop { background: rgb(5 6 9 / 70%); }
+.drawer .brand { padding-inline-end: 3rem; }
+
+.drawerClose {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--target);
+  block-size: var(--target);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+}
