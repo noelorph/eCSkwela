@@ -1,0 +1,26 @@
+/* Text roles: uppercase label, secondary meta text, inline text link. */
+
+.label {
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meta {
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target);
+  color: var(--primary);
+  font: 500 0.875rem/1.25rem var(--font-geist-sans), sans-serif;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.textLink:hover { text-decoration: underline; }

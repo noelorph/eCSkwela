@@ -3,9 +3,9 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { StudentIcon } from "@/src/components/student/student-icons";
-import { StudentShell } from "@/src/components/student/student-shell";
-import ui from "@/src/components/student/student-ui.module.css";
+import { Icon } from "@/src/components/ui/icon";
+import { AppShell } from "@/src/components/app-shell/app-shell";
+import panel from "@/src/components/ui/panel.module.css";
 import { PageTitle } from "@/src/components/ui/page-title";
 import styles from "./student-home.module.css";
 
@@ -26,19 +26,19 @@ export default function StudentError({ retry }: { retry: () => void }) {
 
   if (isHome) {
     return (
-      <StudentShell account={null} current="home">
+      <AppShell role="student" account={null} current="home">
         <div className={styles.pageHeader}><PageTitle>Learning workspace unavailable</PageTitle></div>
-        <section aria-label="Error details" className={ui.panel}>
-          <div className={ui.panelBody}>
+        <section aria-label="Error details" className={panel.panel}>
+          <div className={panel.panelBody}>
             <div className={styles.empty}>
-              <span className={`${styles.emptyIcon} ${styles.errorIcon}`}><StudentIcon name="info" /></span>
+              <span className={`${styles.emptyIcon} ${styles.errorIcon}`}><Icon name="info" /></span>
               {message}
               {status}
               {actions}
             </div>
           </div>
         </section>
-      </StudentShell>
+      </AppShell>
     );
   }
 

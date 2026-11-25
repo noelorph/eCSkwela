@@ -8,8 +8,8 @@ import { LessonMarkdown } from "@/src/components/courses/lesson-markdown";
 import { VideoLesson } from "@/src/components/courses/video-lesson";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentCourse, readStudentStudy } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "../../../assessment-history";
-import { describeAttempts, describeFeedback } from "../../../assessment-policy";
+import { AssessmentHistory } from "@/src/components/learning/assessment-history";
+import { describeAttempts, describeFeedback } from "@/src/components/learning/assessment-policy";
 import { LessonCompletion } from "./lesson-completion";
 import { LessonHeading } from "./lesson-heading";
 

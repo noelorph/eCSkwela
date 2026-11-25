@@ -1,0 +1,20 @@
+/* Row of buttons and links. Buttons are styled through the shared [data-phase-one-action]
+   attribute (globals.css), so links and form buttons look the same. */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* CourseActionForm renders its own form grid; let it sit inline with links. */
+.actions > form { display: contents; }
+
+.actions :global(:is(.phase-one-error-summary, .phase-one-notice)) { flex-basis: 100%; }
+
+@media (max-width: 47.99rem) {
+  .actions > a[data-phase-one-action],
+  .actions > button,
+  .actions > form > button { flex: 1 1 10rem; }
+}

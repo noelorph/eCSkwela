@@ -6,7 +6,7 @@ import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { listStudentCourseAttemptResults, readStudentCourse } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "../../assessment-history";
+import { AssessmentHistory } from "@/src/components/learning/assessment-history";
 import { CourseAvailabilityNotice } from "./course-availability-notice";
 
 export const metadata = { title: "Course details" };

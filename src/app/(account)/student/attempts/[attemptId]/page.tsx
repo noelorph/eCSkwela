@@ -4,8 +4,8 @@ import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentAttempt } from "@/src/lib/learning/student";
-import { describeAttempts, describeFeedback } from "../../assessment-policy";
-import { AssessmentDate } from "../../assessment-history";
+import { describeAttempts, describeFeedback } from "@/src/components/learning/assessment-policy";
+import { AssessmentDate } from "@/src/components/learning/assessment-history";
 import { AttemptForm, AttemptReview } from "./attempt-form";
 
 export const metadata = { title: "Assessment attempt" };

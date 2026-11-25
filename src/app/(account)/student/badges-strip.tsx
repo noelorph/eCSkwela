@@ -1,26 +1,28 @@
 import Link from "next/link";
-import { StudentIcon } from "@/src/components/student/student-icons";
-import ui from "@/src/components/student/student-ui.module.css";
-import { AssessmentDate } from "./assessment-history";
+import { Icon } from "@/src/components/ui/icon";
+import panel from "@/src/components/ui/panel.module.css";
+import text from "@/src/components/ui/text.module.css";
+import actions from "@/src/components/ui/actions.module.css";
+import { AssessmentDate } from "@/src/components/learning/assessment-history";
 import type { HomeBadge } from "./home-metrics";
 import styles from "./student-home.module.css";
 
 export function BadgesStrip({ badges }: { badges: ReadonlyArray<HomeBadge> }) {
   return (
-    <section aria-labelledby="badges-heading" className={ui.panel}>
-      <div className={ui.panelHeader}>
-        <div className={ui.actions}>
-          <h2 id="badges-heading"><StudentIcon name="award" />Earned badges</h2>
+    <section aria-labelledby="badges-heading" className={panel.panel}>
+      <div className={panel.panelHeader}>
+        <div className={actions.actions}>
+          <h2 id="badges-heading"><Icon name="award" />Earned badges</h2>
           <span className={styles.count}>{badges.length}<span className="sr-only"> earned</span></span>
         </div>
-        <Link href="/student/courses?view=saved" className={ui.textLink}><StudentIcon name="saved" size={16} />Saved courses</Link>
+        <Link href="/student/courses?view=saved" className={text.textLink}><Icon name="saved" size={16} />Saved courses</Link>
       </div>
-      <div className={ui.panelBody}>
+      <div className={panel.panelBody}>
         {badges.length ? (
           <div className={styles.badges}>
             {badges.map((badge) => (
               <article key={badge.completion_id} className={styles.badge}>
-                <span className={styles.badgeIcon}><StudentIcon name="award" /></span>
+                <span className={styles.badgeIcon}><Icon name="award" /></span>
                 <div>
                   <h3>{badge.title}</h3>
                   <p className={styles.badgeKind}>Course completion badge</p>
@@ -29,7 +31,7 @@ export function BadgesStrip({ badges }: { badges: ReadonlyArray<HomeBadge> }) {
               </article>
             ))}
           </div>
-        ) : <p className={ui.meta}>Verified course completions will appear here.</p>}
+        ) : <p className={text.meta}>Verified course completions will appear here.</p>}
       </div>
     </section>
   );

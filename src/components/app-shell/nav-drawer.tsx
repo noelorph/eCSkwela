@@ -1,11 +1,12 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { StudentIcon } from "./student-icons";
-import { StudentBrand, StudentNavLinks, type StudentSection } from "./student-nav-links";
-import styles from "./student-shell.module.css";
+import { Icon } from "@/src/components/ui/icon";
+import { AppBrand, NavLinks } from "./nav-links";
+import { NAVIGATION, type AppRole } from "./navigation";
+import styles from "./app-shell.module.css";
 
-export function StudentNavDrawer({ current }: { current: StudentSection }) {
+export function NavDrawer({ role, current }: { role: AppRole; current: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   // Next keeps inactive routes mounted but hidden; close the modal so it cannot leave the page inert.
@@ -20,16 +21,16 @@ export function StudentNavDrawer({ current }: { current: StudentSection }) {
     <>
       <button type="button" className={styles.menuButton} aria-label="Open navigation" aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}>
-        <StudentIcon name="menu" />
+        <Icon name="menu" />
       </button>
-      <dialog ref={dialog} className={styles.drawer} aria-label="Student navigation"
+      <dialog ref={dialog} className={styles.drawer} aria-label={`${NAVIGATION[role].label} navigation`}
         onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
-        <StudentBrand />
-        <nav aria-label="Student">
-          <StudentNavLinks current={current} onNavigate={close} />
+        <AppBrand role={role} />
+        <nav aria-label={NAVIGATION[role].label}>
+          <NavLinks role={role} current={current} onNavigate={close} />
         </nav>
         <button type="button" className={styles.drawerClose} aria-label="Close navigation" autoFocus onClick={close}>
-          <StudentIcon name="close" />
+          <Icon name="close" />
         </button>
       </dialog>
     </>

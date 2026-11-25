@@ -4,9 +4,9 @@ import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentCourseProgress } from "@/src/lib/learning/student";
-import { AssessmentHistory } from "../../../assessment-history";
-import { CourseBadge } from "../../../course-badge";
-import { CourseProgressStatus } from "../../../course-progress-status";
+import { AssessmentHistory } from "@/src/components/learning/assessment-history";
+import { CourseBadge } from "@/src/components/courses/course-badge";
+import { CourseProgressStatus } from "@/src/components/courses/course-progress-status";
 import { CourseAvailabilityNotice } from "../course-availability-notice";
 import { CompletionRecheck } from "./completion-recheck";
 

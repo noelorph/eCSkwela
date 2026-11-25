@@ -17,11 +17,13 @@ const paths = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>,
   chevron: <path d="m7 10 5 5 5-5" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  inbox: <><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5H9l1 2h4l1-2h5.5" /></>,
 } satisfies Record<string, ReactNode>;
 
-export type StudentIconName = keyof typeof paths;
+export type IconName = keyof typeof paths;
 
-export function StudentIcon({ name, size = 20, className }: { name: StudentIconName; size?: 16 | 20 | 24; className?: string }) {
+export function Icon({ name, size = 20, className }: { name: IconName; size?: 16 | 20 | 24; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false"
       fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"

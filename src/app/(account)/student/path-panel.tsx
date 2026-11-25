@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { startDiagnostic } from "@/src/app/actions/course-learning";
 import { CourseActionForm } from "@/src/components/courses/course-action-form";
-import { StudentIcon } from "@/src/components/student/student-icons";
-import ui from "@/src/components/student/student-ui.module.css";
-import { AssessmentDate } from "./assessment-history";
+import { Icon } from "@/src/components/ui/icon";
+import panel from "@/src/components/ui/panel.module.css";
+import text from "@/src/components/ui/text.module.css";
+import actions from "@/src/components/ui/actions.module.css";
+import { AssessmentDate } from "@/src/components/learning/assessment-history";
 import type { HomeDiagnostic } from "./home-metrics";
-import { diagnosticNextAction, progressPercent } from "./student-home-model";
+import { diagnosticNextAction } from "@/src/components/learning/diagnostic-action";
+import { ProgressBar } from "@/src/components/ui/progress-bar";
+import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./student-home.module.css";
 
 function DiagnosticAction({ diagnostic }: { diagnostic: HomeDiagnostic }) {
@@ -22,10 +26,10 @@ function DiagnosticAction({ diagnostic }: { diagnostic: HomeDiagnostic }) {
 }
 
 function DiagnosticStatus({ diagnostic }: { diagnostic: HomeDiagnostic }) {
-  if (diagnostic.completed.length > 0) return <span className={ui.chip} data-tone="success">Completed</span>;
-  if (diagnostic.inProgress) return <span className={ui.chip} data-tone="progress">In progress</span>;
-  if (diagnostic.version) return <span className={ui.chip} data-tone="progress">Start here</span>;
-  return <span className={ui.chip}>Unavailable</span>;
+  if (diagnostic.completed.length > 0) return <StatusChip tone="success">Completed</StatusChip>;
+  if (diagnostic.inProgress) return <StatusChip tone="progress">In progress</StatusChip>;
+  if (diagnostic.version) return <StatusChip tone="progress">Start here</StatusChip>;
+  return <StatusChip>Unavailable</StatusChip>;
 }
 
 const upcomingSteps = [
@@ -37,15 +41,15 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
   const [latest] = diagnostic.completed;
 
   return (
-    <section aria-labelledby="path-heading" className={ui.panel}>
-      <div className={ui.panelHeader}>
-        <h2 id="path-heading"><StudentIcon name="path" />Your path</h2>
-        <span className={ui.label}>Specialisation</span>
+    <section aria-labelledby="path-heading" className={panel.panel}>
+      <div className={panel.panelHeader}>
+        <h2 id="path-heading"><Icon name="path" />Your path</h2>
+        <span className={text.label}>Specialisation</span>
       </div>
-      <div className={ui.panelBody}>
+      <div className={panel.panelBody}>
         <ol className={styles.steps}>
           <li className={styles.step} data-state={latest ? "done" : "current"}>
-            <span className={styles.stepMarker} aria-hidden="true">{latest ? <StudentIcon name="check" size={16} /> : "1"}</span>
+            <span className={styles.stepMarker} aria-hidden="true">{latest ? <Icon name="check" size={16} /> : "1"}</span>
             <div className={styles.stepBody}>
               <div className={styles.stepHead}>
                 <h3><Link href="/student/diagnostic">Diagnostic</Link></h3>
@@ -54,22 +58,20 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
               <p className={styles.stepText}>Checks your computer science foundations. Required before a personalised path.</p>
               {latest && (
                 <div className={styles.result}>
-                  <p className={ui.label}>Latest result</p>
+                  <p className={text.label}>Latest result</p>
                   <p className={styles.resultScore}>{latest.correct_count} <small>of {latest.question_count} correct</small></p>
-                  <div className={ui.bar} data-tone="success" aria-hidden="true">
-                    <span style={{ inlineSize: `${progressPercent(latest.correct_count, latest.question_count)}%` }} />
-                  </div>
-                  <p className={ui.meta}>Attempt {latest.attempt_number} · <AssessmentDate date={latest.submitted_at} /></p>
+                  <ProgressBar value={latest.correct_count} max={latest.question_count} tone="success" />
+                  <p className={text.meta}>Attempt {latest.attempt_number} · <AssessmentDate date={latest.submitted_at} /></p>
                 </div>
               )}
               {!diagnostic.version && !diagnostic.inProgress && (
-                <p className={ui.meta}>New diagnostic attempts are currently unavailable. You can still browse courses, enroll, and study.</p>
+                <p className={text.meta}>New diagnostic attempts are currently unavailable. You can still browse courses, enroll, and study.</p>
               )}
               {(latest || diagnosticNextAction(diagnostic)) && (
-                <div className={ui.actions}>
+                <div className={actions.actions}>
                   <DiagnosticAction diagnostic={diagnostic} />
                   {latest && (
-                    <Link href="/student/diagnostic" className={ui.textLink}>View history<StudentIcon name="arrow" size={16} /></Link>
+                    <Link href="/student/diagnostic" className={text.textLink}>View history<Icon name="arrow" size={16} /></Link>
                   )}
                 </div>
               )}
@@ -81,7 +83,7 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
               <div className={styles.stepBody}>
                 <div className={styles.stepHead}>
                   <h3>{step.title}</h3>
-                  <span className={ui.chip} data-tone="upcoming">Upcoming</span>
+                  <StatusChip tone="upcoming">Upcoming</StatusChip>
                 </div>
                 <p className={styles.stepText}>{step.text}</p>
               </div>
@@ -89,7 +91,7 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
           ))}
         </ol>
         <p className={styles.pathNote}>
-          <StudentIcon name="info" size={16} />
+          <Icon name="info" size={16} />
           <span>Personalised paths arrive in a later release. Your diagnostic results will carry over.</span>
         </p>
       </div>

@@ -3,8 +3,8 @@ import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
-import { StudentIcon } from "@/src/components/student/student-icons";
-import { StudentShell, type StudentAccount } from "@/src/components/student/student-shell";
+import { Icon } from "@/src/components/ui/icon";
+import { AppShell, type ShellAccount } from "@/src/components/app-shell/app-shell";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { requireCurrentAccess } from "@/src/lib/access/require-current-access";
 import { readProfile } from "@/src/lib/accounts/profile";
@@ -15,7 +15,8 @@ import { HomeMetrics } from "./home-metrics";
 import { StudentHomeSkeleton } from "./home-skeleton";
 import { PathPanel } from "./path-panel";
 import { ResumePanel } from "./resume-panel";
-import { initials, selectFeaturedCourse } from "./student-home-model";
+import { initials } from "@/src/components/app-shell/initials";
+import { selectFeaturedCourse } from "./student-home-model";
 import styles from "./student-home.module.css";
 
 export const metadata = { title: "Student home" };
@@ -29,7 +30,7 @@ export default function Page() {
 }
 
 // The name is optional on Home: if the profile cannot be read, the sidebar shows the email only.
-async function readSidebarAccount(): Promise<StudentAccount> {
+async function readSidebarAccount(): Promise<ShellAccount> {
   const access = await requireCurrentAccess();
   if (!access) return { fullName: null, initials: null, email: null };
   const email = access.email ?? null;
@@ -45,7 +46,7 @@ async function readSidebarAccount(): Promise<StudentAccount> {
 
 async function StudentHome() {
   if (!await canRenderCoursePage("student")) {
-    return <StudentShell account={null} current="home"><AccessUnavailable /></StudentShell>;
+    return <AppShell role="student" account={null} current="home"><AccessUnavailable /></AppShell>;
   }
   const [enrolled, badges, diagnostic, account] = await Promise.all([
     listStudentEnrollments(), listStudentBadges(), readStudentDiagnostic(), readSidebarAccount(),
@@ -56,7 +57,7 @@ async function StudentHome() {
   const hasDiagnosticResult = diagnostic.completed.length > 0;
 
   return (
-    <StudentShell account={account} current="home">
+    <AppShell role="student" account={account} current="home">
       <div className={styles.pageHeader}>
         <div>
           <PageTitle>Student home</PageTitle>
@@ -65,7 +66,7 @@ async function StudentHome() {
             : "Pick up where you left off, or start your path with the diagnostic."}</p>
         </div>
         <Link href="/student/courses" data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
-          <StudentIcon name="courses" size={16} />Browse courses
+          <Icon name="courses" size={16} />Browse courses
         </Link>
       </div>
       <p className="sr-only" role="status">Your application is approved.</p>
@@ -75,6 +76,6 @@ async function StudentHome() {
         <PathPanel diagnostic={diagnostic} />
       </div>
       <BadgesStrip badges={badges} />
-    </StudentShell>
+    </AppShell>
   );
 }

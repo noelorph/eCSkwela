@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { AccountMenu } from "@/src/components/account/account-menu";
-import { StudentIcon } from "./student-icons";
-import { StudentNavDrawer } from "./student-nav-drawer";
-import { StudentBrand, StudentNavLinks, type StudentSection } from "./student-nav-links";
-import styles from "./student-shell.module.css";
+import { Icon } from "@/src/components/ui/icon";
+import { NavDrawer } from "./nav-drawer";
+import { AppBrand, NavLinks } from "./nav-links";
+import { NAVIGATION, type AppRole } from "./navigation";
+import styles from "./app-shell.module.css";
 
-export type StudentAccount = { fullName: string | null; initials: string | null; email: string | null };
+export type ShellAccount = { fullName: string | null; initials: string | null; email: string | null };
 
-function AccountIdentity({ account }: { account: StudentAccount | "loading" | null }) {
+function AccountIdentity({ account }: { account: ShellAccount | "loading" | null }) {
   if (account === "loading") {
     return (
       <div className={styles.identity} aria-hidden="true">
@@ -24,7 +25,7 @@ function AccountIdentity({ account }: { account: StudentAccount | "loading" | nu
   return (
     <div className={styles.identity}>
       <span className={styles.avatar} aria-hidden="true">
-        {initials ?? <StudentIcon name="user" size={16} />}
+        {initials ?? <Icon name="user" size={16} />}
       </span>
       <span className={styles.identityText}>
         {fullName && <span className={styles.name} title={fullName}>{fullName}</span>}
@@ -35,23 +36,24 @@ function AccountIdentity({ account }: { account: StudentAccount | "loading" | nu
 }
 
 // Presentation only: callers pass data they have already read through the existing access checks.
-export function StudentShell({ account, current, children }: {
-  account: StudentAccount | "loading" | null;
-  current: StudentSection;
+export function AppShell({ role, account, current, children }: {
+  role: AppRole;
+  account: ShellAccount | "loading" | null;
+  current: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`student-frame student-theme ${styles.shell}`}>
+    <div className={`app-frame app-theme ${styles.shell}`}>
       <header className={styles.sidebar}>
-        <StudentBrand />
-        <nav aria-label="Student">
-          <StudentNavLinks current={current} />
+        <AppBrand role={role} />
+        <nav aria-label={NAVIGATION[role].label}>
+          <NavLinks role={role} current={current} />
         </nav>
         <div className={styles.account}>
           <AccountIdentity account={account} />
           <AccountMenu />
         </div>
-        <StudentNavDrawer current={current} />
+        <NavDrawer role={role} current={current} />
       </header>
       {/* The route layout already provides <main>; this frame sits inside it until every page migrates. */}
       <div className={styles.content}>

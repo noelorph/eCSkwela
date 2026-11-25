@@ -5,7 +5,7 @@ import { AccessUnavailable } from "@/src/components/account/access-unavailable";
 import { canRenderCoursePage } from "@/src/components/courses/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
-import { AssessmentDate, AssessmentHistory } from "../assessment-history";
+import { AssessmentDate, AssessmentHistory } from "@/src/components/learning/assessment-history";
 
 export const metadata = { title: "Diagnostic" };
 

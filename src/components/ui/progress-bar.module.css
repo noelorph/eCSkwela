@@ -1,0 +1,17 @@
+/* Progress bar: violet for the student's progress, green for a graded result. */
+
+.bar {
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+.bar[data-tone="success"] > span { background: var(--success); }

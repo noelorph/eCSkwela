@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { listStudentBadges, listStudentEnrollments } from "@/src/lib/learning/student";
 import type { readStudentDiagnostic } from "@/src/lib/assessments/diagnostic";
-import { StudentIcon, type StudentIconName } from "@/src/components/student/student-icons";
-import { AssessmentDate } from "./assessment-history";
+import { Icon, type IconName } from "@/src/components/ui/icon";
+import { AssessmentDate } from "@/src/components/learning/assessment-history";
 import { homeMetricCounts } from "./student-home-model";
 import styles from "./student-home.module.css";
 
@@ -10,10 +10,10 @@ export type HomeEnrollment = Awaited<ReturnType<typeof listStudentEnrollments>>[
 export type HomeBadge = Awaited<ReturnType<typeof listStudentBadges>>[number];
 export type HomeDiagnostic = Awaited<ReturnType<typeof readStudentDiagnostic>>;
 
-function Metric({ icon, label, value, note }: { icon: StudentIconName; label: string; value: ReactNode; note: ReactNode }) {
+function Metric({ icon, label, value, note }: { icon: IconName; label: string; value: ReactNode; note: ReactNode }) {
   return (
     <div className={styles.metric}>
-      <dt><StudentIcon name={icon} size={16} />{label}</dt>
+      <dt><Icon name={icon} size={16} />{label}</dt>
       <dd className={styles.metricValue}>{value}</dd>
       <dd className={styles.metricNote}>{note}</dd>
     </div>

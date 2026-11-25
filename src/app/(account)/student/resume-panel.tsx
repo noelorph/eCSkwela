@@ -1,27 +1,27 @@
 import Link from "next/link";
 import type { readStudentCourseProgress } from "@/src/lib/learning/student";
-import { StudentIcon } from "@/src/components/student/student-icons";
-import ui from "@/src/components/student/student-ui.module.css";
+import { Icon } from "@/src/components/ui/icon";
+import panel from "@/src/components/ui/panel.module.css";
+import text from "@/src/components/ui/text.module.css";
+import actions from "@/src/components/ui/actions.module.css";
 import type { HomeEnrollment } from "./home-metrics";
-import { courseStatus, isStudyPaused, progressPercent } from "./student-home-model";
+import { courseStatus, isStudyPaused } from "@/src/components/courses/course-status";
+import { ProgressBar } from "@/src/components/ui/progress-bar";
+import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./student-home.module.css";
 
 type HomeCourseProgress = NonNullable<Awaited<ReturnType<typeof readStudentCourseProgress>>>;
 
 function CourseStatus({ course }: { course: HomeEnrollment }) {
   const { label, tone } = courseStatus(course);
-  return <span className={ui.chip} data-tone={tone}>{label}</span>;
+  return <StatusChip tone={tone}>{label}</StatusChip>;
 }
 
 function ProgressCount({ label, done, total, showBar }: { label: string; done: number; total: number; showBar: boolean }) {
   return (
     <>
       <div className={styles.progressRow}><span>{label}</span><strong>{done}/{total}</strong></div>
-      {showBar && (
-        <div className={ui.bar} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-          <span style={{ inlineSize: `${progressPercent(done, total)}%` }} />
-        </div>
-      )}
+      {showBar && <ProgressBar value={done} max={total} label={label} />}
     </>
   );
 }
@@ -42,9 +42,9 @@ function FeaturedCourse({ course, progress }: { course: HomeEnrollment; progress
       </div>
       {lessons.length > 0 && (
         <div className={styles.nextLesson}>
-          <StudentIcon name="play" size={16} />
+          <Icon name="play" size={16} />
           <div>
-            <p className={ui.label}>{nextLesson ? "Next required lesson" : "Required lessons"}</p>
+            <p className={text.label}>{nextLesson ? "Next required lesson" : "Required lessons"}</p>
             <p className={styles.nextLessonTitle}>{nextLesson ? nextLesson.title : "All required lessons confirmed"}</p>
           </div>
         </div>
@@ -61,9 +61,9 @@ function FeaturedCourse({ course, progress }: { course: HomeEnrollment; progress
           )}
         </div>
       )}
-      <div className={ui.actions}>
+      <div className={actions.actions}>
         <Link href={`${path}/learn?lesson=resume`} data-phase-one-action="primary" aria-describedby={titleId}>
-          Continue learning<StudentIcon name="arrow" size={16} />
+          Continue learning<Icon name="arrow" size={16} />
         </Link>
         <Link href={`${path}/progress`} data-phase-one-action="secondary" aria-describedby={titleId}>Course progress</Link>
       </div>
@@ -82,13 +82,13 @@ function CourseRow({ course }: { course: HomeEnrollment }) {
       </div>
       <div className={styles.courseRowLinks}>
         {isStudyPaused(course) ? (
-          <Link href={path} className={ui.textLink} aria-describedby={titleId}>Course details</Link>
+          <Link href={path} className={text.textLink} aria-describedby={titleId}>Course details</Link>
         ) : (
-          <Link href={`${path}/learn?lesson=resume`} className={ui.textLink} aria-describedby={titleId}>
+          <Link href={`${path}/learn?lesson=resume`} className={text.textLink} aria-describedby={titleId}>
             {course.completed ? "Review lessons" : "Continue learning"}
           </Link>
         )}
-        <Link href={`${path}/progress`} className={ui.textLink} aria-describedby={titleId}>Course progress</Link>
+        <Link href={`${path}/progress`} className={text.textLink} aria-describedby={titleId}>Course progress</Link>
       </div>
     </li>
   );
@@ -105,12 +105,12 @@ function EmptyResume() {
   return (
     <>
       <div className={styles.empty}>
-        <span className={styles.emptyIcon}><StudentIcon name="courses" /></span>
+        <span className={styles.emptyIcon}><Icon name="courses" /></span>
         <h3>No courses yet</h3>
         <p>Enrol in a supplementary course and your next lesson will appear here. You can enrol before taking the diagnostic.</p>
       </div>
       <div>
-        <h3 className={ui.label} id="how-courses-work-heading">How a course works</h3>
+        <h3 className={text.label} id="how-courses-work-heading">How a course works</h3>
         <ol className={styles.how} aria-labelledby="how-courses-work-heading">
           {courseSteps.map((step, index) => (
             <li key={step.title}>
@@ -134,20 +134,20 @@ export function ResumePanel({ featured, progress, others }: {
 }) {
   const hasCourses = featured !== null || others.length > 0;
   return (
-    <section aria-labelledby="continue-learning-heading" className={ui.panel}>
-      <div className={ui.panelHeader}>
-        <h2 id="continue-learning-heading"><StudentIcon name="play" />{hasCourses ? "Continue learning" : "Find a course"}</h2>
-        <span className={ui.label}>Resume</span>
+    <section aria-labelledby="continue-learning-heading" className={panel.panel}>
+      <div className={panel.panelHeader}>
+        <h2 id="continue-learning-heading"><Icon name="play" />{hasCourses ? "Continue learning" : "Find a course"}</h2>
+        <span className={text.label}>Resume</span>
       </div>
-      <div className={ui.panelBody}>
+      <div className={panel.panelBody}>
         {!hasCourses && <EmptyResume />}
         {featured && <FeaturedCourse course={featured} progress={progress} />}
         {hasCourses && !featured && (
-          <p className={ui.meta}>Your enrolled courses are complete or paused. Review them below or find your next course.</p>
+          <p className={text.meta}>Your enrolled courses are complete or paused. Review them below or find your next course.</p>
         )}
         {others.length > 0 && (
           <div>
-            <h3 className={ui.label} id="other-courses-heading">{featured ? "Other courses" : "Your courses"}</h3>
+            <h3 className={text.label} id="other-courses-heading">{featured ? "Other courses" : "Your courses"}</h3>
             <ul className={styles.courseList} aria-labelledby="other-courses-heading">
               {others.map((course) => <CourseRow key={course.id} course={course} />)}
             </ul>
@@ -155,8 +155,8 @@ export function ResumePanel({ featured, progress, others }: {
         )}
       </div>
       {hasCourses && (
-        <div className={ui.panelFooter}>
-          <Link href="/student/courses" className={ui.textLink}>View all courses<StudentIcon name="arrow" size={16} /></Link>
+        <div className={panel.panelFooter}>
+          <Link href="/student/courses" className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
         </div>
       )}
     </section>

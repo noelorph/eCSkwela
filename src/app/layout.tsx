@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { AccountHeader } from "@/src/components/layout/account-header";
 import "../styles/globals.css";
+import "../styles/transitional.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
