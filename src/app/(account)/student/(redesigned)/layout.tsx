@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { AccountIdentity, AppShell, type ShellAccount } from "@/src/components/app-shell/app-shell";
 import { initials } from "@/src/components/app-shell/initials";
@@ -21,6 +22,8 @@ async function readSidebarAccount(): Promise<ShellAccount> {
 }
 
 async function SidebarIdentity() {
+  // Session reads are request-time data; without this, prerendering hits the Supabase client's clock.
+  await connection();
   return <AccountIdentity account={await readSidebarAccount()} />;
 }
 
