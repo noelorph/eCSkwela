@@ -290,19 +290,27 @@ Each folder has one job, and imports point one way: `app/` uses domain component
 ```
 src/
   styles/globals.css           Tokens (@theme inline) and .app-theme values
-  styles/transitional.css      Temporary legacy-frame rules; delete when no legacy page remains
-  components/ui/               icon, status-chip, progress-bar, skeleton,
-                               panel / text / actions style modules
-  components/app-shell/        AppShell, nav-links, nav-drawer, navigation.ts (per-role links),
-                               current-section.ts (+ test), initials.ts (+ test)
-  components/courses/          course-status.ts (+ test), course-badge, course-progress-status
+  styles/transitional.css      Temporary legacy-frame rules and button theming; delete when no legacy page remains
+  components/ui/               icon, page-header, metric-strip, empty-state, notice, status-chip,
+                               progress-bar (+ test), skeleton, tabs, error-summary, field;
+                               panel / text / actions / form / data-table / dialog style modules
+  components/app-shell/        AppShell, SidebarIdentity, nav-links, nav-drawer, navigation.ts (per-role links),
+                               current-section.ts (+ test), initials.ts (+ test), PublicFrame + AuthPanel
+  components/courses/          course-card, course-status.ts (+ test), course-badge, course-progress-status
   components/learning/         diagnostic-action.ts (+ test), assessment-history, assessment-policy,
-                               learning-workspace-error (shared error copy and actions)
+                               learning-workspace-error
+  app/(public)/                layout → PublicFrame: sign-in, register, forgot/reset password, confirm email
+  app/(account)/mfa/           layout → PublicFrame (verification happens before admin access)
   app/(account)/student/
-    (redesigned)/              layout.tsx renders AppShell once; Student home and its sections
-    (legacy)/                  layout.tsx renders CourseWorkspace; courses, diagnostic, attempts
+    (redesigned)/              layout → AppShell role="student": Student home, course catalogue
+    (legacy)/                  layout → CourseWorkspace: course details, lessons, progress, diagnostic, attempts
+  app/(admin)/admin/           layout → AppShell role="admin": overview, applications, review
 ```
 
-**Migrating a page:** `git mv` its folder from `(legacy)` to `(redesigned)`, then restyle only its content with parts from `components/ui`. Shared rules get a colocated test before a second page uses them. When `(legacy)` is empty, flatten the groups and delete `transitional.css`, `phase-one.css`, `CourseWorkspace`, and the root-layout `AccountHeader`.
+Still on the legacy design: the rest of the student area, professor pages, profile settings, application status and the restricted page.
+
+**Migrating a page:** move its folder into a redesigned group (or give its area a layout), then rebuild only its markup from `components/ui`. Keep every accessible name the e2e specs use. Split rendering from data reads (as `catalogue-view.tsx`, `application-queue.tsx` and `application-record.tsx` do) so the view can be checked with sample data. Shared rules get a colocated test before a second page uses them. When nothing uses the legacy frame, delete `transitional.css`, `phase-one.css`, `CourseWorkspace` and the root-layout `AccountHeader`.
 
 **Still duplicated, removed when its page migrates:** the light `course-badge.tsx` versus the badge card in `badges-strip.tsx` (progress page), `course-progress-status.tsx` versus `courseStatus()` (progress page), and the inline next-action logic on `/student/diagnostic` versus `diagnosticNextAction()`.
+
+**Buttons** still use the `data-phase-one-action="primary|secondary|destructive"` attribute, themed in `transitional.css`. A `ui/button` component replaces it before `transitional.css` can go.
