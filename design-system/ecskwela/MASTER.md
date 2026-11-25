@@ -163,6 +163,8 @@ The featured course is the first course in `listStudentEnrollments()` order (new
 
 ## Build plan
 
+> Historical plan for the first build. Current paths are under "Source layout".
+
 The files below change in `src/`, and none of them are in `src/lib` or `src/app/actions`.
 
 1. `src/styles/globals.css`: the tokens, mapped through `@theme inline` and valued under `.student-theme`, plus the transitional header and wrapper rules.
@@ -235,6 +237,8 @@ Profile settings and Sign out sit behind "Account menu" for every role. Images 0
 
 ## Build status (November 25, 2026)
 
+> Paths below are as first built. They moved in the `refactor/ui-structure` branch; see "Source layout" for where each part lives now.
+
 **Changed in `src/`** (no changes to `src/lib`, `src/app/actions`, migrations, `proxy.ts`, or access checks):
 
 - `styles/globals.css`: shadcn-named tokens in `@theme inline`, values under `.student-theme`, transitional `:has()` rules that hide `AccountHeader` and neutralise the light `CourseWorkspace` wrapper only while the student frame is visible, dark theming for the shared `[data-phase-one-action]` buttons, and `.action-spinner`.
@@ -278,3 +282,27 @@ a0470c3abdaa273341cc9ce2c3f4a37e5bae2d2c85ef69b9f7cd8d3a316242b4  images/built/a
 f0e9987815a1a4387e4c7cdaeb49b6431ace07dfd25303edcdc9c8729edd0f23  images/built/empty-1440.png
 5d61e5a5df3b4e039bcf688ca4819a71e037f8dd912824606d7822d068776a4f  images/built/loading-1440.png
 ```
+
+## Source layout (refactor/ui-structure)
+
+Each folder has one job, and imports point one way: `app/` uses domain components, which use `ui/`, which uses only the tokens. `ui/` never imports from `lib/` or `app/`.
+
+```
+src/
+  styles/globals.css           Tokens (@theme inline) and .app-theme values
+  styles/transitional.css      Temporary legacy-frame rules; delete when no legacy page remains
+  components/ui/               icon, status-chip, progress-bar, skeleton,
+                               panel / text / actions style modules
+  components/app-shell/        AppShell, nav-links, nav-drawer, navigation.ts (per-role links),
+                               current-section.ts (+ test), initials.ts (+ test)
+  components/courses/          course-status.ts (+ test), course-badge, course-progress-status
+  components/learning/         diagnostic-action.ts (+ test), assessment-history, assessment-policy,
+                               learning-workspace-error (shared error copy and actions)
+  app/(account)/student/
+    (redesigned)/              layout.tsx renders AppShell once; Student home and its sections
+    (legacy)/                  layout.tsx renders CourseWorkspace; courses, diagnostic, attempts
+```
+
+**Migrating a page:** `git mv` its folder from `(legacy)` to `(redesigned)`, then restyle only its content with parts from `components/ui`. Shared rules get a colocated test before a second page uses them. When `(legacy)` is empty, flatten the groups and delete `transitional.css`, `phase-one.css`, `CourseWorkspace`, and the root-layout `AccountHeader`.
+
+**Still duplicated, removed when its page migrates:** the light `course-badge.tsx` versus the badge card in `badges-strip.tsx` (progress page), `course-progress-status.tsx` versus `courseStatus()` (progress page), and the inline next-action logic on `/student/diagnostic` versus `diagnosticNextAction()`.
