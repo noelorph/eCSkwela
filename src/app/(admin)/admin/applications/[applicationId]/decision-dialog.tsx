@@ -3,7 +3,9 @@
 import { useActionState, useCallback, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { reviewApplication } from "@/src/app/actions/applications";
-import { Feedback } from "@/src/components/ui/feedback";
+import { ErrorSummary } from "@/src/components/ui/error-summary";
+import { formClasses as form } from "@/src/components/ui/field";
+import dialogStyles from "@/src/components/ui/dialog.module.css";
 import styles from "../application-review.module.css";
 
 export function DecisionDialog({ id, applicant, role }: { id: string; applicant: string; role: string }) {
@@ -62,7 +64,7 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
           onClick={(event) => open("rejected", event.currentTarget)}>Reject application</button>
       </div>
       <dialog
-        className={styles.dialog}
+        className={dialogStyles.dialog}
         ref={attachDialog}
         aria-labelledby={`${dialogId}-heading`}
         aria-describedby={`${dialogId}-context`}
@@ -84,29 +86,26 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
         }}
       >
         <h2 ref={title} id={`${dialogId}-heading`} tabIndex={-1}>{actionLabel}</h2>
-        <p className={styles.dialogContext} id={`${dialogId}-context`}>{isRejection
+        <p className={dialogStyles.context} id={`${dialogId}-context`}>{isRejection
           ? `Reject ${applicant}’s ${role} application? The applicant will see the reason you provide.`
           : `Approve ${applicant}’s ${role} application?`}</p>
-        <form className="phase-one-form" action={action}>
+        <form className={form.form} action={action}>
           {showError && (
-            <div className="phase-one-error-summary">
-              <Feedback kind="error" focus
-                fields={invalid ? [{ id: reasonId, label: "Review reason" }] : undefined}>
-                {invalid ? "There is a problem with your submission. Review the highlighted fields." : result.message}
-              </Feedback>
-            </div>
+            <ErrorSummary focus fields={invalid ? [{ id: reasonId, label: "Review reason" }] : undefined}>
+              {invalid ? "There is a problem with your submission. Review the highlighted fields." : result.message}
+            </ErrorSummary>
           )}
           <input type="hidden" name="application_id" value={id} />
           <input type="hidden" name="decision" value={decision} />
-          <div className="account-field">
+          <div className={form.field}>
             <label htmlFor={reasonId}>Review reason</label>
-            {isRejection && <p className={styles.help} id={`${reasonId}-help`}>The applicant will see this reason.</p>}
+            {isRejection && <p className={form.hint} id={`${reasonId}-help`}>The applicant will see this reason.</p>}
             <textarea id={reasonId} name="reason" rows={4} maxLength={500} required
               value={reason} onChange={(event) => setReason(event.target.value)} readOnly={pending}
               aria-invalid={invalid || undefined} aria-describedby={description || undefined} />
-            {invalid && <p id={`${reasonId}-error`} className="account-field-error">{result.message}</p>}
+            {invalid && <p id={`${reasonId}-error`} className={form.fieldError}>{result.message}</p>}
           </div>
-          <div className={styles.dialogActions}>
+          <div className={dialogStyles.actions}>
             <button type="button" data-phase-one-action="secondary" disabled={pending}
               onClick={() => dialog.current?.close()}>Cancel</button>
             <button type="submit" data-phase-one-action={isRejection ? "destructive" : "primary"} disabled={pending}>

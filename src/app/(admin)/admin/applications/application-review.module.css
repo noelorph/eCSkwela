@@ -1,288 +1,34 @@
-.queue,
-.detail {
-  display: grid;
-  gap: 1.5rem;
-  max-inline-size: 70rem;
-  margin-inline: auto;
-}
+/* Application review pages. Shared surfaces come from components/ui (panel, data-table, dialog,
+   form, status-chip); this file only holds layout specific to the review queue and record. */
 
-.detail {
-  max-inline-size: 45rem;
-}
+.detail { display: grid; gap: var(--space-6); max-inline-size: 48rem; }
+.stack { display: grid; gap: var(--space-4); }
+.muted { color: var(--muted-foreground); font: var(--text-meta); }
+.role { text-transform: capitalize; }
 
-.table,
-.cards > li,
-.record,
-.message {
-  border: 1px solid var(--access-border);
-  border-radius: var(--access-radius-panel);
-  background: var(--access-surface);
-}
+.columns th:first-child { inline-size: 23%; }
+.columns th:nth-child(2) { inline-size: 31%; }
+.columns th:nth-child(3) { inline-size: 16%; }
+.columns th:nth-child(4) { inline-size: 14%; }
+.stack .columns td { block-size: 3.75rem; }
 
-.table {
-  display: none;
-}
+.pagination { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
 
-.table table {
-  inline-size: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-}
+.record { display: grid; gap: var(--space-5); padding: var(--space-6); }
 
-.table th,
-.table td {
-  padding: 1rem;
-  text-align: start;
-}
+.recordHeading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.recordHeading h2 { flex: 1 1 14rem; min-inline-size: 0; font: var(--text-heading); overflow-wrap: anywhere; }
 
-.table th {
-  background: var(--access-quiet);
-  color: var(--access-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
+.recordFacts > div { grid-template-columns: 9rem minmax(0, 1fr); }
+.recordFacts dd { font: var(--text-body); }
+.reason { white-space: pre-wrap; }
 
-.table th:first-child {
-  width: 23%;
-  border-start-start-radius: calc(var(--access-radius-panel) - 1px);
-}
+.recordFooter { padding-block-start: var(--space-5); border-block-start: 1px solid var(--border); color: var(--muted-foreground); }
 
-.table th:nth-child(2) { width: 27%; }
-.table th:nth-child(3) { width: 16%; }
-.table th:nth-child(4) { width: 13%; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
-.table th:last-child {
-  border-start-end-radius: calc(var(--access-radius-panel) - 1px);
-}
-
-.table td {
-  border-block-start: 1px solid var(--access-border);
-}
-
-.table td:first-child {
-  font-weight: 600;
-}
-
-.table :is(th, td):last-child {
-  text-align: end;
-}
-
-.cards,
-.loading,
-.message {
-  display: grid;
-  gap: 1rem;
-}
-
-.cards > li,
-.record,
-.message {
-  padding: 1rem;
-}
-
-.cards > li {
-  display: grid;
-  gap: 1rem;
-}
-
-.cards .facts > div:first-child dd {
-  font-weight: 600;
-}
-
-.facts {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.facts div {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.facts dt {
-  color: var(--access-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.role {
-  text-transform: capitalize;
-}
-
-.loading > p,
-.message p {
-  color: var(--access-body);
-}
-
-.placeholder {
-  display: block;
-  inline-size: 75%;
-  block-size: 0.875rem;
-  margin-block: 0.3125rem;
-  border-radius: 999px;
-  background: var(--access-border);
-}
-
-.loading .table td {
-  block-size: 4.75rem;
-}
-
-.loading .table td:last-child .placeholder {
-  margin-inline-start: auto;
-}
-
-.message [role="alert"] {
-  color: var(--access-danger);
-}
-
-.success {
-  padding: 0.75rem 1rem;
-  border-radius: var(--access-radius-control);
-  background: var(--access-success-surface);
-  color: var(--access-success);
-}
-
-.record {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.recordHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.5rem 1rem;
-}
-
-.recordHeading h2 {
-  flex: 1 1 14rem;
-  min-inline-size: 0;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.badge[data-status="pending"] {
-  background: var(--access-warning-surface);
-  color: var(--access-warning);
-}
-
-.badge[data-status="approved"] {
-  background: var(--access-success-surface);
-  color: var(--access-success);
-}
-
-.badge[data-status="rejected"] {
-  background: var(--access-danger-surface);
-  color: var(--access-danger);
-}
-
-.reason {
-  white-space: pre-wrap;
-}
-
-.recordFooter {
-  padding-block-start: 1.5rem;
-  border-block-start: 1px solid var(--access-border);
-  color: var(--access-body);
-}
-
-.message h2,
-.record h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pagination,
-.actions,
-.dialogActions {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.returnLink {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  min-block-size: var(--access-target);
-  color: var(--access-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.dialog {
-  inline-size: min(calc(100% - 2rem), 32rem);
-  max-block-size: calc(100% - 2rem);
-  margin: auto;
-  padding: 1rem;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--access-border);
-  border-radius: var(--access-radius-panel);
-  background: var(--access-surface);
-  color: var(--access-ink);
-  box-shadow: 0 1rem 3rem rgb(23 32 51 / 24%);
-}
-
-.dialog::backdrop {
-  background: rgb(23 32 51 / 55%);
-}
-
-.dialogContext {
-  margin-block-start: 0.5rem;
-  color: var(--access-body);
-}
-
-.help {
-  color: var(--access-body);
-}
-
-.dialog textarea {
-  resize: vertical;
-}
-
-@media (min-width: 40rem) {
-  .record,
-  .message,
-  .dialog {
-    padding: 1.5rem;
-  }
-
-  .record .facts div {
-    grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
-    align-items: baseline;
-    gap: 1rem;
-  }
-}
-
-@media (min-width: 48rem) {
-  .table {
-    display: block;
-  }
-
-  .cards {
-    display: none;
-  }
-
-  .pagination,
-  .actions,
-  .dialogActions {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .dialogActions {
-    justify-content: flex-end;
-  }
-
-  .dialogActions button[type="submit"] {
-    min-inline-size: 11.75rem;
-  }
+@media (max-width: 39.99rem) {
+  .record { padding: var(--space-5) var(--space-4); }
+  .recordFacts > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .actions > button { flex: 1 1 12rem; }
 }
