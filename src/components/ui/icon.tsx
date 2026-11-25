@@ -8,6 +8,7 @@ const paths = {
   saved: <path d="M6.5 3.5h11v17L12 16.5l-5.5 4z" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
   arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
+  "arrow-left": <><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></>,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   award: <><circle cx="12" cy="9" r="5.5" /><path d="M8.5 13.5 7 21l5-2.75L17 21l-1.5-7.5" /></>,
