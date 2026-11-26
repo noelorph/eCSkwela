@@ -2,12 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  assessmentDraftForm, assessmentVersionForm, deleteCourseAssessment, reviewCourseAssessment, saveAssessmentDraftChanges,
-} from "./draft-changes";
+import { deleteCourseAssessment, reviewCourseAssessment, saveAssessmentDraftChanges } from "./draft-changes";
 import type { CourseActionState } from "@/src/features/courses/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
 import { loadLatestDraft, draftVersionForm } from "@/src/features/courses/authoring/draft-version-form";
+import { assessmentDraftForm, assessmentVersionForm } from "../schemas/assessment-draft.schema";
 
 const createAssessmentForm = draftVersionForm.extend({ request_key: z.uuid() });
 

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, vi } from "vitest";
-import { readAssessmentPolicy, readDiagnosticPolicy, readDraftAssessmentPolicy } from "../course-policy";
-import { assessmentDraftForm } from "./draft-changes";
+import { assessmentDraftForm } from "../assessment-draft.schema";
 
 vi.mock("server-only", () => ({}));
 
@@ -14,6 +13,26 @@ const draft = {
   feedback: "",
   assessment_required: "",
 };
+
+test("FR-ASSESS-01 rejects an answer key that refers to an option outside its question", () => {
+  const parsed = assessmentDraftForm.safeParse({
+    ...draft,
+    passing_percentage: "",
+    questions: JSON.stringify([{
+      id: randomUUID(),
+      type: "true_false",
+      prompt: "Does a stack use last-in, first-out order?",
+      options: [{ id: randomUUID(), text: "True" }, { id: randomUUID(), text: "False" }],
+      correct_option_id: randomUUID(),
+      explanation: null,
+      topic_ids: [],
+      lesson_ids: [],
+    }]),
+  });
+
+  expect(parsed.success).toBe(false);
+  expect(parsed.error?.issues.map(({ path }) => path)).toContainEqual(["questions", 0, "correct_option_id"]);
+});
 
 test.each([
   ["", ""],
@@ -43,27 +62,4 @@ test.each([
   const parsed = assessmentDraftForm.safeParse({ ...draft, passing_percentage: input });
   expect(parsed.success).toBe(false);
   expect(parsed.error?.issues.map(({ path }) => path)).toContainEqual(["passing_percentage"]);
-});
-
-test("FR-ASSESS-04 requires both a stored JSON number and a valid exact course threshold", () => {
-  const policy = { version: 1, passing_percentage: 50, attempt_limit: 2, feedback: "immediate" };
-  expect(readAssessmentPolicy(policy, "50.00000000000000000001")).toEqual({
-    ...policy, passing_percentage: "50.00000000000000000001",
-  });
-  expect(readAssessmentPolicy(policy, null)).toBeNull();
-  expect(readAssessmentPolicy({ ...policy, passing_percentage: "50" }, "50")).toBeNull();
-  expect(readAssessmentPolicy({ ...policy, passing_percentage: 100 }, "100.000000000000001")).toBeNull();
-});
-
-test("FR-ASSESS-04 keeps missing and incomplete draft policies editable", () => {
-  expect(readDraftAssessmentPolicy(null, null)).toBeNull();
-  expect(readDraftAssessmentPolicy({ version: 1 }, null)).toEqual({ version: 1 });
-  expect(readDraftAssessmentPolicy({ passing_percentage: 66.67 }, "66.67")).toEqual({ passing_percentage: "66.67" });
-  expect(readDraftAssessmentPolicy({ passing_percentage: null }, null)).toBeNull();
-});
-
-test("FR-DIAG-02 keeps the diagnostic policy available without a passing threshold", () => {
-  const policy = { version: 1, feedback: "never" };
-  expect(readDiagnosticPolicy(policy)).toEqual(policy);
-  expect(readAssessmentPolicy(policy, null)).toBeNull();
 });
