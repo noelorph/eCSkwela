@@ -108,7 +108,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
       await expect(page.getByText("0 of 3 correct", { exact: true }).first()).toBeVisible();
       await expect(page.getByText(`${runId}-authoring-topic`, { exact: true })).toBeVisible();
       await expect(page.getByText(diagnostic.questions[0].explanation, { exact: true })).toHaveCount(0);
-      await expect(link(page, "Back to dashboard")).toHaveAttribute("data-phase-one-action", "primary");
+      await expect(link(page, "Back to dashboard")).toHaveAttribute("data-variant", "primary");
       await expectAccessiblePage(page);
     });
 
