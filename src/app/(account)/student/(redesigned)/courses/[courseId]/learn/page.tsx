@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { startAssessment } from "@/src/features/assessments/attempts/actions";
+import { startAssessment } from "@/src/features/assessments/actions/start-attempt";
 import { CourseActionForm } from "@/src/features/courses/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
