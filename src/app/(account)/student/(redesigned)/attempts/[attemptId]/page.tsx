@@ -6,7 +6,7 @@ import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-
 import { readStudentAttempt } from "@/src/features/assessments/queries/get-student-attempt.server";
 import { describeAttempts, describeFeedback } from "@/src/features/assessments/assessment-policy";
 import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
-import { AttemptForm, AttemptReview } from "@/src/features/assessments/attempts/attempt-form";
+import { AttemptForm, AttemptReview } from "@/src/features/assessments/components/attempt-form";
 import { ButtonLink } from "@/src/components/ui/button";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
