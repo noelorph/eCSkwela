@@ -10,8 +10,8 @@ import { readStudentCourseBadge } from "./badges.server";
 import type { Badge } from "./badges.server";
 import {
   readSubmittedCourseAttempts, courseAttemptResult,
-} from "@/src/features/assessments/attempts/attempt-results.server";
-import type { CourseAttemptResult } from "@/src/features/assessments/attempts/attempt-results.server";
+} from "@/src/features/assessments/queries/get-attempt-results.server";
+import type { CourseAttemptResult } from "@/src/features/assessments/queries/get-attempt-results.server";
 
 type StudentCourseProgress = {
   course: Pick<StudentCourseDetails, "id" | "version_id" | "title" | "version_number" | "availability">;

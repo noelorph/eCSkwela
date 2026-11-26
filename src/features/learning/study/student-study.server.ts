@@ -9,7 +9,7 @@ import { readPrerequisites } from "@/src/features/courses/catalogue/course-detai
 import { readStudentCourseBadge } from "@/src/features/learning/progress/badges.server";
 import {
   resultFields, attemptResult, remainingAttempts,
-} from "@/src/features/assessments/attempts/attempt-results.server";
+} from "@/src/features/assessments/queries/get-attempt-results.server";
 
 const lessonFields = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
 

@@ -5,7 +5,7 @@ import { enrollInCourse, setCourseBookmark } from "@/src/features/learning/enrol
 import { CourseActionForm } from "@/src/features/courses/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
-import { listStudentCourseAttemptResults } from "@/src/features/assessments/attempts/attempt-results.server";
+import { listStudentCourseAttemptResults } from "@/src/features/assessments/queries/get-attempt-results.server";
 import { readStudentCourse } from "@/src/features/courses/catalogue/course-details.server";
 import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/course-availability-notice";
