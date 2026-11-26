@@ -1,5 +1,8 @@
-import { CourseWorkspace } from "@/src/app/_components/course-workspace";
+import type { ReactNode } from "react";
+import { AppShell } from "@/src/app/_components/app-shell";
+import { SidebarIdentity } from "@/src/app/_components/sidebar-identity";
 
-export default function ProfessorLayout({ children }: LayoutProps<"/professor">) {
-  return <CourseWorkspace loading="Loading professor workspace…">{children}</CourseWorkspace>;
+// Professor routes. Each page keeps its own professor access check and loading fallback.
+export default function ProfessorLayout({ children }: { children: ReactNode }) {
+  return <AppShell role="professor" identity={<SidebarIdentity />}>{children}</AppShell>;
 }

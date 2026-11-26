@@ -6,6 +6,9 @@ import { z } from "zod";
 import { createCourseDraft } from "./actions";
 import { CourseFailureReference } from "@/src/features/courses/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
+import { buttonClass } from "@/src/components/ui/button";
+import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
+import { Icon } from "@/src/components/ui/icon";
 
 type CourseCreationState = Awaited<ReturnType<typeof createCourseDraft>> | { status: "idle" };
 const draftRequestKey = z.uuid();
@@ -94,31 +97,32 @@ export function CreateCourseDialog({ professorId }: { professorId: string }) {
 
   return (
     <>
-      <button ref={trigger} type="button" data-phase-one-action="primary"
+      <button ref={trigger} type="button" className={buttonClass} data-variant="primary"
         aria-haspopup="dialog" disabled={pending} onClick={() => dialog.current?.showModal()}>
+        {pending ? <span className="action-spinner" aria-hidden="true" /> : <Icon name="plus" size={16} />}
         {pending ? "Opening editor…" : "Create course"}
       </button>
       {pending && <p role="status" className="sr-only">Opening editor…</p>}
-      <dialog ref={dialog} aria-labelledby="course-format-heading"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-300 bg-white p-5 backdrop:bg-slate-900/45"
+      <Dialog ref={dialog} aria-labelledby="course-format-heading"
         onCancel={(event) => { if (pending) event.preventDefault(); }}
         onClose={() => trigger.current?.focus()}>
-        <form action={submit} onSubmit={() => dialog.current?.close()} className="grid gap-4">
-          <h2 id="course-format-heading" className="text-xl font-semibold">Choose course format</h2>
+        <form action={submit} onSubmit={() => dialog.current?.close()}>
+          <h2 id="course-format-heading">Choose course format</h2>
+          <p className={dialogClasses.context}>Text courses use written lessons and document imports. Video courses use private video lessons with captions.</p>
           {state.status === "error" && (
             <div className="phase-one-error-summary">
               <Feedback kind="error" focus>{state.message}</Feedback>
               <CourseFailureReference reference={state.request_id} />
             </div>
           )}
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" name="format" value="text" disabled={pending} data-phase-one-action="primary">Text</button>
-            <button type="submit" name="format" value="video" disabled={pending} data-phase-one-action="primary">Video</button>
-            <button type="button" disabled={pending} data-phase-one-action="secondary"
+          <DialogActions>
+            <button type="submit" name="format" value="text" disabled={pending} className={buttonClass} data-variant="primary">Text</button>
+            <button type="submit" name="format" value="video" disabled={pending} className={buttonClass} data-variant="primary">Video</button>
+            <button type="button" disabled={pending} className={buttonClass} data-variant="secondary"
               onClick={() => dialog.current?.close()}>Cancel</button>
-          </div>
+          </DialogActions>
         </form>
-      </dialog>
+      </Dialog>
     </>
   );
 }

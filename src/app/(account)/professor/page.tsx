@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
-import { PageTitle } from "@/src/components/ui/page-title";
+import { PageFallback } from "@/src/components/ui/page-fallback";
+import { PageHeader } from "@/src/components/ui/page-header";
 import { listProfessorCourses } from "@/src/features/courses/authoring/authoring";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { CreateCourseDialog } from "@/src/features/courses/authoring/create-course-dialog";
@@ -8,7 +10,15 @@ import { ProfessorCourses } from "@/src/features/courses/authoring/professor-cou
 
 export const metadata = { title: "Professor home" };
 
-export default async function Page() {
+export default function Page() {
+  return (
+    <Suspense fallback={<PageFallback status="Loading professor workspace…" />}>
+      <ProfessorHome />
+    </Suspense>
+  );
+}
+
+async function ProfessorHome() {
   if (!await canRenderCoursePage("professor")) return <AccessUnavailable />;
   const access = await readCourseAccess("professor");
   if (!access) return <AccessUnavailable />;
@@ -16,10 +26,8 @@ export default async function Page() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageTitle>Professor home</PageTitle>
-        <CreateCourseDialog key={access.userId} professorId={access.userId} />
-      </div>
+      <PageHeader title="Professor home" description="Write, review and publish supplementary courses."
+        actions={<CreateCourseDialog key={access.userId} professorId={access.userId} />} />
       <p className="sr-only" role="status">Your application is approved.</p>
       <ProfessorCourses courses={courses} />
     </>

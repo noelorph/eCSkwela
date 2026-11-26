@@ -5,35 +5,48 @@ import { useRef, useState } from "react";
 import { deleteCourseDraft } from "./actions";
 import type { listProfessorCourses } from "./authoring";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
+import { EmptyState } from "@/src/components/ui/empty-state";
+import { Icon } from "@/src/components/ui/icon";
+import { Notice } from "@/src/components/ui/notice";
+import { StatusChip } from "@/src/components/ui/status-chip";
+import panel from "@/src/components/ui/panel.module.css";
+import styles from "./professor-courses.module.css";
+import { buttonClass } from "@/src/components/ui/button";
 
 export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<typeof listProfessorCourses>> }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState("");
 
   return (
-    <section aria-labelledby="course-workspace-heading" className="grid gap-3">
-      <h2 ref={heading} id="course-workspace-heading" tabIndex={-1} className="text-xl font-semibold">Your courses</h2>
+    <section aria-labelledby="course-workspace-heading" className={panel.panel}>
+      <div className={panel.panelHeader}>
+        <h2 ref={heading} id="course-workspace-heading" tabIndex={-1}><Icon name="courses" />Your courses</h2>
+        <span className={styles.count}>{courses.length}</span>
+      </div>
+      <div className={panel.panelBody}>
       <div role="status" className={notice ? undefined : "sr-only"}>
-        {notice && <p className="phase-one-notice" data-tone="success">{notice}</p>}
+        {notice && <Notice tone="success">{notice}</Notice>}
       </div>
       {courses.length === 0 ? (
-        <div className="rounded-2xl border border-slate-300 bg-white p-5">You have no courses yet.</div>
+        <EmptyState icon="courses"><p>You have no courses yet.</p><p className={styles.meta}>Create a course to write its first lesson.</p></EmptyState>
       ) : (
-        <ul className="divide-y divide-slate-300 rounded-2xl border border-slate-300 bg-white">
+        <ul className={styles.list}>
           {courses.map(({ id, availability, draft, published, assessmentRevisions }) => {
             const version = draft ?? published;
             if (!version) return null;
             const title = version.title || "Untitled course";
             return (
-              <li key={id} className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5">
-                <div className="grid min-w-0 gap-1">
-                  <h3 className="font-semibold [overflow-wrap:anywhere]">{title}</h3>
-                  <p className="text-sm text-slate-600">
-                    {draft && published ? "Published · Revision in progress" : draft ? "Draft" : "Published"}
+              <li key={id} className={styles.row}>
+                <div className={styles.summary}>
+                  <h3>{title}</h3>
+                  <p className={styles.meta}>
+                    <StatusChip tone={published ? "success" : "neutral"}>
+                      {published && draft ? "Published · Revision in progress" : published ? "Published" : "Draft"}
+                    </StatusChip>
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/professor/courses/${version.id}`} data-phase-one-action="secondary">
+                <div className={styles.actions}>
+                  <Link href={`/professor/courses/${version.id}`} className={buttonClass} data-variant="secondary">
                     {draft && published ? "Resume revision" : draft ? "Continue draft" : "View course"}
                   </Link>
                   {draft && <DeleteDraftDialog action={deleteCourseDraft}
@@ -56,6 +69,7 @@ export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<type
           })}
         </ul>
       )}
+      </div>
     </section>
   );
 }
