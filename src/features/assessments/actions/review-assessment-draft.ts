@@ -1,0 +1,19 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { CourseActionState } from "@/src/features/courses/action-state";
+import { loadLatestDraft } from "@/src/features/courses/authoring/draft-version-form";
+import { runCourseMutation } from "@/src/features/courses/course-mutation";
+import { reviewCourseAssessment } from "../mutations/assessment-draft.server";
+import { assessmentVersionForm } from "../schemas/assessment-draft.schema";
+
+export async function reviewAssessmentDraft(
+  _previous: CourseActionState, form: FormData,
+): Promise<CourseActionState> {
+  const result = await runCourseMutation("professor", assessmentVersionForm, form,
+    "Complete the question, correct answer and assessment policies before confirming review.", loadLatestDraft,
+    reviewCourseAssessment);
+  if (result.status === "error") return result;
+  revalidatePath("/professor/courses/[versionId]", "page");
+  return { status: "success", message: "Assessment review confirmed." };
+}

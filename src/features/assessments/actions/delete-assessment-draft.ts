@@ -1,0 +1,19 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { CourseActionState } from "@/src/features/courses/action-state";
+import { loadLatestDraft } from "@/src/features/courses/authoring/draft-version-form";
+import { runCourseMutation } from "@/src/features/courses/course-mutation";
+import { deleteCourseAssessment } from "../mutations/assessment-draft.server";
+import { assessmentVersionForm } from "../schemas/assessment-draft.schema";
+
+export async function deleteAssessmentDraft(
+  _previous: CourseActionState, form: FormData,
+): Promise<CourseActionState> {
+  const result = await runCourseMutation("professor", assessmentVersionForm, form,
+    "This assessment draft could not be deleted.", loadLatestDraft, deleteCourseAssessment);
+  if (result.status === "error") return result;
+  revalidatePath("/professor");
+  revalidatePath("/professor/courses/[versionId]", "page");
+  return { status: "success", message: "Assessment draft deleted." };
+}

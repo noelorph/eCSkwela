@@ -3,9 +3,10 @@
 import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { z } from "zod";
-import {
-  createAssessmentDraft, deleteAssessmentDraft, reviewAssessmentDraft, saveAssessmentDraft,
-} from "@/src/features/assessments/authoring/actions";
+import { createAssessmentDraft } from "@/src/features/assessments/actions/create-assessment-draft";
+import { deleteAssessmentDraft } from "@/src/features/assessments/actions/delete-assessment-draft";
+import { reviewAssessmentDraft } from "@/src/features/assessments/actions/review-assessment-draft";
+import { saveAssessmentDraft } from "@/src/features/assessments/actions/save-assessment-draft";
 import { publishCourse, reviewCourseDraft, saveCourseDraft } from "./actions";
 import { CourseActionFeedback, CourseFailureReference } from "@/src/features/courses/course-action-form";
 import { LessonSourceDetails } from "@/src/features/courses/imports/lesson-source-details";

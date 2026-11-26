@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { startDiagnostic } from "@/src/features/assessments/diagnostics/actions";
+import { startDiagnostic } from "@/src/features/assessments/actions/start-diagnostic";
 import { CourseActionForm } from "@/src/features/courses/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
-import { readStudentDiagnostic } from "@/src/features/assessments/diagnostics/diagnostic";
-import { diagnosticNextAction } from "@/src/features/assessments/diagnostics/diagnostic-action";
+import { readStudentDiagnostic } from "@/src/features/assessments/queries/get-student-diagnostic.server";
+import { diagnosticNextAction } from "@/src/features/assessments/presentation/diagnostic-next-action";
 import { AssessmentDate, AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { ButtonLink } from "@/src/components/ui/button";
 import { Icon } from "@/src/components/ui/icon";

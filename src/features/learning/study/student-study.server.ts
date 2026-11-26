@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAssessmentPolicy } from "@/src/features/assessments/course-policy";
+import { readAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { versionFields, enrollmentFields } from "@/src/features/courses/catalogue/course-selection";

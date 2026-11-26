@@ -1,8 +1,8 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAuthorQuestions } from "@/src/features/assessments/questions";
-import { readDraftAssessmentPolicy } from "@/src/features/assessments/course-policy";
+import { readAuthorQuestions } from "@/src/features/assessments/queries/get-assessment-questions.server";
+import { readDraftAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";

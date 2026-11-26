@@ -8,7 +8,7 @@ export type DiagnosticNextAction =
   | { kind: "resume"; label: string; variant: "primary" | "secondary"; attemptId: string }
   | { kind: "start"; label: string; variant: "primary" | "secondary" };
 
-// The single owner of the diagnostic next-action rule shown on Student home and /student/diagnostic.
+// Student home and the diagnostic overview share this rule for choosing the next action.
 export function diagnosticNextAction({ version, inProgress, completed }: DiagnosticState): DiagnosticNextAction | null {
   const hasResult = completed.length > 0;
   const variant = hasResult ? "secondary" : "primary";

@@ -1,10 +1,10 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAssessmentPolicy, readDiagnosticPolicy } from "@/src/features/assessments/course-policy";
-import { readQuestions } from "@/src/features/assessments/questions";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readAssessmentPolicy, readDiagnosticPolicy } from "../schemas/assessment-policy.schema";
+import { readQuestions } from "./get-assessment-questions.server";
 import { resultFields, attemptResult, remainingAttempts } from "./get-attempt-results.server";
 
 export async function readStudentAttempt(attemptId: string) {

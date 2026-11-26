@@ -1,14 +1,9 @@
 import "server-only";
 
-import { z } from "zod";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { diagnosticVersion, type DiagnosticVersion } from "../schemas/diagnostic-version.schema";
 
-const diagnosticVersion = z.object({
-  id: z.uuid(),
-  question_count: z.number().int().positive(),
-  topics: z.array(z.object({ topic_id: z.uuid(), name: z.string() })),
-});
 type DiagnosticResult = {
   id: string;
   attempt_number: number;
@@ -17,7 +12,7 @@ type DiagnosticResult = {
   question_count: number;
 };
 type DiagnosticOverview = {
-  version: z.infer<typeof diagnosticVersion> | null;
+  version: DiagnosticVersion | null;
   inProgress: { id: string; attempt_number: number } | null;
   completed: DiagnosticResult[];
 };

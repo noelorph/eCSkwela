@@ -5,7 +5,7 @@ import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
 import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
 import type { HomeDiagnostic } from "./home-metrics";
-import { diagnosticNextAction } from "@/src/features/assessments/diagnostics/diagnostic-action";
+import { diagnosticNextAction } from "@/src/features/assessments/presentation/diagnostic-next-action";
 import { ProgressBar } from "@/src/components/ui/progress-bar";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./student-home.module.css";

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readAssessmentPolicy, readDiagnosticPolicy, readDraftAssessmentPolicy } from "../course-policy";
+import { readAssessmentPolicy, readDiagnosticPolicy, readDraftAssessmentPolicy } from "../assessment-policy.schema";
 
 test("FR-ASSESS-04 requires both a stored JSON number and a valid exact course threshold", () => {
   const policy = { version: 1, passing_percentage: 50, attempt_limit: 2, feedback: "immediate" };

@@ -2,8 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import type { DatabaseResponse } from "@/src/features/courses/course-reads";
 import type { Database, Json } from "@/src/infrastructure/supabase/database.types";
 import type { assessmentDraftForm, assessmentVersionForm } from "../schemas/assessment-draft.schema";
+
+type AssessmentDraft = Database["public"]["Tables"]["assessment_versions"]["Row"];
 
 // Node's raw JSON wrapper serializes the validated decimal as an unquoted number.
 const exactJson = JSON as JSON & { rawJSON(value: string): { readonly rawJSON: string } };
@@ -19,7 +22,7 @@ async function checkCourseAssessment(
 
 export async function reviewCourseAssessment(
   client: SupabaseClient<Database>, input: z.infer<typeof assessmentVersionForm>,
-) {
+): Promise<DatabaseResponse<AssessmentDraft>> {
   const error = await checkCourseAssessment(client, input);
   if (error) return { data: null, error };
 
@@ -31,7 +34,7 @@ export async function reviewCourseAssessment(
 
 export async function deleteCourseAssessment(
   client: SupabaseClient<Database>, input: z.infer<typeof assessmentVersionForm>,
-) {
+): Promise<DatabaseResponse<string>> {
   const error = await checkCourseAssessment(client, input);
   if (error) return { data: null, error };
 
@@ -43,7 +46,7 @@ export async function deleteCourseAssessment(
 
 export async function saveAssessmentDraftChanges(
   client: SupabaseClient<Database>, input: z.infer<typeof assessmentDraftForm>,
-) {
+): Promise<DatabaseResponse<AssessmentDraft>> {
   const error = await checkCourseAssessment(client, input);
   if (error) return { data: null, error };
 

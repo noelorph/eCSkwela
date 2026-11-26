@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { diagnosticNextAction } from "./diagnostic-action";
+import { diagnosticNextAction } from "../diagnostic-next-action";
 
 describe("FR-DIAG-01 and FR-DIAG-03 diagnostic action on Student home", () => {
   const version = { id: "version" };
