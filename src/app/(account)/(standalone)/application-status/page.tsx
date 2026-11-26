@@ -1,6 +1,4 @@
-import { PageTitle } from "@/src/components/ui/page-title";
 import { Suspense } from "react";
-import Link from "next/link";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -11,7 +9,9 @@ import { isDatabasePermissionDenied } from "@/src/features/accounts/access/provi
 import { SignOutForm } from "@/src/features/accounts/authentication/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "@/src/features/accounts/applications/refresh-status-button";
-import "@/src/styles/phase-one.css";
+import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { ButtonLink } from "@/src/components/ui/button";
+import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "@/src/features/accounts/applications/application-status.module.css";
 
 const applicantRole = z.enum(["student", "professor"]);
@@ -24,6 +24,8 @@ const applicationStatus = z.strictObject({
   (status === "approved" ? approved_role === requested_role : approved_role === null)
   && (status === "rejected" || rejection_reason === null),
 );
+
+const statusTones = { pending: "warning", approved: "success", rejected: "danger" } as const;
 
 const statusLabels = {
   pending: "Pending review",
@@ -40,16 +42,13 @@ export const metadata = { title: "Application status" };
 
 export default function ApplicationStatusPage() {
   return (
-    <main className="phase-one-page">
-      <div className={`phase-one-panel ${styles.panel}`}>
-        <div className="phase-one-heading">
-          <PageTitle>Application status</PageTitle>
-        </div>
+    <AuthPanel title="Application status">
+      <div className={styles.panel}>
         <Suspense fallback={<p className={styles.copy} role="status">Checking your application…</p>}>
           <ApplicationStatus />
         </Suspense>
       </div>
-    </main>
+    </AuthPanel>
   );
 }
 
@@ -95,14 +94,14 @@ async function ApplicationStatus() {
         <div>
           <dt>Status</dt>
           <dd aria-live="polite">
-            <span className={styles.status} data-status={status}>{statusLabels[status]}</span>
+            <StatusChip tone={statusTones[status]}>{statusLabels[status]}</StatusChip>
           </dd>
         </div>
       </dl>
       {reason && <p className={styles.reason}>{reason}</p>}
       <div className={styles.actions}>
         {role ? (
-          <Link data-phase-one-action="primary" href={`/${role}`}>Continue</Link>
+          <ButtonLink variant="primary" href={`/${role}`}>Continue</ButtonLink>
         ) : (
           <form data-phase-one-action="primary" action={refreshApplicationStatus}>
             <RefreshStatusButton />
