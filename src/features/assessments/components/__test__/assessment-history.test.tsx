@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { AssessmentHistory } from "./assessment-history";
+import { AssessmentHistory } from "../assessment-history";
 
 describe("FR-ASSESS-04 assessment history", () => {
   const html = renderToStaticMarkup(<AssessmentHistory attempts={[

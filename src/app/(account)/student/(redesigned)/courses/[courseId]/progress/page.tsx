@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
-import { AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { CourseBadge } from "@/src/features/learning/progress/course-badge";
 import { courseStatus } from "@/src/features/learning/progress/course-status";
 import { Checklist, ChecklistItem } from "@/src/features/learning/progress/checklist";

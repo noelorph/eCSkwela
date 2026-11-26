@@ -5,7 +5,7 @@ import { AccessUnavailable } from "@/src/features/accounts/access/access-unavail
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { readStudentAttempt } from "@/src/features/assessments/attempts/student-attempt.server";
 import { describeAttempts, describeFeedback } from "@/src/features/assessments/assessment-policy";
-import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
 import { AttemptForm, AttemptReview } from "@/src/features/assessments/attempts/attempt-form";
 import { ButtonLink } from "@/src/components/ui/button";
 import { Icon } from "@/src/components/ui/icon";

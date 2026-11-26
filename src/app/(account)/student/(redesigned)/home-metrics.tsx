@@ -2,7 +2,7 @@ import type { listStudentBadges } from "@/src/features/learning/progress/badges.
 import type { listStudentEnrollments } from "@/src/features/learning/enrollment/student-enrollments.server";
 import type { readStudentDiagnostic } from "@/src/features/assessments/diagnostics/diagnostic";
 import { Metric, MetricStrip } from "@/src/components/ui/metric-strip";
-import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
 import { homeMetricCounts } from "./student-home-model";
 
 export type HomeEnrollment = Awaited<ReturnType<typeof listStudentEnrollments>>[number];

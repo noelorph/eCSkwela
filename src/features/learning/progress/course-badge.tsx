@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/src/components/ui/icon";
-import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
 import styles from "./course-badge.module.css";
 
 /** One verified completion. Used on Student home and on the course progress page. */

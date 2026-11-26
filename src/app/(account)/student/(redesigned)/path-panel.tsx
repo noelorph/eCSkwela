@@ -3,7 +3,7 @@ import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
-import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
 import type { HomeDiagnostic } from "./home-metrics";
 import { diagnosticNextAction } from "@/src/features/assessments/diagnostics/diagnostic-action";
 import { ProgressBar } from "@/src/components/ui/progress-bar";

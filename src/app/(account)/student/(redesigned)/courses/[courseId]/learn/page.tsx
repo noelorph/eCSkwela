@@ -9,7 +9,7 @@ import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
 import { VideoLesson } from "@/src/features/learning/study/video-lesson";
 import { readStudentCourse } from "@/src/features/courses/catalogue/course-details.server";
 import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
-import { AssessmentHistory } from "@/src/features/assessments/attempts/assessment-history";
+import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { describeAttempts, describeFeedback } from "@/src/features/assessments/assessment-policy";
 import { LessonCompletion } from "@/src/features/learning/study/lesson-completion";
 import { LessonHeading } from "@/src/features/learning/study/lesson-heading";
