@@ -6,6 +6,11 @@ import { navigateAssessment, submitAssessment } from "./actions";
 import { CourseActionFeedback } from "@/src/features/courses/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
 import type { CourseActionState } from "@/src/features/courses/action-state";
+import { Button } from "@/src/components/ui/button";
+import { StatusChip } from "@/src/components/ui/status-chip";
+import actions from "@/src/components/ui/actions.module.css";
+import text from "@/src/components/ui/text.module.css";
+import styles from "./attempt-form.module.css";
 
 type NavigationState = {
   failure?: Extract<CourseActionState, { status: "error" }>;
@@ -34,7 +39,7 @@ function NavigationFeedback({ state }: { state: NavigationState }) {
 function StepHeading({ title }: { title: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
-  return <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{title}</h2>;
+  return <h2 ref={heading} tabIndex={-1} className={styles.step}>{title}</h2>;
 }
 
 type Question = {
@@ -71,7 +76,7 @@ export function AttemptForm({ attemptId, answerRevision, question, number, total
   return (
     <>
       <StepHeading title={`Question ${number} of ${total}`} />
-      <form onSubmit={handleMove} method="post" className="grid gap-4" aria-busy={pending}>
+      <form onSubmit={handleMove} method="post" className={styles.form} aria-busy={pending}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
         {hasUnsavedAnswer && (
@@ -80,45 +85,40 @@ export function AttemptForm({ attemptId, answerRevision, question, number, total
             <input name="selected_option_id" type="hidden" value={editedSelection} />
           </>
         )}
-        <fieldset disabled={blocked} className="grid min-w-0 gap-2">
-          <legend className="mb-3 font-semibold">{question.prompt}</legend>
+        <fieldset disabled={blocked} className={styles.choices}>
+          <legend className={styles.prompt}>{question.prompt}</legend>
           {question.options.map((option) => (
-            <label key={option.id}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 p-3 has-checked:border-blue-700 has-checked:bg-blue-50">
+            <label key={option.id} className={styles.choice}>
               <input name="answer" type="radio" value={option.id} checked={selection === option.id}
-                onChange={() => setEditedSelection(option.id === question.selected_option_id ? null : option.id)}
-                className="size-4 shrink-0 accent-blue-700" />
+                onChange={() => setEditedSelection(option.id === question.selected_option_id ? null : option.id)} />
               <span className="min-w-0">{option.text}</span>
             </label>
           ))}
         </fieldset>
-        <div className="flex flex-wrap gap-2">
+        <div className={actions.actions}>
           {previous && (
-            <button type="submit" name="destination" value={previous} disabled={blocked}
-              data-phase-one-action="secondary">Previous</button>
+            <Button type="submit" name="destination" value={previous} disabled={blocked}>Previous</Button>
           )}
           {next && (
-            <button type="submit" name="destination" value={next} disabled={blocked}
-              data-phase-one-action="primary">Next</button>
+            <Button type="submit" name="destination" value={next} disabled={blocked} variant="primary">Next</Button>
           )}
-          <button type="submit" name="destination" value="review" disabled={blocked}
-            data-phase-one-action={next ? "secondary" : "primary"}>Review answers</button>
+          <Button type="submit" name="destination" value="review" disabled={blocked}
+            variant={next ? "secondary" : "primary"}>Review answers</Button>
         </div>
         {!pending && (
           <>
             <NavigationFeedback state={state} />
             {state.destination && (
-              <button type="submit" name="destination" value={state.destination}
-                className="justify-self-start" data-phase-one-action="secondary">Retry saving</button>
+              <Button type="submit" name="destination" value={state.destination} className={styles.start}>Retry saving</Button>
             )}
           </>
         )}
       </form>
-      {pending && <p role="status" className="text-sm text-slate-600">Saving progress…</p>}
+      {pending && <p role="status" className={text.meta}>Saving progress…</p>}
       {hasUnsavedAnswer ? (
-        <p className="text-sm text-slate-600">Move to another question or review your answers to save this selection.</p>
+        <p className={text.meta}>Move to another question or review your answers to save this selection.</p>
       ) : (
-        <Link href={overview.href} className="phase-one-link justify-self-start">{overview.label}</Link>
+        <Link href={overview.href} className={`${text.textLink} ${styles.start}`}>{overview.label}</Link>
       )}
     </>
   );
@@ -139,34 +139,31 @@ export function AttemptReview({ attemptId, answerRevision, questions }: {
   return (
     <>
       <StepHeading title="Review answers" />
-      <p>{questions.length - unanswered} of {questions.length} questions answered.</p>
-      <form action={move} aria-busy={moving} className="grid gap-3">
+      <p className={text.meta}>{questions.length - unanswered} of {questions.length} questions answered.</p>
+      <form action={move} aria-busy={moving} className={styles.form}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
-        <ol className="divide-y divide-slate-200 rounded-xl border border-slate-300 px-4">
+        <ol className={styles.review}>
           {questions.map((question, index) => (
-            <li key={question.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-              <div>
-                <p className="font-semibold">Question {index + 1}</p>
-                <p className={question.answered ? "text-sm text-green-800" : "text-sm text-amber-900"}>
-                  {question.answered ? "Answered" : "Unanswered"}
-                </p>
+            <li key={question.id}>
+              <div className={styles.reviewItem}>
+                <p>Question {index + 1}</p>
+                <StatusChip tone={question.answered ? "success" : "warning"}>{question.answered ? "Answered" : "Unanswered"}</StatusChip>
               </div>
-              <button type="submit" name="destination" value={question.id} disabled={blocked}
-                data-phase-one-action="secondary">Edit question {index + 1}</button>
+              <Button type="submit" name="destination" value={question.id} disabled={blocked}>Edit question {index + 1}</Button>
             </li>
           ))}
         </ol>
         {!pending && <NavigationFeedback state={state} />}
       </form>
-      {pending && <p role="status" className="text-sm text-slate-600">
+      {pending && <p role="status" className={text.meta}>
         {submitting ? "Submitting answers…" : "Opening question…"}
       </p>}
-      {unanswered > 0 && <p className="text-sm text-slate-600">Answer every question before submitting.</p>}
-      <form action={submit} aria-busy={submitting} className="grid justify-items-start gap-3">
+      {unanswered > 0 && <p className={text.meta}>Answer every question before submitting.</p>}
+      <form action={submit} aria-busy={submitting} className={styles.submit}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
-        <button type="submit" data-phase-one-action="primary" disabled={blocked || unanswered > 0}>Submit answers</button>
+        <Button type="submit" variant="primary" pending={submitting} disabled={blocked || unanswered > 0}>Submit answers</Button>
         {!submitting && <CourseActionFeedback state={submission} />}
       </form>
     </>

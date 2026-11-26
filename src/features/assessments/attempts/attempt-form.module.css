@@ -1,0 +1,63 @@
+/* Assessment question and review (design-system patterns sheet, "Radio group · assessment question"). */
+
+.step {
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  inline-size: fit-content;
+}
+
+.form { display: grid; gap: var(--space-5); min-inline-size: 0; }
+
+.choices { display: grid; gap: var(--space-2); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.prompt { margin-block-end: var(--space-3); padding: 0; font: var(--text-title); }
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--background);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+
+.choice:hover { border-color: var(--input); }
+.choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.choices:disabled .choice { cursor: progress; opacity: 0.7; }
+
+/* The native radio keeps the app focus ring (2px solid) so keyboard position stays visible. */
+.choice input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.start { justify-self: start; }
+
+.review {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.review > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.review > li + li { border-block-start: 1px solid var(--border); }
+.reviewItem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-weight: 500; }
+
+.submit { display: grid; justify-items: start; gap: var(--space-3); }
