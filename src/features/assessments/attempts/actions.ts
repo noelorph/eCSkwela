@@ -6,13 +6,8 @@ import { z } from "zod";
 import type { CourseActionState } from "@/src/features/courses/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
 import { refreshCourse, enrollmentForm } from "@/src/features/learning/enrollment/enrollment-form";
-
-const refreshAnswers = "The saved answers have changed. Reload the attempt and review them before continuing.";
-
-const attemptForm = z.object({
-  attempt_id: z.uuid(),
-  answer_revision: z.string().regex(/^(?:0|[1-9][0-9]*)$/).transform(Number).pipe(z.number().int().max(2_147_483_647)),
-});
+import { STALE_ANSWERS_MESSAGE } from "../actions/attempt-messages";
+import { attemptForm } from "../schemas/attempt-form.schema";
 
 const optionalFormId = z.union([z.uuid(), z.literal("").transform(() => undefined)]).optional();
 
@@ -35,7 +30,7 @@ export async function startAssessment(_previous: CourseActionState, form: FormDa
 
 export async function navigateAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
   const result = await runCourseMutation("student", navigationForm, form,
-    "Progress could not be saved. If the attempt was submitted, reload its result.", refreshAnswers,
+    "Progress could not be saved. If the attempt was submitted, reload its result.", STALE_ANSWERS_MESSAGE,
     (client, input) => client.rpc("navigate_assessment_attempt", {
       p_attempt_id: input.attempt_id,
       p_expected_answer_revision: input.answer_revision,
@@ -46,20 +41,4 @@ export async function navigateAssessment(_previous: CourseActionState, form: For
   if (result.status === "error") return result;
   revalidatePath("/(account)/student/attempts/[attemptId]", "page");
   return { status: "success", message: "Progress saved." };
-}
-
-export async function submitAssessment(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
-  const result = await runCourseMutation("student", attemptForm, form,
-    "Answer every question before submitting the assessment.", refreshAnswers,
-    (client, input) => client.rpc("finalize_assessment_attempt", {
-      p_attempt_id: input.attempt_id, p_expected_answer_revision: input.answer_revision,
-    }));
-  if (result.status === "error") return result;
-  revalidatePath("/student");
-  revalidatePath("/student/diagnostic");
-  revalidatePath("/(account)/student/attempts/[attemptId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/progress", "page");
-  return { status: "success", message: "Assessment submitted." };
 }

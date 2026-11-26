@@ -2,7 +2,8 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type SubmitEvent } from "react";
 import Link from "next/link";
-import { navigateAssessment, submitAssessment } from "./actions";
+import { submitAssessment } from "../actions/submit-attempt";
+import { navigateAssessment } from "./actions";
 import { CourseActionFeedback } from "@/src/features/courses/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
 import type { CourseActionState } from "@/src/features/courses/action-state";
