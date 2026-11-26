@@ -1,4 +1,5 @@
 import type { ExtractionReview } from "@/src/infrastructure/processing/import-contract";
+import text from "@/src/components/ui/text.module.css";
 
 type SourceSegment = ExtractionReview["segments"][number];
 type SourceLocation = Pick<SourceSegment, "position" | "page_number" | "slide_number">;
@@ -24,8 +25,8 @@ export const SOURCE_METHOD_LABELS = {
 
 export function LessonSourceDetails({ sources }: { sources: readonly SavedSource[] }) {
   return (
-    <details className="min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-4">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-blue-800 underline underline-offset-2">
+    <details className="min-w-0 rounded-xl border border-border-strong bg-background px-4">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary underline underline-offset-2">
         View lesson source
       </summary>
       <ul className="grid gap-4 pb-4" role="list">
@@ -33,11 +34,11 @@ export function LessonSourceDetails({ sources }: { sources: readonly SavedSource
           <li key={`${source.source_file_id}-${source.position}`}
             className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
             <h3 className="font-semibold">{source.original_filename}</h3>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               {sourceLocation(source)} · {SOURCE_METHOD_LABELS[source.method]} · Confirmed revision {source.source_review_revision}
             </p>
             <p className="whitespace-pre-wrap">{source.confirmed_text}</p>
-            <a className="phase-one-link justify-self-start" href={`/api/files/${source.source_file_id}`}
+            <a className={`${text.textLink} justify-self-start`} href={`/api/files/${source.source_file_id}`}
               download={source.original_filename}>Download original</a>
           </li>
         ))}

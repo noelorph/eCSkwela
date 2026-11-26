@@ -2,6 +2,9 @@ import type { readCourseDraft } from "./authoring";
 import type { DraftLessonInput } from "./draft-changes";
 import { assessmentPolicyReady, questionMissingFields, savedAssessmentFields } from "@/src/features/assessments/authoring/assessment-editor";
 import { EditorChoices, EditorSelect } from "./editor-fields";
+import { buttonClass } from "@/src/components/ui/button";
+import text from "@/src/components/ui/text.module.css";
+import { formClasses } from "@/src/components/ui/field";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof readCourseDraft>>>;
 type Tab = "Lessons" | "Assessments" | "Review";
@@ -108,21 +111,21 @@ export function CourseReview({
   const canPublish = !dirty && publicationChecks.assessmentReviewComplete && checklist.every(({ complete }) => complete);
 
   return (
-    <form action={act} className="phase-one-form" aria-busy={pending}>
+    <form action={act} className={formClasses.form} aria-busy={pending}>
       <h2 className="text-xl font-semibold">Publication checklist</h2>
       <ul className="grid gap-2">
         {checklist.map(({ id, label, complete, destination, context }) => (
-          <li key={id} className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3">
-            <span className={complete ? "text-sm text-green-800" : "text-sm text-amber-900"}>
+          <li key={id} className="flex flex-wrap items-center gap-x-2 rounded-lg bg-background px-3">
+            <span className={complete ? "text-sm text-success" : "text-sm text-warning"}>
               {complete ? "Complete" : id === "prerequisites" ? "Needs attention" : "Needed"}
             </span>
             {complete ? <span className="py-2 [overflow-wrap:anywhere]">{label}</span> : (
-              <button className="phase-one-link text-start [overflow-wrap:anywhere]" type="button"
+              <button className={`${text.textLink} text-start [overflow-wrap:anywhere]`} type="button"
                 aria-describedby={context ? `check-${id}-context` : undefined}
                 disabled={pending} onClick={() => onResolve(destination)}>{label}</button>
             )}
             {context && <span id={`check-${id}-context`}
-              className="min-w-0 py-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{context}</span>}
+              className="min-w-0 py-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">{context}</span>}
           </li>
         ))}
       </ul>
@@ -131,7 +134,7 @@ export function CourseReview({
         {editedLessons.length === 0 ? <p>Save a lesson on the Lessons tab to set its requirement.</p> : (
           <ol className="grid gap-3 sm:grid-cols-2">
             {editedLessons.map(({ id, title, required_for_completion }, index) => (
-              <li key={id} className="min-w-0 rounded-lg border border-slate-300 p-3">
+              <li key={id} className="min-w-0 rounded-lg border border-border-strong p-3">
                 <fieldset className="grid min-w-0 gap-2">
                   <legend className="font-semibold [overflow-wrap:anywhere]">{index + 1}. {title || "Untitled lesson"}</legend>
                   <EditorSelect id={lessonRequirementId(index)} label="Required or optional"
@@ -146,18 +149,18 @@ export function CourseReview({
       <fieldset disabled={pending} className="min-w-0" aria-describedby={hasPrerequisiteIssue ? "prerequisite-error" : undefined}>
         <legend id="course-prerequisites" tabIndex={-1} aria-describedby={hasPrerequisiteIssue ? "prerequisite-error" : undefined}
           className="mb-2 text-lg font-semibold">Prerequisites</legend>
-        {hasPrerequisiteIssue && <p id="prerequisite-error" className="mb-2 text-sm text-amber-900">
+        {hasPrerequisiteIssue && <p id="prerequisite-error" className="mb-2 text-sm text-warning">
           {prerequisiteError ?? "Remove unavailable prerequisites before publishing."}
         </p>}
         <EditorChoices label="Courses required before completion" choices={prerequisites} selected={prerequisiteIds}
           empty="No other published courses are available." onChange={onPrerequisiteChange} />
       </fieldset>
       <div className="flex flex-wrap gap-2">
-        <button id="save-review-draft" data-phase-one-action="secondary" name="intent" value="save-course"
+        <button id="save-review-draft" className={buttonClass} data-variant="secondary" name="intent" value="save-course"
           disabled={pending || !canSave}>Save draft</button>
-        <button data-phase-one-action="secondary" id="confirm-course-review" name="intent" value="review-course"
+        <button className={buttonClass} data-variant="secondary" id="confirm-course-review" name="intent" value="review-course"
           disabled={pending || !canReviewCourse}>Confirm course review</button>
-        <button data-phase-one-action="primary" name="intent" value="publish" disabled={pending || !canPublish}>Publish</button>
+        <button className={buttonClass} data-variant="primary" name="intent" value="publish" disabled={pending || !canPublish}>Publish</button>
       </div>
     </form>
   );

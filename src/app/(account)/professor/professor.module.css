@@ -1,0 +1,74 @@
+/* Layout helpers for the professor course and progress pages. */
+
+.back { justify-self: start; min-block-size: auto; }
+
+.header { display: grid; gap: var(--space-3); }
+.header h1 { font: var(--text-page); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.status { display: inline-flex; align-items: center; gap: var(--space-2); }
+.summary { color: var(--muted-foreground); overflow-wrap: anywhere; }
+
+.lessons {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.lessons > li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+
+.lessons > li + li { border-block-start: 1px solid var(--border); }
+.lessons > li > span { color: var(--subtle-foreground); font: var(--text-label); line-height: 1.25rem; }
+
+.summaryCounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+}
+
+.summaryCounts > div { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); }
+.summaryCounts > div + div { border-inline-start: 1px solid var(--border); }
+.summaryCounts dt { color: var(--subtle-foreground); font: var(--text-label); letter-spacing: 0.06em; text-transform: uppercase; }
+.summaryCounts dd { font: var(--text-metric); font-variant-numeric: tabular-nums; }
+
+.roster {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.roster > li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.roster > li + li { border-block-start: 1px solid var(--border); }
+.roster h3 { font: 500 1rem/1.5rem var(--font-geist-sans), sans-serif; overflow-wrap: anywhere; }
+
+.studentFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.studentFacts dt { color: var(--subtle-foreground); font: var(--text-label); letter-spacing: 0.04em; text-transform: uppercase; }
+.studentFacts dd { margin-block-start: var(--space-1); font: var(--text-meta); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 64rem) {
+  .roster > li { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; }
+}
+
+@media (max-width: 29.99rem) {
+  .summaryCounts > div + div { border-inline-start: 0; border-block-start: 1px solid var(--border); }
+}

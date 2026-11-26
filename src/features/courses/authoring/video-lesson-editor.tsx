@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Field } from "@/src/components/ui/field";
 import { VideoLesson } from "@/src/features/learning/study/video-lesson";
+import { formClasses } from "@/src/components/ui/field";
 
 const mediaTypes = { video: "video/mp4", caption: "text/vtt" } as const;
 export type LessonMedia = keyof typeof mediaTypes;
@@ -73,7 +74,7 @@ export function VideoLessonEditor({
   onSelect: (kind: LessonMedia, file: File) => void;
 }) {
   return (
-    <fieldset className="grid min-w-0 gap-4 rounded-xl border border-slate-300 p-4">
+    <fieldset className="grid min-w-0 gap-4 rounded-xl border border-border-strong p-4">
       <legend className="px-1 text-lg font-semibold">Video lesson</legend>
       <Field id="lesson-title" label="Lesson title" value={title} onChange={(event) => onTitleChange(event.target.value)} />
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -95,7 +96,7 @@ export function VideoLessonEditor({
                     event.currentTarget.value = "";
                   }
                 }} />
-              <p id={`${id}-status`} className="text-sm text-slate-700 [overflow-wrap:anywhere]" role="status">
+              <p id={`${id}-status`} className="text-sm text-muted-foreground [overflow-wrap:anywhere]" role="status">
                 {file
                   ? `${file.file.name} · ${file.uploadedId ? "Uploaded. Save draft to attach." : saving ? "Saving…" : "Selected. Save draft to upload and attach."}`
                   : saved ? "Saved to this lesson." : "No file saved."}
@@ -104,19 +105,19 @@ export function VideoLessonEditor({
           );
         })}
       </div>
-      <div className="account-field">
+      <div className={formClasses.field}>
         <label htmlFor="lesson-transcript">Descriptive transcript</label>
         <textarea id="lesson-transcript" rows={8} value={transcript} aria-describedby="lesson-transcript-hint"
           onChange={(event) => onTranscriptChange(event.target.value)} />
         <p id="lesson-transcript-hint">Include spoken words, meaningful sounds and essential visual information. Markdown is supported.</p>
       </div>
-      <div className="grid min-w-0 gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
+      <div className="grid min-w-0 gap-3 rounded-xl border border-border-strong bg-background p-4">
         <p className="font-semibold">Saved video preview</p>
         {savedLesson?.video_file_id
           ? <VideoLesson key={`${savedLesson.id}/${savedLesson.video_file_id}/${savedLesson.caption_file_id}`}
             lessonId={savedLesson.id} videoFileId={savedLesson.video_file_id} captionFileId={savedLesson.caption_file_id}
             transcript={savedLesson.transcript_markdown} label={`Preview ${savedLesson.title?.trim() || "video lesson"}`} />
-          : <p className="text-sm text-slate-700">Save this lesson with an MP4 to preview it here.</p>}
+          : <p className="text-sm text-muted-foreground">Save this lesson with an MP4 to preview it here.</p>}
       </div>
     </fieldset>
   );

@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
+import { buttonClass } from "@/src/components/ui/button";
 
 export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, label, enrollmentId }: {
   lessonId: string;
@@ -48,7 +49,7 @@ export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, 
   return (
     <div className="grid min-w-0 gap-4">
       {videoFileId ? <video ref={attachVideo} aria-label={label} controls playsInline preload="metadata" tabIndex={0}
-        className="aspect-video w-full rounded-lg bg-slate-900 object-contain"
+        className="aspect-video w-full rounded-lg bg-black object-contain"
         src={mediaUrl(videoFileId)}
         onError={(event) => {
           if (event.target === event.currentTarget) setError("video");
@@ -60,10 +61,10 @@ export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, 
         Your browser could not show this video.
       </video> : <p role="status">This lesson’s video is unavailable. Reopen the lesson to try again.</p>}
       {error && <div className="grid justify-items-start gap-2">
-        <p role="alert" className="text-sm text-red-800">{error === "video"
+        <p role="alert" className="text-sm text-destructive">{error === "video"
           ? "This video could not load. Check your connection and access, then retry."
           : `Captions could not load. ${hasTranscript ? "You can read the descriptive transcript or retry." : "Check your connection and access, then retry."}`}</p>
-        <button type="button" data-phase-one-action="secondary" onClick={retry}>
+        <button type="button" className={buttonClass} data-variant="secondary" onClick={retry}>
           {error === "video" ? "Retry media" : "Retry captions"}
         </button>
       </div>}

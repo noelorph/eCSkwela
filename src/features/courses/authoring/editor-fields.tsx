@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formClasses } from "@/src/components/ui/field";
 
 export function EditorSelect({ id, label, value, options, onChange, hint }: {
   id: string;
@@ -9,11 +10,11 @@ export function EditorSelect({ id, label, value, options, onChange, hint }: {
   hint?: string;
 }) {
   return (
-    <div className="account-field">
+    <div className={formClasses.field}>
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-500 bg-white px-3 py-2 text-slate-900">
+        className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2 text-foreground">
         <option value="">Select…</option>
         {Object.entries(options).map(([option, text]) => <option key={option} value={option}>{text}</option>)}
       </select>
@@ -32,11 +33,11 @@ export function EditorChoices({ label, choices, selected, onChange, empty }: {
   return (
     <fieldset className="min-w-0">
       <legend className="font-semibold">{label}</legend>
-      {choices.length === 0 ? <p className="mt-2 text-sm text-slate-600">{empty}</p> : (
+      {choices.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{empty}</p> : (
         <div className="grid gap-x-4 sm:grid-cols-2">
           {choices.map(({ id, name }) => (
             <label key={id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
-              <input type="checkbox" className="size-4 shrink-0 accent-blue-700" checked={selected.includes(id)}
+              <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={selected.includes(id)}
                 onChange={(event) => onChange(event.target.checked ? [...selected, id] : selected.filter((value) => value !== id))} />
               {name}
             </label>

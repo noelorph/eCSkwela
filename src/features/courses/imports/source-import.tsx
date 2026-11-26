@@ -13,6 +13,8 @@ import type { CourseImport, ImportError, retryImportInput, startImportInput } fr
 import { DOCUMENT_MEDIA_TYPES, documentFilename, documentFormat, readDocumentFilename } from "@/src/infrastructure/files/document-format";
 import { DOCUMENT_MAX_BYTES } from "@/src/infrastructure/files/pdf";
 import { SOURCE_METHOD_LABELS, sourceLocation } from "./lesson-source-details";
+import { buttonClass } from "@/src/components/ui/button";
+import { formClasses } from "@/src/components/ui/field";
 
 const importStatus = z.object({ job: ExtractionJobStatus, review: ExtractionReview.nullable() });
 const documentFormats = ["pdf", "docx", "pptx"] as const;
@@ -485,12 +487,12 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   }
 
   return (
-    <section aria-labelledby={headingId} className="mt-6 grid min-w-0 gap-4 border-t border-slate-300 pt-5">
+    <section aria-labelledby={headingId} className="mt-6 grid min-w-0 gap-4 border-t border-border-strong pt-5">
       <h2 id={headingId} className="text-xl font-semibold">Import document</h2>
-      <form className="phase-one-form" onSubmit={submit}>
+      <form className={formClasses.form} onSubmit={submit}>
         <Field id={fileId} label="Document file" hint="PDF, DOCX, or PPTX, up to 10 MiB."
           type="file" accept={acceptedDocuments}
-          className="min-w-0 file:me-2 file:font-semibold file:text-blue-800"
+          className="min-w-0 file:me-2 file:font-semibold file:text-primary"
           aria-disabled={Boolean(busy)}
           onClick={(event) => { if (busy) event.preventDefault(); }}
           onChange={(event) => {
@@ -500,10 +502,10 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
             setError(null);
           }} />
         <div className="grid justify-items-start gap-2">
-          <button type="submit" data-phase-one-action="primary" aria-disabled={!canStart}
+          <button type="submit" data-variant="primary" aria-disabled={!canStart}
             aria-describedby={hasEdits ? `${fileId}-corrections` : undefined}
-            className="aria-disabled:opacity-60">Start import</button>
-          {hasEdits && <p id={`${fileId}-corrections`} className="text-sm text-slate-600">
+            className={`${buttonClass} aria-disabled:opacity-60`}>Start import</button>
+          {hasEdits && <p id={`${fileId}-corrections`} className="text-sm text-muted-foreground">
             Save or discard your extraction corrections to start another import.
           </p>}
         </div>
@@ -529,27 +531,27 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       </div>
       {statusError && <ImportTrouble trouble={statusError.trouble} />}
       {requiresRecheck && <div>
-        <button ref={recheckButton} type="button" aria-disabled={isRechecking} data-phase-one-action="secondary"
-          className="aria-disabled:opacity-60" onClick={() => setIsRechecking(true)}>
+        <button ref={recheckButton} type="button" aria-disabled={isRechecking} data-variant="secondary"
+          className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => setIsRechecking(true)}>
           {isRechecking ? "Checking status…" : "Recheck status"}
         </button>
       </div>}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {isActive && !requiresRecheck && (
-          <button ref={cancelButton} type="button" aria-disabled={Boolean(busy)} data-phase-one-action="secondary"
-            className="aria-disabled:opacity-60" onClick={(event) => { void cancelImport(event.currentTarget); }}>
+          <button ref={cancelButton} type="button" aria-disabled={Boolean(busy)} data-variant="secondary"
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={(event) => { void cancelImport(event.currentTarget); }}>
             Cancel import
           </button>
         )}
         {offersRetry && (
-          <button type="button" aria-disabled={!canRetry} data-phase-one-action="primary"
-            className="aria-disabled:opacity-60" onClick={(event) => { void retryImport(event.currentTarget); }}>
+          <button type="button" aria-disabled={!canRetry} data-variant="primary"
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={(event) => { void retryImport(event.currentTarget); }}>
             Retry import
           </button>
         )}
         {offersReplacement && (
-          <button type="button" aria-disabled={Boolean(busy)} data-phase-one-action="secondary"
-            className="aria-disabled:opacity-60" onClick={() => {
+          <button type="button" aria-disabled={Boolean(busy)} data-variant="secondary"
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => {
               if (busy) return;
               const picker = document.getElementById(fileId);
               if (picker instanceof HTMLInputElement) {
@@ -561,8 +563,8 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
           </button>
         )}
         {originalId && !isActive && (
-          <button type="button" aria-disabled={isDownloading || Boolean(busy)} data-phase-one-action="secondary"
-            className="aria-disabled:opacity-60" onClick={() => { void downloadOriginal(); }}>
+          <button type="button" aria-disabled={isDownloading || Boolean(busy)} data-variant="secondary"
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void downloadOriginal(); }}>
             {isDownloading ? "Downloading original…" : "Download original"}
           </button>
         )}
@@ -645,7 +647,7 @@ function ImportReview({ review, draftRevision, edits, setEdits, regionRef, pendi
   }
 
   return (
-    <section ref={regionRef} aria-labelledby={headingId} className="phase-one-form">
+    <section ref={regionRef} aria-labelledby={headingId} className={formClasses.form}>
       <h3 id={headingId} className="text-base font-semibold">Extraction review</h3>
       <ImportWarnings warnings={review.warnings} />
       {review.segments.length > 0 && <ol role="list" className="grid min-w-0 gap-4" aria-label="Extracted source text">
@@ -662,7 +664,7 @@ function ImportReview({ review, draftRevision, edits, setEdits, regionRef, pendi
             && review.review_revision !== sourceToUpdate.review_revision;
           const sourceAction = hasUpdatedSource ? "Update lesson source" : "Use in lesson";
           return (
-            <li key={segment.id} className="account-field">
+            <li key={segment.id} className={formClasses.field}>
               {isFailed ? (
                 <>
                   <p className="font-semibold">{hasRepeatedLocation ? label : `${label} · ${method}`}</p>
@@ -671,7 +673,7 @@ function ImportReview({ review, draftRevision, edits, setEdits, regionRef, pendi
               ) : segment.method === "unreadable" ? <p className="font-semibold">{label} has no readable text.</p> : (
                 <>
                   <label htmlFor={id}>{label}</label>
-                  {!hasRepeatedLocation && <p id={`${id}-method`} className="text-sm text-slate-600">{method}</p>}
+                  {!hasRepeatedLocation && <p id={`${id}-method`} className="text-sm text-muted-foreground">{method}</p>}
                   <textarea id={id} value={edits[segment.id] ?? savedText} rows={5} readOnly={isReadOnly}
                     aria-describedby={[
                       !hasRepeatedLocation && `${id}-method`,
@@ -691,7 +693,7 @@ function ImportReview({ review, draftRevision, edits, setEdits, regionRef, pendi
               )}
               <ImportWarnings id={`${id}-warnings`} warnings={segment.warnings} />
               {selectSource && <div>
-                <button type="button" data-phase-one-action="secondary" aria-label={`${sourceAction}: ${label}`}
+                <button type="button" className={buttonClass} data-variant="secondary" aria-label={`${sourceAction}: ${label}`}
                   onClick={() => selectSource(savedText, segment.id, review.review_revision)}>{sourceAction}</button>
               </div>}
             </li>
@@ -700,19 +702,19 @@ function ImportReview({ review, draftRevision, edits, setEdits, regionRef, pendi
       </ol>}
       {!isFailed && <>
         <div className="flex flex-wrap gap-2">
-          <button type="button" data-phase-one-action="secondary" aria-disabled={!canSave}
-            className="aria-disabled:opacity-60" onClick={() => { void reviewImport("save"); }}>Save corrections</button>
-          <button type="button" data-phase-one-action="secondary" aria-disabled={!canDiscard}
-            className="aria-disabled:opacity-60" onClick={() => {
+          <button type="button" data-variant="secondary" aria-disabled={!canSave}
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("save"); }}>Save corrections</button>
+          <button type="button" data-variant="secondary" aria-disabled={!canDiscard}
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => {
               if (!canDiscard) return;
               setEdits({});
               setError(null);
               setNotice(isConfirmed ? "" : "Unsaved corrections discarded.");
             }}>Discard corrections</button>
-          <button type="button" data-phase-one-action="primary" aria-disabled={!canConfirm}
-            className="aria-disabled:opacity-60" onClick={() => { void reviewImport("confirm"); }}>Confirm extraction</button>
+          <button type="button" data-variant="primary" aria-disabled={!canConfirm}
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("confirm"); }}>Confirm extraction</button>
         </div>
-        <p className="text-sm text-slate-600" role="status" aria-atomic="true">
+        <p className="text-sm text-muted-foreground" role="status" aria-atomic="true">
           {pending === "save" ? "Saving corrections…" : pending === "confirm" ? "Confirming extraction…" :
             hasEdits ? "Unsaved corrections." : notice ||
             (isConfirmed ? `Confirmed revision ${review.confirmed_revision}.` : "Save any corrections before confirming.")}

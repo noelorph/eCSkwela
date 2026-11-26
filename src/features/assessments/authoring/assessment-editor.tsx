@@ -2,6 +2,9 @@ import { Field } from "@/src/components/ui/field";
 import type { DraftQuestionInput } from "./draft-changes";
 import type { readCourseDraft } from "@/src/features/courses/authoring/authoring";
 import { EditorChoices, EditorSelect, moveItem } from "@/src/features/courses/authoring/editor-fields";
+import { buttonClass } from "@/src/components/ui/button";
+import text from "@/src/components/ui/text.module.css";
+import { formClasses } from "@/src/components/ui/field";
 
 export interface AssessmentFields {
   title: string;
@@ -118,25 +121,25 @@ export function AssessmentEditor({
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
         <section aria-labelledby="question-outline-heading" className="grid min-w-0 gap-2">
           <h2 id="question-outline-heading" className="text-xl font-semibold">Question outline</h2>
-          <ol className="divide-y divide-slate-300 rounded-xl border border-slate-300">
+          <ol className="divide-y divide-border rounded-xl border border-border-strong">
             {(questions.length ? questions : [blankQuestion]).map((item, index) => {
               const incomplete = questionMissingFields(item).length > 0;
               return (
                 <li key={item.id} className="grid min-w-0 gap-1 p-3">
                   <button type="button" aria-current={index === selectedIndex ? "true" : undefined}
-                    className="phase-one-link justify-self-start text-start [overflow-wrap:anywhere]"
+                    className={`${text.textLink} justify-self-start text-start [overflow-wrap:anywhere]`}
                     onClick={() => onSelect(item.id)}>{questionLabel(item, index)}</button>
-                  <span className={incomplete ? "text-sm text-amber-900" : "text-sm text-green-800"}>
+                  <span className={incomplete ? "text-sm text-warning" : "text-sm text-success"}>
                     {incomplete ? "Missing fields" : "Complete"}
                   </span>
                   {questions.length > 1 && (
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" data-phase-one-action="secondary" aria-label={`Move up: Question ${index + 1}`}
+                      <button type="button" className={buttonClass} data-variant="secondary" aria-label={`Move up: Question ${index + 1}`}
                         disabled={index === 0} onClick={() => {
                           onChange({ questions: moveItem(questions, index, -1) });
                           onSelect(item.id);
                         }}>Move up</button>
-                      <button type="button" data-phase-one-action="secondary" aria-label={`Move down: Question ${index + 1}`}
+                      <button type="button" className={buttonClass} data-variant="secondary" aria-label={`Move down: Question ${index + 1}`}
                         disabled={index === questions.length - 1} onClick={() => {
                           onChange({ questions: moveItem(questions, index, 1) });
                           onSelect(item.id);
@@ -147,18 +150,18 @@ export function AssessmentEditor({
               );
             })}
           </ol>
-          <button type="button" data-phase-one-action="secondary" className="justify-self-start" onClick={() => {
+          <button type="button" className={`${buttonClass} justify-self-start`} data-variant="secondary" onClick={() => {
             const added = newQuestion();
             onChange({ questions: [...questions, added] });
             onSelect(added.id);
           }}>Add question</button>
         </section>
-        <section aria-labelledby="question-editor-heading" className="grid min-w-0 gap-3 rounded-xl border border-slate-300 p-3 sm:p-4">
+        <section aria-labelledby="question-editor-heading" className="grid min-w-0 gap-3 rounded-xl border border-border-strong p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="question-editor-heading" tabIndex={-1} className="text-xl font-semibold">Question {selectedIndex + 1}</h2>
-            {question.id && <button type="button" data-phase-one-action="secondary" onClick={removeQuestion}>Remove question</button>}
+            {question.id && <button type="button" className={buttonClass} data-variant="secondary" onClick={removeQuestion}>Remove question</button>}
           </div>
-          {missing.length > 0 && <p className="text-sm text-amber-900">Missing fields: {missing.join(", ")}.</p>}
+          {missing.length > 0 && <p className="text-sm text-warning">Missing fields: {missing.join(", ")}.</p>}
           <EditorSelect id="question-type" label="Question type" value={question.type ?? ""}
             options={{ multiple_choice: "Multiple choice", true_false: "True/false" }} onChange={(value) => {
               const type = value === "multiple_choice" || value === "true_false" ? value : null;
@@ -179,7 +182,7 @@ export function AssessmentEditor({
                           index === itemIndex ? { ...item, text: event.target.value } : item),
                       }))} />
                     {options.length > 2 && (
-                      <button type="button" className="phase-one-link justify-self-start"
+                      <button type="button" className={`${text.textLink} justify-self-start`}
                         onClick={() => editQuestion((current) => ({
                           ...current, options: current.options.filter(({ id }) => id !== option.id),
                           correct_option_id: current.correct_option_id === option.id ? null : current.correct_option_id,
@@ -188,7 +191,7 @@ export function AssessmentEditor({
                   </div>
                 ))}
               </div>
-              <button type="button" className="phase-one-link justify-self-start" onClick={() => editQuestion((current) => ({
+              <button type="button" className={`${text.textLink} justify-self-start`} onClick={() => editQuestion((current) => ({
                 ...current, options: [...current.options, { id: crypto.randomUUID(), text: "" }],
               }))}>Add option</button>
             </>
@@ -202,7 +205,7 @@ export function AssessmentEditor({
               options={Object.fromEntries(options.map(({ text }, index) => [
                 optionValue(index), isTrueFalse ? text : `Option ${index + 1}`,
               ]))} />
-            <div className="account-field">
+            <div className={formClasses.field}>
               <label htmlFor="question-explanation">Explanation</label>
               <textarea id="question-explanation" rows={3} value={question.explanation ?? ""}
                 onChange={(event) => editQuestion((current) => ({ ...current, explanation: event.target.value }))} />
