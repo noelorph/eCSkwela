@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { StatusChip } from "@/src/components/ui/status-chip";
+import styles from "./assessment-history.module.css";
 
 type CompletedAttempt = {
   id: string;
@@ -21,22 +23,20 @@ export function AssessmentDate({ date }: { date: string }) {
 
 export function AssessmentHistory({ attempts }: { attempts: ReadonlyArray<CompletedAttempt> }) {
   return (
-    <ul className="divide-y divide-slate-200 rounded-xl border border-slate-300 px-4">
+    <ul className={styles.list}>
       {attempts.map((attempt) => (
-        <li key={attempt.id} className="grid gap-1 py-2">
-          <Link href={`/student/attempts/${attempt.id}`} className="phase-one-link justify-self-start">
+        <li key={attempt.id} className={styles.item}>
+          <Link href={`/student/attempts/${attempt.id}`} className={styles.link}>
             {attempt.assessment_title && `${attempt.assessment_title} · `}Attempt {attempt.attempt_number}
             <span className="sr-only">
               {attempt.submitted_at && <> from <AssessmentDate date={attempt.submitted_at} /></>}
             </span>
           </Link>
-          <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
+          <p className={styles.meta}>
             {attempt.submitted_at && <AssessmentDate date={attempt.submitted_at} />}
             <span>{attempt.correct_count} of {attempt.question_count} correct</span>
             {typeof attempt.passed === "boolean" && (
-              <span className={attempt.passed ? "text-green-800" : "text-amber-900"}>
-                {attempt.passed ? "Passed" : "Did not pass"}
-              </span>
+              <StatusChip tone={attempt.passed ? "success" : "warning"}>{attempt.passed ? "Passed" : "Did not pass"}</StatusChip>
             )}
           </p>
         </li>

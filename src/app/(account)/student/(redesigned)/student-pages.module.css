@@ -1,0 +1,94 @@
+/* Layout helpers shared by the student course, study, progress, diagnostic and attempt pages. */
+
+.back { justify-self: start; min-block-size: auto; }
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block-start: calc(var(--space-2) * -1);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.narrow { display: grid; gap: var(--space-5); max-inline-size: 48rem; min-inline-size: 0; }
+
+.subheading { font: var(--text-title); }
+
+.courseTitle { font: var(--text-page); letter-spacing: -0.02em; }
+
+.group { display: grid; gap: var(--space-3); }
+
+.score {
+  font: var(--text-metric);
+  font-variant-numeric: tabular-nums;
+}
+
+.score small { color: var(--subtle-foreground); font: var(--text-meta); }
+
+.topics { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.topics li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+}
+
+.feedback { display: grid; gap: var(--space-3); }
+
+.feedback > li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.feedback h3 { font: 500 0.9375rem/1.375rem var(--font-geist-sans), sans-serif; }
+.feedback p { color: var(--muted-foreground); font: var(--text-meta); }
+
+.answers { display: grid; gap: var(--space-2); }
+.answers > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--space-3); font: var(--text-meta); }
+
+.answers dt,
+.outcomes dt {
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  line-height: 1.25rem;
+  text-transform: uppercase;
+}
+
+.outcomes {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.outcomes > div { padding: var(--space-3) var(--space-4); }
+
+.outcomes > div + div { border-block-start: 1px solid var(--border); }
+.outcomes dt { text-transform: none; letter-spacing: 0; font: 500 0.9375rem/1.375rem var(--font-geist-sans), sans-serif; color: var(--foreground); }
+.outcomeRow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-3); color: var(--muted-foreground); font: var(--text-meta); }
+.outcomeBar { flex-basis: 100%; }
+
+@media (max-width: 29.99rem) {
+  .answers > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}
+
+.progressHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.count { color: var(--muted-foreground); font: 500 0.875rem/1.25rem var(--font-geist-mono), monospace; font-variant-numeric: tabular-nums; }
+.courseLine { display: grid; gap: var(--space-2); }
+.courseLine .meta { margin-block-start: 0; }
+.courseName { font: var(--text-heading); }
+.attempt { max-inline-size: 48rem; }

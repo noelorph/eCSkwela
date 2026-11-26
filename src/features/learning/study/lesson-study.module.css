@@ -1,0 +1,118 @@
+/* Lesson reading view: article beside a sticky outline (design-system patterns sheet, "Lesson reading view"). */
+
+.reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.article {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+}
+
+.articleHead { display: grid; gap: var(--space-2); }
+.articleMeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.articleHead h2 { font: var(--text-heading); letter-spacing: -0.01em; }
+
+.adjacent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--border);
+}
+
+.adjacent > :only-child[data-next] { margin-inline-start: auto; }
+
+.outline {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+}
+
+.outlineHeading {
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.outline ol { display: grid; gap: 2px; }
+
+.outline a {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  min-block-size: var(--target);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.outline a:hover,
+.outline a[aria-current="page"] { background: var(--secondary); color: var(--foreground); }
+
+.mark {
+  display: grid;
+  min-block-size: 1.25rem;
+  place-items: center start;
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  line-height: 1.25rem;
+}
+
+.outline a[aria-current="page"] .mark { color: var(--primary); }
+.outline [data-done] .mark { color: var(--success); }
+
+.assessments { display: grid; gap: var(--space-5); min-inline-size: 0; }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.facts dt {
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.facts dd { font: 500 0.9375rem/1.375rem var(--font-geist-sans), sans-serif; }
+
+@media (min-width: 64rem) {
+  .reader { grid-template-columns: minmax(0, 1fr) 16rem; }
+  .outline { position: sticky; inset-block-start: var(--space-8); }
+  .assessments { grid-column: 1; }
+}
+
+@media (max-width: 47.99rem) {
+  .article { padding: var(--space-5) var(--space-4); }
+}

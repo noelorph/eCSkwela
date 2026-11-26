@@ -22,7 +22,7 @@ function CatalogueSkeleton() {
     <>
       <p className="sr-only" role="status">Checking account access…</p>
       <div className={pageHeaderClass} aria-hidden="true">
-        <div style={{ display: "grid", gap: "0.5rem" }}><Skeleton width="14rem" height="2rem" /><Skeleton width="22rem" height="1rem" /></div>
+        <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "minmax(0, 1fr)", minInlineSize: 0 }}><Skeleton width="14rem" height="2rem" /><Skeleton width="22rem" height="1rem" /></div>
       </div>
       <div aria-hidden="true"><Skeleton width="12rem" height="2.75rem" /></div>
       <div aria-hidden="true" style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fill, minmax(min(20rem, 100%), 1fr))" }}>

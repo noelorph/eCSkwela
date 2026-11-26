@@ -4,6 +4,7 @@ import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import panel from "@/src/components/ui/panel.module.css";
 import actions from "@/src/components/ui/actions.module.css";
+import { CourseBadgeGrid } from "@/src/features/learning/progress/course-badge";
 import styles from "./student-home.module.css";
 
 function PanelSkeleton({ children }: { children: ReactNode }) {
@@ -30,7 +31,7 @@ export function StudentHomeSkeleton() {
     <>
       <p className="sr-only" role="status">Checking account access…</p>
       <div className={pageHeaderClass} aria-hidden="true">
-        <div style={{ display: "grid", gap: "0.5rem" }}>
+        <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "minmax(0, 1fr)", minInlineSize: 0 }}>
           <Skeleton width="14rem" height="2rem" />
           <Skeleton width="22rem" height="1rem" />
         </div>
@@ -62,7 +63,7 @@ export function StudentHomeSkeleton() {
       </div>
       <div aria-hidden="true">
         <PanelSkeleton>
-          <div className={styles.badges}><Skeleton width="100%" height="4rem" /><Skeleton width="100%" height="4rem" /></div>
+          <CourseBadgeGrid><Skeleton width="100%" height="4rem" /><Skeleton width="100%" height="4rem" /></CourseBadgeGrid>
         </PanelSkeleton>
       </div>
     </>

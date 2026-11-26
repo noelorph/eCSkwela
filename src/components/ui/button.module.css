@@ -1,0 +1,48 @@
+/* Buttons and button-styled links. Replaces the legacy [data-phase-one-action] attribute
+   (transitional.css) on migrated screens. */
+
+.button {
+  --button-background: transparent;
+  --button-hover: var(--secondary);
+  --button-color: var(--foreground);
+  --button-border: var(--input);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  background: var(--button-background);
+  color: var(--button-color);
+  font: 500 0.9375rem/1.25rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.button[data-variant="primary"] {
+  --button-background: var(--primary);
+  --button-hover: var(--primary-hover);
+  --button-color: var(--primary-foreground);
+  --button-border: transparent;
+}
+
+.button[data-variant="destructive"] {
+  --button-background: var(--destructive);
+  --button-hover: #fa8f8f;
+  --button-color: var(--primary-foreground);
+  --button-border: transparent;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover { background: var(--button-hover); }
+}

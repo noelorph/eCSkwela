@@ -3,7 +3,7 @@ import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
-import { AssessmentDate } from "@/src/features/assessments/attempts/assessment-history";
+import { CourseBadge, CourseBadgeGrid } from "@/src/features/learning/progress/course-badge";
 import type { HomeBadge } from "./home-metrics";
 import styles from "./student-home.module.css";
 
@@ -19,18 +19,9 @@ export function BadgesStrip({ badges }: { badges: ReadonlyArray<HomeBadge> }) {
       </div>
       <div className={panel.panelBody}>
         {badges.length ? (
-          <div className={styles.badges}>
-            {badges.map((badge) => (
-              <article key={badge.completion_id} className={styles.badge}>
-                <span className={styles.badgeIcon}><Icon name="award" /></span>
-                <div>
-                  <h3>{badge.title}</h3>
-                  <p className={styles.badgeKind}>Course completion badge</p>
-                  <p>Completed <AssessmentDate date={badge.completed_at} /></p>
-                </div>
-              </article>
-            ))}
-          </div>
+          <CourseBadgeGrid>
+            {badges.map((badge) => <CourseBadge key={badge.completion_id} badge={badge} />)}
+          </CourseBadgeGrid>
         ) : <p className={text.meta}>Verified course completions will appear here.</p>}
       </div>
     </section>

@@ -1,0 +1,30 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: none;
+  border-radius: var(--radius-control);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge h3 { font: 500 0.9375rem/1.25rem var(--font-geist-sans), sans-serif; }
+.badge p { color: var(--subtle-foreground); font: var(--text-meta); }
+.badge .kind { color: var(--success); font: var(--text-label); }
