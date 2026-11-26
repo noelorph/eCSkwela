@@ -1,6 +1,6 @@
 import type { readCourseDraft } from "./authoring";
 import type { DraftLessonInput } from "./draft-changes";
-import { assessmentPolicyReady, questionMissingFields, savedAssessmentFields } from "@/src/features/assessments/authoring/assessment-editor";
+import { assessmentPolicyReady, questionMissingFields, savedAssessmentFields } from "@/src/features/assessments/components/assessment-editor";
 import { EditorChoices, EditorSelect } from "./editor-fields";
 import { buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";

@@ -1,5 +1,5 @@
 import { Field } from "@/src/components/ui/field";
-import type { DraftQuestionInput } from "./draft-changes";
+import type { DraftQuestionInput } from "../authoring/draft-changes";
 import type { readCourseDraft } from "@/src/features/courses/authoring/authoring";
 import { EditorChoices, EditorSelect, moveItem } from "@/src/features/courses/authoring/editor-fields";
 import { buttonClass } from "@/src/components/ui/button";

@@ -18,7 +18,7 @@ import type { readCourseDraft } from "./authoring";
 import type { DraftLessonInput } from "./draft-changes";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
-import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "@/src/features/assessments/authoring/assessment-editor";
+import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "@/src/features/assessments/components/assessment-editor";
 import { CourseReview, type EditorDestination } from "./course-review";
 import { EditorChoices, moveItem } from "./editor-fields";
 import { LessonEditor, LessonOutline } from "./lesson-editor";

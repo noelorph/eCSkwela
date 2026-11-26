@@ -85,7 +85,7 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 | [infrastructure](src/infrastructure) | Supabase clients and generated schema types, private file adapters and format inspection, processing contracts and CPU coordination. |
 | [worker](worker), [migrations](supabase/migrations), [scripts](scripts) | Node queue consumer and extraction threads, chronological database history, operator and release commands. |
 
-For example, a profile edit enters through the [settings page](<src/app/(account)/settings/profile/page.tsx>). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [attempt actions](src/features/assessments/attempts/actions.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
+For example, a profile edit enters through the [settings page](<src/app/(account)/settings/profile/page.tsx>). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [the submission action](src/features/assessments/actions/submit-attempt.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
 
 ## Foundation and access in Phase 1
 
@@ -97,7 +97,7 @@ The demo release workflow checks hosted Auth and the release schema before packa
 
 ## Authoring and learning in Phase 2
 
-The professor workspace manages drafts, reviewed assessments, and immutable publication versions. Students bookmark independently of enrollment, study the version pinned to their enrollment, and submit diagnostic or course attempts. PostgreSQL transactions enforce review, grading, and completion rules. Student progress and the owning professor's roster read the saved learning records. The completion badge is a projection of verified course completion. See the [authoring actions](src/features/courses/authoring/actions.ts), [assessment attempts](src/features/assessments/attempts), and [learning progress](src/features/learning/progress).
+The professor workspace manages drafts, reviewed assessments, and immutable publication versions. Students bookmark independently of enrollment, study the version pinned to their enrollment, and submit diagnostic or course attempts. PostgreSQL transactions enforce review, grading, and completion rules. Student progress and the owning professor's roster read the saved learning records. The completion badge is a projection of verified course completion. See the [authoring actions](src/features/courses/authoring/actions.ts), [assessment attempt actions](src/features/assessments/actions), and [learning progress](src/features/learning/progress).
 
 ## Shared rules and trust boundaries
 
