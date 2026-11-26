@@ -1,5 +1,6 @@
-/* TRANSITIONAL. Everything here exists because redesigned screens still sit inside, or share
-   components with, the legacy frame (CourseWorkspace, phase-one.css, AccountHeader).
+/* TRANSITIONAL. Every page now renders inside AppShell or PublicFrame. What remains themes shared
+   components that still emit legacy hooks ([data-phase-one-action], .phase-one-*) and hides the
+   root-layout AccountHeader.
    Before deleting this file: give buttons a ui/button component (they use the legacy
    [data-phase-one-action] attribute today) and restyle the shared components that emit
    .phase-one-* classes. Spec: design-system/ecskwela/MASTER.md, decision 6. */
