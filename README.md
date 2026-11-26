@@ -2,7 +2,7 @@
 
 eCSkwela is an AI-assisted supplementary learning platform for computer science students. The prototype is designed to use interests, self-reported skills, diagnostic results, and course performance to recommend an explained sequence of available courses. See [GOALS.md](GOALS.md) and [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
-Phase 1 provides student and professor registration, email confirmation, application status, administrator review, password sign-in and recovery, and profile settings. Administrators enrol an authenticator through trusted setup and verify it at sign-in. The development roadmap and open-items register record delivery and verification status. See [ROADMAP.md](ROADMAP.md) and [OPEN_ITEMS.md](OPEN_ITEMS.md).
+The development checkout provides account applications and administrator MFA, professor course authoring and publication, student diagnostics and course assessments, enrollment and progress, and verified completion badges. Professors can publish private video lessons or import PDF, DOCX, and PPTX documents for extraction and review. Personalised recommendations and saved paths are planned in Phase 4. See the [roadmap](ROADMAP.md) and [open items](OPEN_ITEMS.md).
 
 For development, start with the [source layout and workflow map](ARCHITECTURE.md#source-layout).
 
@@ -27,8 +27,20 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to sign in or apply for a student or professor account.
 
+### Private files and the extraction worker
+
+File and extraction workflows need the approved file and queue migrations and the private `private-course-files` bucket on the selected project. For the app, set `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` to the same project origin and supply its server-only `SUPABASE_SECRET_KEY`. The worker uses `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` for that project. Verify the effective project settings for both processes before starting them. See the [file and queue setup evidence](.planning/phases/03-files-and-processing/03-01-SUMMARY.md).
+
+With the app running, start the worker in a second terminal. This command loads `.env.local` explicitly.
+
+```sh
+node --env-file=.env.local worker/authoring.ts
+```
+
+An owning professor can then import a supported document in the Lessons tab of an editable text course and follow its extraction status there. See the [import tracer](.planning/phases/03-files-and-processing/03-03-SUMMARY.md).
+
 ## Verification and demonstration
 
-Run lint, typecheck, unit tests, and build from the repository root. The testing standards describe the guarded hosted integration and Chromium setup and the live email checks. See [TESTING.md](docs/standards/TESTING.md).
+Run lint, typecheck, unit tests, and build from the repository root. The testing standards cover local parser checks, the hosted app and worker settings, Chromium, and live email. See the [test commands](docs/standards/TESTING.md#test-setup) and [hosted file and worker setup](docs/standards/TESTING.md#hosted-file-and-worker-tests).
 
-The manual demo release workflow checks hosted Auth, callbacks, and the release schema before it packages the verified source commit. Rehearsal and acceptance depend on the recorded evidence for the applicable open items. See the [demo release workflow](.github/workflows/demo-release.yml) and [acceptance evidence](docs/REQUIREMENTS.md#acceptance-evidence).
+The manual demo release workflow checks hosted Auth, callbacks, and the release schema before it packages the verified source commit. The latest recorded package covers Phase 1. Rehearsal of the integrated app and worker requires a compatible release schema and the applicable acceptance evidence. See the [demo release workflow](.github/workflows/demo-release.yml), [release setup status](OPEN_ITEMS.md#oi-022), and [acceptance evidence](docs/REQUIREMENTS.md#acceptance-evidence).

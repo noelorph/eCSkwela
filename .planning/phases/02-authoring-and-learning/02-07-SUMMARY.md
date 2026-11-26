@@ -45,6 +45,8 @@ Record the route, fixture, browser, assistive technology, viewport, zoom, focus 
 
 ## Review disposition
 
-Independent code, UI, security and final reviews were completed. The final review prompted visible failure references with matching redacted logs, accurate paused-course status, and professor copy tied to the course's current availability. An uncertain first draft creation can still produce a second blank draft if submitted again after the first write committed. The recovery message directs the professor to reload and check the workspace. Draft creation has no request idempotency key.
+Independent code, UI, security and final reviews were completed. The final review prompted visible failure references with matching redacted logs, accurate paused-course status, and professor copy tied to the course's current availability. At that checkpoint a repeated first-draft creation after a lost response could create a second blank draft. The recovery message directed the professor to reload and check the workspace.
 
-The project owner approved the Phase 2 implementation and its commit on November 22, 2026. Plan 02-07 still awaits the manual checks above. The branch base contains eight existing Phase 1 commits beyond the recorded `origin/main`. [Approval record](02-VERIFICATION.md#disposition)
+The project owner approved the Phase 2 implementation and its commit on November 22, 2026. Plan 02-07 still awaits the manual checks above. At verification the branch base included eight Phase 1 commits beyond the recorded `origin/main`. [Approval record](02-VERIFICATION.md#disposition)
+
+On November 25, `16c4432` fixed the first-draft replay finding. Its regression checks recovered the original draft after a lost response and under concurrent requests. The same repair handoff records the later database-owned diagnostic availability fix in `5ba5a03`. [Repair evidence](../03-files-and-processing/.continue-here.md#evidence-by-fix)

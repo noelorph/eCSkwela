@@ -2,7 +2,7 @@
 
 **Status:** Approved logical architecture, Next.js frontend/backend, and Node.js/TypeScript worker.
 
-**Last updated:** 2026-11-21
+**Last updated:** 2026-11-26
 
 ## Purpose and scope
 
@@ -23,7 +23,7 @@ These technical decisions clarify how the prototype will be implemented without 
 
 ## Architectural shape
 
-The backend is a modular monolith: its business components form one application with shared rule implementations. The presentation layer handles user interaction and displays backend results. Lengthy imports, OCR, and AI generation run through a separate worker from the same repository.
+The backend is a modular monolith with shared business rules. The presentation layer handles user interaction and displays backend results. The separate worker processes document imports and OCR. The approved design also assigns AI generation to the worker in Phase 4.
 
 Next.js hosts the presentation layer and modular TypeScript backend in one application. React and Tailwind CSS support the presentation layer. Supabase provides Postgres, Auth, private Storage, and Queues. The separate Node.js/TypeScript worker remains in the same repository and imports shared backend rule implementations. Supabase Queues supplies job delivery.
 
@@ -47,7 +47,7 @@ flowchart TD
     Worker -->|Minimum task context| OpenAI[OpenAI API]
 ```
 
-The diagram shows the approved prototype architecture. The planned integrated demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
+The diagram shows the approved prototype architecture. The Phase 3 app and extraction worker use hosted Supabase. The OpenAI connection belongs to the planned Phase 4 integration. The integrated demonstration is designed to run the app and worker on the development machine.
 
 - [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
 - Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
@@ -85,7 +85,7 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 | [infrastructure](src/infrastructure) | Supabase clients and generated schema types, private file adapters and format inspection, processing contracts and CPU coordination. |
 | [worker](worker), [migrations](supabase/migrations), [scripts](scripts) | Node queue consumer and extraction threads, chronological database history, operator and release commands. |
 
-For example, a profile edit enters through the [settings page](src/app/(account)/settings/profile/page.tsx). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [attempt actions](src/features/assessments/attempts/actions.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
+For example, a profile edit enters through the [settings page](<src/app/(account)/settings/profile/page.tsx>). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [attempt actions](src/features/assessments/attempts/actions.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
 
 ## Foundation and access in Phase 1
 
@@ -95,9 +95,13 @@ Supabase Auth owns the identity, session, and factor records. Postgres owns role
 
 The demo release workflow checks hosted Auth and the release schema before packaging the source for the same commit. The verified commit is the reference for a separate promotion of a staged demo build. See the [demo release workflow](.github/workflows/demo-release.yml) and [testing standards](docs/standards/TESTING.md#results-and-ci).
 
+## Authoring and learning in Phase 2
+
+The professor workspace manages drafts, reviewed assessments, and immutable publication versions. Students bookmark independently of enrollment, study the version pinned to their enrollment, and submit diagnostic or course attempts. PostgreSQL transactions enforce review, grading, and completion rules. Student progress and the owning professor's roster read the saved learning records. The completion badge is a projection of verified course completion. See the [authoring actions](src/features/courses/authoring/actions.ts), [assessment attempts](src/features/assessments/attempts), and [learning progress](src/features/learning/progress).
+
 ## Shared rules and trust boundaries
 
-The planned worker will call the same backend business rules as the web application. Assessment submission uses the grading implementation owned by diagnostics and assessments, and completion uses the implementation owned by learning records. The presentation layer may explain these rules but cannot supply authoritative grades, completion claims, or permissions.
+The web app and extraction worker use the same persisted job records and authoritative database transitions. Diagnostics and assessments own grading. Learning records own completion. The presentation layer displays the results of those rules.
 
 The database enforces structural integrity through access restrictions, relational constraints, uniqueness, and transactional guarantees. Backend services own application-specific business rules, including grading, completion, and graph validation. Database constraints support these operations without introducing independent implementations of application-level rules.
 
@@ -105,28 +109,27 @@ Protected server, data, and file operations enforce current role, ownership, and
 
 Uploads and generated content are untrusted input. The backend validates and sanitises them before use. Answer keys, private student records, credentials, and privileged operations remain restricted to authorised workflows. AI requests contain only necessary context; recommendation context excludes protected answer keys and unnecessary identifying information. See NFR-SEC-03–04.
 
-OpenAI provides draft content and recommendations. Backend validation and the required human decisions govern publication and path acceptance. AI output cannot assign roles, publish courses, override grades, mark courses complete, or issue badges.
+The approved Phase 4 design uses OpenAI for draft content and recommendations. Backend validation and the required human decisions govern publication and path acceptance. AI output cannot assign roles, publish courses, override grades, mark courses complete, or issue badges.
 
 ## Persistence and historical records
 
-The relational database stores account, application, access, and audit records through the Phase 1 migrations. The approved model also defines course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, and AI usage. Badges are read-only representations of verified completion records. See the [data model](docs/DATA_MODEL.md) and [database implementation status](OPEN_ITEMS.md#oi-014).
+The database migrations implement account and access records, course and assessment versions, attempts and results, learning records, source provenance, and processing jobs. The approved model also defines versioned path graphs and AI usage for Phase 4. See the [data model](docs/DATA_MODEL.md) and [database implementation status](OPEN_ITEMS.md#oi-014).
 
-Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
+Private Supabase Storage holds imported originals and lesson video and captions. The file handlers check authorisation on each transfer, including media range requests. The app preserves file associations and confirmed source references in the database. See the [file handlers](src/app/api/files), [private delivery contract](docs/SYSTEM_DESIGN.md#private-file-delivery), and [remaining asset work](OPEN_ITEMS.md#oi-016).
 
-Course progress and achievements belong to the student and course, independently of saved paths. Recommendations read that shared learning evidence. Enrollments remain attached to the course version the student started; new enrollments use the current published version.
-Course revisions preserve the versions associated with existing results; diagnostic retakes preserve prior attempts and use the latest completed result for new recommendations. Path revisions, deletion, and moderation preserve the history required by FR-COURSE-07, FR-DIAG-03, FR-LEARN-03–06, and FR-PATH-06–08.
+Course progress and achievements belong to the student and course. Enrollments stay attached to the version the student started. New enrollments use the current published version. Course revisions and diagnostic retakes preserve prior results. Phase 4 recommendations will read the shared learning evidence and the student's latest completed diagnostic. Path revisions, deletion, and moderation will preserve learning history.
 
 ## Background processing and recovery
 
-The backend persists application job records and delivers work through Supabase Queues so processing can continue independently of the requesting page. Application records own user-visible status and results; queue metadata governs delivery. The interface retrieves status through authorised backend operations. Results remain reviewable drafts or validated previews until the required professor or student action.
+The import action persists an extraction job and queues its identifier. The Node worker claims work in Postgres, downloads the authorised source, runs parsing and OCR in a terminable thread, and commits the result through the current claim. The professor's Lessons tab reads status and reviewable results through authorised operations. See the [import feature](src/features/courses/imports), [job handlers](src/app/api/authoring/jobs), and [worker entry point](worker/authoring.ts).
 
-Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
+Phase 3 extraction recovery covers cancellation, deadlines, stale claims and bounded retry while preserving saved drafts. The remaining admission and fairness work is tracked in [OI-019](OPEN_ITEMS.md#oi-019). The approved Phase 4 design uses a separate recommendation lane so CPU-heavy authoring cannot hold up recommendations. See the [worker contracts](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits).
 
 [REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](docs/TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 ## Presentation responsibilities
 
-The presentation layer provides the authorised student, professor, and administrator journeys. Saved path diagrams and their equivalent course lists display the same stored sequence and learning evidence. Backend rules remain authoritative across these views. Accessibility and mobile behaviour follow NFR-UX-01–02.
+The presentation layer provides the authorised student, professor, and administrator journeys. Phase 4 path diagrams and equivalent course lists will display the same stored sequence and learning evidence. Backend rules remain authoritative across these views. Accessibility and mobile behaviour follow NFR-UX-01–02.
 
 ## Architectural decision records
 

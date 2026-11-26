@@ -30,9 +30,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-execute-phase 2",
-    "label": "Execute Phase 2",
-    "reason": "Phase 1 complete · Phase 2 planned and ready to execute"
+    "command": "$gsd-resume-work",
+    "label": "Resume paused Phase 3 work",
+    "reason": "Phase 3 review awaits the extraction admission decision. Plans 02-07 and 03-07 await human verification."
   },
-  "updated_at": "2026-11-21T15:57:21.000Z"
+  "updated_at": "2026-11-26T06:00:17.000Z"
 }

@@ -4,7 +4,7 @@
 
 Deliver the approved supplementary-learning prototype through five milestones covering secure access, manual reviewed courses and learning, private files and processing, controlled AI and accepted learning paths, and integrated evaluation and demonstration. Each of the 56 formal requirements has one completion-owning phase. [REQUIREMENTS.md](REQUIREMENTS.md) and its owning sources define full acceptance.
 
-Granularity: **standard** (read-only default; no config exists). Phase IDs: **sequential**. The source [root roadmap](../ROADMAP.md) remains provisional, at risk, and unverified. Its windows—November 17–18, 19–20, 21–22, 22–23, and 24–25, 2026—are tentative context, not commitments or new estimates. The demonstration target is November 27, 2026.
+The plans use standard granularity and sequential phase IDs. The [root roadmap](../ROADMAP.md) records the original milestone windows and the provisional November 27, 2026 demonstration target. The [open-items register](../OPEN_ITEMS.md) records delivery and acceptance evidence.
 
 ## Phases
 
@@ -125,26 +125,29 @@ Plans: 15/15 complete across 10 waves (37 tasks). The owner approved the phase, 
 3. The owning professor can inspect preserved originals, usable extracted content, available page/slide references, and unreadable-content warnings, correct the content, and explicitly confirm the extraction before later AI course drafting.
 4. An accepted authoring job exposes queued/running and terminal status and either delivers reviewable output or an explained bounded failure. Restart, redelivery, stale drafts, cancellation, and permitted non-AI retry do not overwrite newer work; extraction has a five-minute cumulative active bound and every authoring job a ten-minute total deadline.
 
-**Plans**: 0/7 executed across 6 waves (15 tasks).
+**Plans**: 6/7 complete across 6 waves (15 tasks). Plan 03-07 records automated coverage and awaits human verification in the reference environment. The implementation review is paused on the extraction admission decision. See the [verification summary](phases/03-files-and-processing/03-07-SUMMARY.md), [paused work](phases/03-files-and-processing/.continue-here.md#resume-point), and [open queue work](../OPEN_ITEMS.md#oi-019).
 
-**Wave 1** *(requires Phase 2 completion)*
-- [ ] [03-01](phases/03-files-and-processing/03-01-PLAN.md) — Prepare and verify the guarded files and jobs schema.
+**Wave 1** *(originally required Phase 2 completion)*
+
+The November 26 review recorded that Phase 3 proceeded on the owner-approved Phase 2 implementation. Plan 02-07 still awaits human verification. [Phase 2 approval](phases/02-authoring-and-learning/02-VERIFICATION.md#disposition)
+
+- [x] [03-01](phases/03-files-and-processing/03-01-PLAN.md) — Prepare and verify the guarded files and jobs schema.
 
 **Wave 2** *(requires Wave 1)*
-- [ ] [03-02](phases/03-files-and-processing/03-02-PLAN.md) — Verify private upload and original download.
+- [x] [03-02](phases/03-files-and-processing/03-02-PLAN.md) — Verify private upload and original download.
 
 **Wave 3** *(requires Wave 2)*
-- [ ] [03-03](phases/03-files-and-processing/03-03-PLAN.md) — Prove one readable PDF from upload to confirmed extraction.
+- [x] [03-03](phases/03-files-and-processing/03-03-PLAN.md) — Prove one readable PDF from upload to confirmed extraction.
 
 **Wave 4** *(requires Wave 3)*
-- [ ] [03-04](phases/03-files-and-processing/03-04-PLAN.md) — Prove cancellation, deadlines, retry, and restart recovery.
-- [ ] [03-05](phases/03-files-and-processing/03-05-PLAN.md) — Publish and study a private video lesson with accessible media.
+- [x] [03-04](phases/03-files-and-processing/03-04-PLAN.md) — Prove cancellation, deadlines, retry, and restart recovery.
+- [x] [03-05](phases/03-files-and-processing/03-05-PLAN.md) — Publish and study a private video lesson with accessible media.
 
 **Wave 5** *(requires both Wave 4 plans)*
-- [ ] [03-06](phases/03-files-and-processing/03-06-PLAN.md) — Support the approved import formats and preserve reviewed source provenance.
+- [x] [03-06](phases/03-files-and-processing/03-06-PLAN.md) — Support the approved import formats and preserve reviewed source provenance.
 
 **Wave 6** *(requires Waves 4 and 5)*
-- [ ] [03-07](phases/03-files-and-processing/03-07-PLAN.md) — Verify integrated media, import, and recovery evidence.
+- [ ] [03-07](phases/03-files-and-processing/03-07-PLAN.md) — Verify integrated media, import, and recovery evidence. [Human and reference verification pending](phases/03-files-and-processing/03-07-SUMMARY.md#human-and-reference-acceptance)
 
 **Cross-cutting constraints:** Recheck current access and file or draft entitlement at each operation. Preserve originals, version pins, confirmations, and prior outcomes. Apply the exact hosted migration approval and use scoped fixtures for the end-to-end checks. Use `ponytail` throughout implementation. [Phase 3 decisions](phases/03-files-and-processing/03-CONTEXT.md#user-decisions) · [Validation strategy](phases/03-files-and-processing/03-VALIDATION.md)
 
@@ -165,7 +168,7 @@ Plans: 15/15 complete across 10 waves (37 tasks). The owner approved the phase, 
 4. A student can request and accept replacements or delete a path while retaining enrollments, attempts, progress, completions, and badges. Administrators can manage permitted accounts/content and inspect/archive paths with recorded reasons, while ownership checks prevent unrelated access and moderation cannot silently approve a replacement.
 5. A professor can generate an editable text-course draft from confirmed source content, review its lessons, and then generate editable assessment questions with answers, explanations, and valid lesson references. Invalid, stale, incomplete, or failed output preserves saved work; no AI result bypasses professor review or publication. Each AI workflow has controlled live integration evidence before acceptance.
 
-**Plans**: TBD
+**Plans**: TBD. Planning, fixture-based path validation, and spending control work can begin where independent. The AI authoring plan should account for the outstanding [upload](../OPEN_ITEMS.md#oi-016), [queue](../OPEN_ITEMS.md#oi-019), and [extraction review](../OPEN_ITEMS.md#oi-020) work.
 **UI hint**: yes
 
 **Milestone gates**: [OI-021](../OPEN_ITEMS.md#oi-021) is a hard prerequisite before ANY paid generation, including authoring: enforce complete-request counts/output caps, current pricing, exact atomic reservations, phase ceilings, disabled automatic paid retries, one paid attempt per job, and actual/unresolved reconciliation. The shared ledger stays in eCSkwela; routine eCSkwela-test AI uses mocks. [OI-018](../OPEN_ITEMS.md#oi-018) precedes path acceptance tests; [OI-027](../OPEN_ITEMS.md#oi-027) supplies live AI evidence after controls and inputs. [OI-001](../OPEN_ITEMS.md#oi-001), [OI-009](../OPEN_ITEMS.md#oi-009), [OI-010](../OPEN_ITEMS.md#oi-010), and [OI-011](../OPEN_ITEMS.md#oi-011) gate their readiness/content/publication uses. [OI-002](../OPEN_ITEMS.md#oi-002) must be settled before collecting research-evaluation evidence. Recheck earlier diagnostic, versioning, learning, and access criteria across saved-path workflows.
@@ -205,14 +208,14 @@ Independent schema/rule/fixture/spending work can proceed before later phases wh
 
 ## Progress
 
-Execution order: 1 → 2 → 3 → 4 → 5. Phases 1, 2, and 3 have 15, 7, and 7 plans, respectively.
+Execution order: 1 → 2 → 3 → 4 → 5. As of 2026-11-26, 27 of 29 defined plans are complete and one of five phases is closed.
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Foundation and access | 15/15 | Complete | 2026-11-21 |
 | 2. Authoring and learning | 6/7 | Implementation approved, human verification pending | - |
-| 3. Files and processing | 0/7 | Planned | - |
-| 4. AI and learning paths | 0/TBD | Not started | - |
-| 5. Evaluation and demonstration | 0/TBD | Not started | - |
+| 3. Files and processing | 6/7 | Implemented, review fixes and human verification pending | - |
+| 4. AI and learning paths | 0/TBD | Ready for planning and independent fixture work | - |
+| 5. Evaluation and demonstration | 0/TBD | Integrated release and evaluation pending | - |
 
 **Coverage:** 56/56 formal requirements mapped exactly once. Phase 1's isolated verification is recorded. Formal acceptance and release evidence follow the applicable requirements and open items.

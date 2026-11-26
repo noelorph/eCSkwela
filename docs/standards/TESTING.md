@@ -24,12 +24,13 @@ npm run build
 | Check | Command |
 | --- | --- |
 | Unit tests | `npm run test:unit` |
-| Hosted integration tests | `npm run test:integration` |
+| Hosted and local integration tests | `npm run test:integration` |
+| Local document extraction only | `npm exec --no -- vitest run --project document-integration` |
 | Chromium browser workflows | `npm run test:e2e` |
 
-- Vitest separates the `unit` and `integration` projects. Hosted integration includes bounded spikes and checks the isolated target before running. See [vitest.config.mts](../../vitest.config.mts).
+- Vitest separates `unit`, `integration`, and `document-integration`. The hosted `integration` project includes bounded spikes and checks the isolated target before running. The `document-integration` project runs the parser and OCR locally with fixtures and needs no hosted credentials. See [vitest.config.mts](../../vitest.config.mts).
 - Install the pinned Chromium assets with `npm exec --no -- playwright install chromium`. Playwright builds and starts the application against the hosted test project and includes axe checks. Set `ECSKWELA_TEST_BUILD=webpack` if the execution environment cannot start the default Turbopack build, and record the build variant. See [playwright.config.ts](../../playwright.config.ts) and the [accessibility helper](../../tests/support/accessibility.ts).
-- Configure the worker to use the same isolated environment when verifying queued workflows. Agree reference browsers, hardware, and network conditions before acceptance measurements. Pin new tooling through the lockfile and follow the installed Next.js testing guides.
+- Agree reference browsers, hardware, and network conditions before acceptance measurements. Pin new tooling through the lockfile and follow the installed Next.js testing guides.
 
 ## Test structure and conventions
 
@@ -52,6 +53,14 @@ npm run build
 - Keep credentials and session state out of Git; inspect logs, traces, and screenshots for private data before sharing.
 - Live Auth email is an opt-in browser check. Use the authorised inbox and private mailbox relay under the approved arrangement. Routine provider-generated test links establish callback behaviour. Actual receipt requires the live email spec and its recorded mailbox evidence. See the [live email spec](../../tests/e2e/email-delivery.spec.ts) and [OI-003](../../OPEN_ITEMS.md#oi-003).
 - Mock AI in routine suites. Live checks follow the [spending and test arrangement](../SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) and [ADR-009](../adr/ADR-009-shared-ai-spending-ledger.md); fixture budgets grant no spending permission.
+
+### Hosted file and worker tests
+
+Use the isolated test environment above for the app, worker, and test runner. The SQL-backed cases use the [Supabase CLI](../TECH_STACK.md#existing-package-baseline) with access to `eCSkwela-test`.
+
+- For the hosted private-file and worker integration cases, start a test-configured app before running Vitest. The worker cases require `http://127.0.0.1:<port>`, with `3101` as an example port. Use that exact origin for `APP_ORIGIN` in the app and `ECSKWELA_TEST_APP_BASE_URL` in the runner. Set `SUPABASE_URL` to the same test project as `NEXT_PUBLIC_SUPABASE_URL` and supply the test project's server-only `SUPABASE_SECRET_KEY` to the app. See the [private-file suite](../../tests/integration/private-files.test.ts) and [worker integration suite](../../tests/integration/authoring-jobs.test.ts).
+- Playwright starts its own test app. For private-file routes, supply `ECSKWELA_TEST_APP_SUPABASE_SECRET_KEY` in the test runner environment. Playwright passes this value to the app as `SUPABASE_SECRET_KEY`. See the [Playwright configuration](../../playwright.config.ts).
+- For worker workflows in Vitest or Chromium, supply the test project secret as `ECSKWELA_TEST_WORKER_SUPABASE_SECRET_KEY`. Use a secret distinct from the runner's `SUPABASE_SERVICE_ROLE_KEY`. Start with an idle test authoring queue and give the suite exclusive use of it while it launches and stops its own worker. See the [import tracer](../../tests/e2e/phase-03-import-tracer.spec.ts) and [recovery suite](../../tests/integration/authoring-recovery.test.ts).
 
 ## Required critical coverage
 

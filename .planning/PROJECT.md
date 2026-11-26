@@ -4,7 +4,7 @@
 
 eCSkwela is an AI-assisted supplementary learning platform for computer science students at one university. It aims to explain specialisation and course sequences using interests, self-reported skills, diagnostic results, and internal course performance so students can review and adopt paths, study published courses, and retain progress and completion badges.
 
-Phase 1 is closed after owner review and isolated verification of the redesigned account and access workflows. Phase 2 authoring and learning is ready to execute. Release and formal acceptance evidence follow the applicable open items. [Phase 1 verification](phases/01-foundation-and-access/01-VERIFICATION.md) · [Open items](../OPEN_ITEMS.md)
+Phase 1 closed after owner review and isolated verification of the account workflows. The owner approved the Phase 2 authoring and learning implementation, with manual checks still open. Phase 3 private media and document processing are implemented in the checkout. Its review fixes and reference verification remain pending. Phase 4 planning and independent fixture work can begin. [Roadmap progress](ROADMAP.md#progress) · [Open items](../OPEN_ITEMS.md)
 
 ## Core Value
 
@@ -12,9 +12,11 @@ Students can review and adopt explained, prerequisite-aware supplementary learni
 
 ## Requirements
 
-### Validated
+### Recorded verification
 
-None yet — no feature implementation or acceptance was established by document ingestion.
+- Foundation and access passed isolated hosted and Chromium checks and received owner approval. [Phase 1 verification](phases/01-foundation-and-access/01-VERIFICATION.md)
+- Authoring, assessments, enrollment, progress and badges passed the Phase 2 fixture journeys. [Phase 2 verification](phases/02-authoring-and-learning/02-VERIFICATION.md)
+- Private media, import formats, source review and worker recovery have recorded Phase 3 fixture evidence. [Phase 3 verification](phases/03-files-and-processing/03-07-SUMMARY.md)
 
 ### Active
 
@@ -97,4 +99,4 @@ All ten choices below are **locked** and remain **Accepted**. Accepted means app
 After each phase, update planning requirements only from recorded implementation and verification evidence; preserve source ownership and documentation approval rules. Revisit project scope and decisions at phase/milestone transitions without inferring academic acceptance or changing locked ADRs.
 
 ---
-*Last updated 2026-11-21 after Phase 1 closeout.*
+*Last updated 2026-11-26 after reviewing the Phase 1–3 evidence and the paused implementation review.*

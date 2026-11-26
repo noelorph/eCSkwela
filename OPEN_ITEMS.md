@@ -1,6 +1,6 @@
 # eCSkwela open items
 
-**Last reviewed:** 2026-11-21
+**Last reviewed:** 2026-11-26
 
 ## Purpose and use
 
@@ -45,6 +45,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Decision/evidence:** The 2026-11-19 `eCSkwela-test` run received signup, resend, and recovery emails at one authorised Gmail mailbox from the verified Resend domain on the approved free arrangement. Signup and resend arrived in Spam and recovery arrived in the Inbox. The delivered links were exercised against the test callbacks in Chromium. See the [live email evidence](.planning/phases/01-foundation-and-access/01-09-SUMMARY.md) and [approved email arrangement](docs/TECH_STACK.md#authentication-email-arrangement).
+- **Demo evidence:** The Phase 1 release gate ran on 2026-11-21 UTC. It passed its Auth and callback configuration checks and packaged commit `eb1f2bd197de143a1ba173b486f7130aacf0a0a9`. Actual receipt and use of links sent by the demo project remain unverified. See the [release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
 - **Must precede:** Before completing email-dependent authentication workflows and their live acceptance checks.
 
@@ -156,7 +157,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Pin the remaining approved integration dependencies when introduced and extend the configured suites for the later prototype workflows.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** Zod, Vitest, Playwright, and axe are pinned. The repository has separate unit, hosted integration, and Chromium runners. The setup evidence records verification of Supabase CLI `3.2.0`. See the [tooling summary](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md) and [current test commands](docs/standards/TESTING.md#current-commands).
+- **Evidence:** Zod, Vitest, Playwright, axe, and the document extraction dependencies are pinned. The repository has unit, hosted integration, local document integration, and Chromium suites. The Phase 1 setup verified Supabase CLI `3.2.0`. See the [tooling summary](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md), [test configuration](vitest.config.mts), and [parser evidence](.planning/phases/03-files-and-processing/03-06-SUMMARY.md).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-selections)
 - **Must precede:** Before using affected integrations or running their configured checks.
 
@@ -168,7 +169,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Implement the remaining prototype schema, constraints, indexes, grants and RLS, scoped transactional operations, and exact spending precision under the approved model. Verify the applicable release migration history and effective access rules on the intended targets.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The source ledger at `4c4e2bc` contains 13 migrations for identity, applications, access, audit, administrator provisioning, and recovery. The 2026-11-19 record shows seven applied migrations on `eCSkwela-test`, with hosted checks of foundation grants, RLS, and public schema types. See the [migration ledger](supabase/migrations), [hosted migration summary](.planning/phases/01-foundation-and-access/01-03-SUMMARY.md), and [recorded test history](.planning/STATE.md#session-continuity).
+- **Evidence:** On 2026-11-26, the 32 source migration IDs at `c995af6` matched the `eCSkwela-test` ledger through `20261124184104`. The demo ledger contained the 13 Phase 1 IDs through `20261121041442`. The 2026-11-25 handoff records the generated public types matching the isolated test target at `5840a1b`. See the [source migrations](supabase/migrations), [repair verification](.planning/phases/03-files-and-processing/.continue-here.md#verification-at-the-pause), and [Phase 1 demo release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
 - **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#migrations-and-version-history)
 - **Must precede:** Before persistent-data workflows and hosted migration/permission integration tests.
 
@@ -180,7 +181,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Reconcile the current Supabase client composition with the approved `@supabase/server` role and apply the shared error response and request-reference contract consistently across account operations. Verify the revised account workflows on the release commit. Email delivery and factor reset follow their respective gates in OI-003 and OI-004.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The application contains registration and confirmation, application review and status, trusted administrator provisioning and bound-factor challenge, current access, profile and password operations, and current-device sign-out. The recorded cross-role verification predates the later password-session, recovery, and interface changes. See [accounts and access](ARCHITECTURE.md#foundation-and-access-in-phase-1) and the [Phase 1 journey evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification).
+- **Evidence:** Phase 1 verification covered the redesigned access workflows at `897a734`. The repair handoff records later hosted and Chromium regressions for applicant decisions, session recovery, and name validation. The subsequent feature-folder checkout needs release-commit verification. See [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md) and the [repair evidence](.planning/phases/03-files-and-processing/.continue-here.md#evidence-by-fix).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#protected-operation-boundary)
 - **Must precede:** Before authentication/access workflows are complete and before their security acceptance checks; partial implementation can proceed.
 
@@ -189,9 +190,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Private assets and safe content delivery**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Implement upload bookkeeping, private Storage access, authenticated file/range delivery, video/caption/transcript associations, and safe Markdown/link/media rendering under the approved contracts.
+- **Outstanding item:** Bound aggregate concurrent upload intake and retained private Storage. Verify the existing file delivery and media controls on the intended release and complete the representative media checks under OI-026.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** Phase 3 verified private originals, authorised range reads, saved media associations, recovery controls, and safe rendering of lesson and transcript content using isolated fixtures. See the [private transfer summary](.planning/phases/03-files-and-processing/03-02-SUMMARY.md), [video summary](.planning/phases/03-files-and-processing/03-05-SUMMARY.md), and [outstanding upload finding](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#private-file-delivery)
 - **Must precede:** Before real document/media use and file-access or playback acceptance testing.
 
@@ -200,9 +202,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Authoring, assessment, and learning workflows**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Implement the approved interfaces, executable payload schemas, review/version guards, grading and attempt rules, progress, completion, and derived-badge behaviour through their shared rule owners.
+- **Outstanding item:** Complete the four Phase 2 manual verification checks and verify the workflows on the intended release. Real publication and grading acceptance depend on the reviewed content and policies in OI-009 through OI-012. Integrated moderation and saved-path progress follow the Phase 4 roadmap.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The owner approved the Phase 2 implementation on 2026-11-22. The recorded fixture runs cover draft and version guards, grading and attempts, enrollment, progress and derived badges. The 2026-11-25 handoff records later targeted fixes and checks. See [Phase 2 verification](.planning/phases/02-authoring-and-learning/02-VERIFICATION.md), [human verification](.planning/phases/02-authoring-and-learning/02-HUMAN-UAT.md), and [Phase 4 scope](.planning/ROADMAP.md#phase-4-ai-and-learning-paths).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#course-authoring-and-review)
 - **Must precede:** Before the relevant role workflows, publication, and learning acceptance tests.
 
@@ -222,9 +225,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Queue and worker configuration**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Configure persisted job delivery and implement the approved worker lanes, claims, renewal, deadlines, retries, restart recovery, status delivery, and stale-result protection.
+- **Outstanding item:** Decide the per-professor and project-wide limits for queued and running extraction jobs, then implement and verify admission and fair dispatch. Verify recovery on the intended release and under the reference workloads in OI-028. Phase 4 owns recommendation scheduling and AI authoring within the approved worker design.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The extraction worker uses persisted jobs, renewable claims, deadlines, bounded retries, and stale-result guards. The isolated recovery runs exercised worker restart, cancellation, and status recovery. See the [recovery summary](.planning/phases/03-files-and-processing/03-04-SUMMARY.md) and [paused queue decision](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits)
 - **Must precede:** Before queued-processing and recovery acceptance tests.
 
@@ -233,9 +237,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Extraction and OCR integration**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Configure the selected parser/OCR integration, English language data and PDF assets, limits, cancellation/resource controls, source references, and extraction confirmation.
+- **Outstanding item:** Make an exact retry of a committed extraction correction recover its saved result after a lost response. Verify the implemented parser and OCR across representative inputs and resource conditions under OI-025 and OI-028.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The parser processes supported formats with local English OCR, reports warnings, and preserves originals and available source references. The hosted fixture run exercised all five document variants through the real worker. See the [extraction and provenance summary](.planning/phases/03-files-and-processing/03-06-SUMMARY.md) and [outstanding review finding](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#import-limits-and-extraction-review)
 - **Must precede:** Before representative import testing and real imported-source authoring.
 
@@ -255,10 +260,10 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Reproducible environment and fixtures**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Reproduce the application setup and secure callback configuration for the intended demo release. Extend launch, isolated fixtures, and demonstration seeds for the worker and later workflows. Keep credentials outside Git.
+- **Outstanding item:** Stage a compatible application, worker, and schema for the intended demo release. Verify their effective project configuration and callbacks, and prepare reproducible demonstration seeds. Keep credentials outside Git.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The repository provides application environment examples, guarded fixture and browser setup, and a demo release workflow that checks `APP_ORIGIN` and the hosted callbacks. See [application setup](README.md#local-application), [test setup](docs/standards/TESTING.md#hosted-environment-and-fixtures), and the [demo release workflow](.github/workflows/demo-release.yml).
+- **Evidence:** The repository documents app and worker startup, and Phase 3 exercised both against the isolated target. The Phase 1 release workflow checked the demo Auth configuration and packaged the source for `eb1f2bd`. See the [local setup](README.md#local-application), [Phase 3 recorded runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs), and [release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted end-to-end testing and demonstration rehearsal.
 
@@ -270,7 +275,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Recheck connectivity, target separation, exact migration history, provider versions and configuration, billing plans, and free allocations for the intended release and later services.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The 2026-11-19 guarded test readiness run recorded Auth connectivity and the isolated hosted target on the Free plan, with Postgres `17.12.0.000` and Auth `v2.198.0`. See the [readiness evidence](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md#evidence). Current test and demo readiness require target-specific results for the release.
+- **Evidence:** On 2026-11-26, the guarded Auth settings check passed on `eCSkwela-test` at `c995af6`. The ledger comparison for both targets is recorded in [OI-014](#oi-014). The 2026-11-19 [readiness run](.planning/phases/01-foundation-and-access/01-01-SUMMARY.md#evidence) records the earlier provider versions and Free-plan observation. Recheck the applicable configuration and allocations for the intended release.
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted integration tests or service use that could incur cost; OI-006 governs any additional paid service.
 
@@ -282,7 +287,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Run and record applicable lint/type/build checks, critical valid/invalid/concurrent tests, complete role journeys, setup reproduction, and history/recovery checks required by NFR-MAINT-01 through NFR-MAINT-03.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The 2026-11-19 working-tree run against `eCSkwela-test` recorded passing lint, type checks, 48 unit tests, and 16 hosted integration tests. A Webpack production build supported the full Chromium run and targeted reruns, with 37 routine browser cases recorded as passing. Verify the subsequent Auth and UI changes on the release commit and extend evidence to the remaining prototype journeys. See the [recorded test results](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification).
+- **Evidence:** On 2026-11-26 at `c995af6` with Node.js `24.22.1` and npm `11.19.1`, `npm run lint`, `npm run typecheck`, and `npm run build` passed. `npm run test:unit` passed 229 tests. `npm exec --no -- vitest run --project document-integration` passed 13 local parser cases. The hosted workflow and Chromium runs used earlier snapshots and labelled fixtures. See the [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md), [Phase 2 runs](.planning/phases/02-authoring-and-learning/02-07-SUMMARY.md#verification-runs), and [Phase 3 runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs). The integrated release still needs cumulative verification and the [release and test fixes](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#maintainability-and-code-readability)
 - **Must precede:** Before technical acceptance and demonstration readiness claims.
 
@@ -294,6 +299,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Verify readable, scanned, and mixed PDFs, DOCX/PPTX, source references, unreadable/over-limit cases, cancellation, and resource/deadline behaviour using representative fixtures.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The isolated fixtures covered native, scanned and mixed PDFs, DOCX, PPTX, supported limits and source review. The real worker ran the five document variants. The Chromium review journey used injected extraction segments. See the [fixture coverage and limits](.planning/phases/03-files-and-processing/03-06-SUMMARY.md).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#course-authoring-and-imports)
 - **Must precede:** Before supported-import acceptance is marked passed; measurement conditions follow OI-005.
 
@@ -305,6 +311,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Verify private-video playback and seeking, captions/transcripts/visual descriptions, safe Markdown rendering, and authorised file delivery in the reference browsers.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The isolated Phase 3 video checks covered authorised play and seeking, captions, descriptive transcript, both retry controls, and safe rendering with synthetic clips. See the [video verification](.planning/phases/03-files-and-processing/03-05-SUMMARY.md).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#private-video-lessons)
 - **Must precede:** Before media/rendering acceptance and use of the prepared demonstration material.
 
@@ -327,6 +334,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Measure core pages/operations, recommendations including queue wait, authoring deadlines, failures, and timeouts against the agreed reference workload. Record failures and resource behaviour rather than assuming targets pass.
 - **Status:** Pending
 - **Responsible:** Unassigned
+- **Evidence:** The extraction recovery suite exercised the active and total deadlines with controlled database times. Reference workload measurements remain pending. See the [Phase 3 recovery evidence](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget)
 - **Must precede:** After OI-005; before performance acceptance or performance claims.
 
@@ -338,7 +346,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Run automated and manual keyboard/screen-reader checks of complete workflows, equivalent path lists, instructional media, and agreed mobile layouts against the applicable accessibility criteria.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Phase 1 evidence** The 2026-11-19 Chromium run recorded axe, keyboard and focus, 320 CSS-pixel reflow, and 200% content zoom checks for the then-current access screens. Representative human review and verification of the redesigned screens are pending. See the [UI evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#verification) and [review checkpoint](.planning/phases/01-foundation-and-access/.continue-here.md).
+- **Evidence:** Phase 1 owner review and automated browser checks are recorded. Phases 2 and 3 have dated fixture runs covering axe, keyboard focus, and responsive layout. Phase 2 has four pending human checks. Phase 3 still needs its walkthrough in the reference environment, including its media accessibility checks. See [Phase 1 UI evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md#redesigned-branch), the [Phase 2 worksheet](.planning/phases/02-authoring-and-learning/02-HUMAN-UAT.md), and the [Phase 3 walkthrough](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#human-walkthrough-for-task-2).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#usability-and-accessibility)
 - **Must precede:** After OI-005; before accessibility/mobile acceptance claims.
 
