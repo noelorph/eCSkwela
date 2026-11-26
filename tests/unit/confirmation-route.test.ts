@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as confirmation from "../../src/app/auth/confirm/route";
 import * as recovery from "../../src/app/auth/recovery/route";
@@ -39,6 +40,18 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllEnvs());
+
+test.each(flows)("FR-AUTH-01/05 allows only the embedded prompt stylesheet for $type links", async ({ path, type, route }) => {
+  const response = route.GET(new Request(`${origin}${path}?type=${type}&token_hash=${token}`));
+  const html = await response.text();
+  const styles = [...html.matchAll(/<style>([\s\S]+?)<\/style>/g)];
+  expect(styles).toHaveLength(1);
+  const digest = createHash("sha256").update(styles[0][1]).digest("base64");
+  expect(response.headers.get("content-security-policy")?.split("; ").sort()).toEqual([
+    "default-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", `style-src 'sha256-${digest}'`,
+  ].sort());
+  expect(html).not.toMatch(/<(?:script|link|img)\b/i);
+});
 
 test.each(flows)("FR-AUTH-01/05 GET displays a private form and HEAD is inert for $type links", async ({ path, type, invalid, button, route }) => {
   const landing = route.GET(new Request(`${origin}${path}?type=${type}&token_hash=${token}`));

@@ -1,11 +1,14 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { emailLinkStyles } from "./email-link-styles";
 
 const tokenHashSchema = z.string().regex(/^(pkce_)?[0-9a-f]{56}$/i);
 const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const MAX_FORM_BYTES = 256;
 const privacyHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+const styleHash = createHash("sha256").update(emailLinkStyles).digest("base64");
 
 type Flow = "signup" | "recovery";
 
@@ -25,6 +28,9 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
 
   const button = confirmation ? "Confirm email" : "Continue to reset password";
   const title = confirmation ? "Confirm your email" : "Reset your password";
+  const description = confirmation
+    ? "Confirm this email address for your eCSkwela application."
+    : "Continue to choose a new password for your eCSkwela account.";
   const action = confirmation ? "/auth/confirm" : "/auth/recovery";
   return new NextResponse(`<!doctype html>
 <html lang="en">
@@ -32,15 +38,20 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} | eCSkwela</title>
+  <style>${emailLinkStyles}</style>
 </head>
 <body>
+  <header><span aria-hidden="true">&lt;/&gt;</span>eCSkwela</header>
   <main>
-    <h1>${title}</h1>
-    <form method="post" action="${action}">
-      <input type="hidden" name="type" value="${flow}">
-      <input type="hidden" name="token_hash" value="${token}">
-      <button type="submit">${button}</button>
-    </form>
+    <div class="panel">
+      <h1>${title}</h1>
+      <p>${description}</p>
+      <form method="post" action="${action}">
+        <input type="hidden" name="type" value="${flow}">
+        <input type="hidden" name="token_hash" value="${token}">
+        <button type="submit">${button}</button>
+      </form>
+    </div>
   </main>
 </body>
 </html>`, {
@@ -49,7 +60,7 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
       // A native form POST needs its Origin header, while the Referer must omit the query.
       "Referrer-Policy": "strict-origin",
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      "Content-Security-Policy": `default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; style-src 'sha256-${styleHash}'`,
     },
   });
 }

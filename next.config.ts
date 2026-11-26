@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    // Next also exposes its built-in error document at this address.
+    return { beforeFiles: [{ source: "/_global-error", destination: "/500" }], afterFiles: [], fallback: [] };
+  },
   experimental: {
     agentFeedback: true,
   },

@@ -34,8 +34,8 @@ function LinkList({ role, current, onNavigate }: { role: AppRole; current: strin
 }
 
 function CurrentLinkList({ role, onNavigate }: { role: AppRole; onNavigate?: () => void }) {
-  const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const pathname = usePathname() ?? "";
+  const search = useSearchParams()?.toString() ?? "";
   return <LinkList role={role} current={currentSection(role, pathname, search)} onNavigate={onNavigate} />;
 }
 
