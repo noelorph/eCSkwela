@@ -5,7 +5,7 @@ import { readAssessmentPolicy, readDiagnosticPolicy } from "@/src/features/asses
 import { readQuestions } from "@/src/features/assessments/questions";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
-import { resultFields, attemptResult, remainingAttempts } from "./attempt-results.server";
+import { resultFields, attemptResult, remainingAttempts } from "../attempts/attempt-results.server";
 
 export async function readStudentAttempt(attemptId: string) {
   const access = await readCourseAccess("student");

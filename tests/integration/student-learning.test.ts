@@ -6,7 +6,7 @@ import { listStudentCourses, readStudentCourse } from "@/src/features/courses/ca
 import {
   listStudentEnrollments, listStudentSavedCourses,
 } from "@/src/features/learning/enrollment/student-enrollments.server";
-import { readStudentAttempt } from "@/src/features/assessments/attempts/student-attempt.server";
+import { readStudentAttempt } from "@/src/features/assessments/queries/get-student-attempt.server";
 import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { createClient } from "@/src/infrastructure/supabase/server";
