@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { Button } from "@/src/components/ui/button";
 import { Feedback } from "@/src/components/ui/feedback";
 import type { CourseActionState } from "./action-state";
 
@@ -14,8 +15,7 @@ export function CourseActionFeedback({ state }: { state: CourseActionState }) {
         <Feedback kind="error" focus>{state.message}</Feedback>
         <CourseFailureReference reference={state.request_id} />
         {state.code === "STALE_REVISION" && (
-          <button type="button" className="mt-2" data-phase-one-action="secondary"
-            onClick={() => window.location.reload()}>Discard unsaved changes and reload</button>
+          <Button className="mt-2" onClick={() => window.location.reload()}>Discard unsaved changes and reload</Button>
         )}
       </div>
     );
@@ -38,7 +38,7 @@ export function CourseActionForm({
   labelContext?: string;
   variant?: "primary" | "secondary";
   disabled?: boolean;
-  /** Shows a spinner before the pending label. Off by default so existing pages keep their look. */
+  /** Shows a spinner before the pending label. */
   showSpinner?: boolean;
 }) {
   const [state, runAction, pending] = useActionState(action, { status: "idle" });
@@ -48,11 +48,10 @@ export function CourseActionForm({
     <form action={runAction} aria-busy={pending} className="grid items-start justify-items-start gap-3">
       {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       {children}
-      <button type="submit" data-phase-one-action={variant} disabled={pending || disabled}
+      <Button type="submit" variant={variant} disabled={pending || disabled} pending={pending && showSpinner}
         aria-label={labelContext ? `${buttonLabel} (${labelContext})` : undefined}>
-        {pending && showSpinner && <span className="action-spinner" aria-hidden="true" />}
         {buttonLabel}
-      </button>
+      </Button>
       <CourseActionFeedback state={state} />
     </form>
   );

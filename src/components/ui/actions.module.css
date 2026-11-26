@@ -14,7 +14,7 @@
 .actions :global(:is(.phase-one-error-summary, .phase-one-notice)) { flex-basis: 100%; }
 
 @media (max-width: 47.99rem) {
-  .actions > a[data-phase-one-action],
+  .actions > a:is([data-phase-one-action], [data-variant]),
   .actions > button,
   .actions > form > button { flex: 1 1 10rem; }
 }

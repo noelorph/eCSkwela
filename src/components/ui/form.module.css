@@ -1,12 +1,12 @@
-/* Form controls on redesigned screens. Field (field.tsx) is also used by legacy pages, so every
-   rule is scoped to .app-theme; legacy pages keep phase-one.css until they migrate. */
+/* Form controls. Rules are scoped to .app-theme, which every frame applies. */
 
 :global(.app-theme) .form { display: grid; gap: var(--space-5); }
 
 :global(.app-theme) .field { display: grid; gap: var(--space-2); min-inline-size: 0; }
 :global(.app-theme) .field > label,
 :global(.app-theme) .legend { font: 500 0.875rem/1.25rem var(--font-geist-sans), sans-serif; }
-:global(.app-theme) .hint { color: var(--subtle-foreground); font: var(--text-meta); }
+:global(.app-theme) :is(.hint, .field > p:not(.fieldError)) { color: var(--subtle-foreground); font: var(--text-meta); }
+:global(.app-theme) .field select { inline-size: 100%; min-block-size: var(--target); }
 :global(.app-theme) .fieldError { color: var(--destructive); font: var(--text-meta); }
 
 :global(.app-theme) :is(.field input:not([type="radio"], [type="checkbox"], [type="hidden"]), .field textarea, .input) {
