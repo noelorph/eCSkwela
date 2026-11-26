@@ -2,9 +2,11 @@
 
 import { useActionState } from "react";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
-import { Field } from "@/src/components/ui/field";
+import { Field, formClasses } from "@/src/components/ui/field";
 import { Feedback } from "@/src/components/ui/feedback";
 import { changePassword } from "./password-actions";
+import { buttonClass } from "@/src/components/ui/button";
+import panel from "@/src/components/ui/panel.module.css";
 
 const fields = [
   { key: "currentPassword", id: "current-password", name: "current_password", label: "Current password", autoComplete: "current-password" },
@@ -15,9 +17,11 @@ const fields = [
 export function ChangePasswordForm() {
   const [result, action, pending] = useActionState(changePassword, { status: "idle" });
   return (
-    <section className="phase-one-panel" aria-labelledby="change-password-heading">
-      <h2 id="change-password-heading">Change password</h2>
-      <form action={action} ref={clearSensitiveFieldsOnHide} className="phase-one-form">
+    <section className={panel.panel} aria-labelledby="change-password-heading">
+      <div className={panel.panelHeader}>
+        <h2 id="change-password-heading">Change password</h2>
+      </div>
+      <form action={action} ref={clearSensitiveFieldsOnHide} className={`${panel.panelBody} ${formClasses.form}`}>
         {result.status === "invalid" && <div className="phase-one-error-summary">
           <Feedback kind="error" focus fields={fields.filter(({ key }) => result.fields[key])}>
             There is a problem with your submission. Review the highlighted fields.
@@ -27,7 +31,7 @@ export function ChangePasswordForm() {
           <Field key={id} id={id} name={name} label={label} type="password" autoComplete={autoComplete} required
             error={result.status === "invalid" ? result.fields[key] : undefined} />
         ))}
-        <button data-phase-one-action="primary" type="submit" disabled={pending}>
+        <button className={buttonClass} data-variant="primary" type="submit" disabled={pending}>
           {pending ? "Changing password…" : "Change password"}
         </button>
         {result.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Password changed.</p>}

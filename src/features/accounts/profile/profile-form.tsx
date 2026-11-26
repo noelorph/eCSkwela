@@ -3,10 +3,11 @@
 import { useActionState, useEffect, useState } from "react";
 import { saveProfile } from "./actions";
 import { Feedback } from "@/src/components/ui/feedback";
-import { Field } from "@/src/components/ui/field";
+import { Field, formClasses } from "@/src/components/ui/field";
 import { UNSAVED_PROFILE_NAME } from "./profile-draft";
 import type { ProfileSaveResult } from "./profile.server";
 import styles from "./profile.module.css";
+import { buttonClass } from "@/src/components/ui/button";
 
 export function ProfileForm({ fullName }: { fullName: string }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function ProfileForm({ fullName }: { fullName: string }) {
   }, [dirty]);
 
   return (
-    <form action={action} className="phase-one-form">
+    <form action={action} className={formClasses.form}>
       {state.status === "invalid" && <div className="phase-one-error-summary">
         <Feedback kind="error" focus fields={[{ id: "full-name", label: "Full name" }]}>
           Check your full name.
@@ -48,11 +49,11 @@ export function ProfileForm({ fullName }: { fullName: string }) {
         }} readOnly={pending} error={state.status === "invalid" ? state.message : undefined} required />
       {dirty && <p className={styles.unsaved}>You have unsaved name changes.</p>}
       <div className={styles.actions}>
-        <button data-phase-one-action="primary" type="submit" disabled={pending}>
+        <button className={buttonClass} data-variant="primary" type="submit" disabled={pending}>
           {pending ? "Saving changes…" : "Save changes"}
         </button>
         {dirty && (
-          <button data-phase-one-action="secondary" type="button" disabled={pending} onClick={() => {
+          <button className={buttonClass} data-variant="secondary" type="button" disabled={pending} onClick={() => {
             if (window.confirm("Discard unsaved name changes?")) setDraft(null);
           }}>Discard changes</button>
         )}

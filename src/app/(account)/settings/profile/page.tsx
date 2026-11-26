@@ -1,45 +1,53 @@
-import { RetryButton } from "@/src/components/ui/retry-button";
-import { PageTitle } from "@/src/components/ui/page-title";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { AppShell } from "@/src/app/_components/app-shell";
+import { PublicFrame } from "@/src/app/_components/public-frame";
+import { SidebarIdentity } from "@/src/app/_components/sidebar-identity";
+import { readCurrentAccess, type AccessResult } from "@/src/features/accounts/access/require-current-access";
 import { readProfile } from "@/src/features/accounts/profile/profile.server";
 import { AccountFacts } from "@/src/features/accounts/profile/account-facts";
 import { ChangePasswordForm } from "@/src/features/accounts/authentication/change-password-form";
 import { ProfileForm } from "@/src/features/accounts/profile/profile-form";
-import "@/src/styles/phase-one.css";
+import { Icon } from "@/src/components/ui/icon";
+import { Notice } from "@/src/components/ui/notice";
+import { PageHeader } from "@/src/components/ui/page-header";
+import { RetryButton } from "@/src/components/ui/retry-button";
+import panel from "@/src/components/ui/panel.module.css";
 import styles from "@/src/features/accounts/profile/profile.module.css";
 
 export const metadata = { title: "Profile settings" };
 
+const loading = <Notice role="status">Loading profile…</Notice>;
+
+// The frame depends on the signed-in role, so the whole page streams after the access check.
 export default function ProfilePage() {
   return (
-    <main className="phase-one-page">
-      <div className={styles.workspace}>
-        <div className="phase-one-heading">
-          <PageTitle>Profile settings</PageTitle>
-        </div>
-        <Suspense fallback={
-          <div className={`phase-one-panel ${styles.notice}`}>
-            <p role="status">Loading profile…</p>
-          </div>
-        }>
-          <ProfileContent />
-        </Suspense>
-      </div>
-    </main>
+    <Suspense fallback={<PublicFrame><main className={styles.fallback}>{loading}</main></PublicFrame>}>
+      <ProfileFrame />
+    </Suspense>
   );
 }
 
-async function ProfileContent() {
+async function ProfileFrame() {
   await connection();
   const result = await readCurrentAccess();
   if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  const content: ReactNode = (
+    <div className={styles.workspace}>
+      <PageHeader title="Profile settings" description="Your name, account details and password." />
+      <Suspense fallback={loading}>
+        <ProfileContent result={result} />
+      </Suspense>
+    </div>
+  );
+  if (result.status !== "granted") return <PublicFrame><main className={styles.fallback}>{content}</main></PublicFrame>;
+  return <AppShell role={result.access.role} identity={<SidebarIdentity />}>{content}</AppShell>;
+}
+
+async function ProfileContent({ result }: { result: Exclude<AccessResult, { status: "sign-in-required" }> }) {
   if (result.status === "denied" && result.reason === "provider-unavailable") return <ProfileUnavailable />;
-  if (result.status !== "granted") {
-    return <ProfileDenied />;
-  }
+  if (result.status !== "granted") return <ProfileDenied />;
   let profile: Awaited<ReturnType<typeof readProfile>>;
   try {
     profile = await readProfile(result.access);
@@ -50,10 +58,14 @@ async function ProfileContent() {
 
   return (
     <>
-      <section className={`phase-one-panel ${styles.personalInformation}`} aria-labelledby="personal-information-heading">
-        <h2 id="personal-information-heading">Personal information</h2>
-        <ProfileForm fullName={profile.fullName} />
-        <AccountFacts email={profile.email} role={profile.role} />
+      <section className={panel.panel} aria-labelledby="personal-information-heading">
+        <div className={panel.panelHeader}>
+          <h2 id="personal-information-heading"><Icon name="user" />Personal information</h2>
+        </div>
+        <div className={`${panel.panelBody} ${styles.personalInformation}`}>
+          <ProfileForm fullName={profile.fullName} />
+          <AccountFacts email={profile.email} role={profile.role} />
+        </div>
       </section>
       <ChangePasswordForm />
     </>
@@ -61,14 +73,14 @@ async function ProfileContent() {
 }
 
 function ProfileDenied() {
-  return <div className={`phase-one-panel ${styles.notice}`}>
-    <p>Sign in with an approved account to view your profile.</p>
-  </div>;
+  return <Notice>Sign in with an approved account to view your profile.</Notice>;
 }
 
 function ProfileUnavailable() {
-  return <div className={`phase-one-panel ${styles.notice}`}>
-    <p role="alert">Profile details could not be loaded.</p>
-    <div className={styles.actions} data-phase-one-action="secondary"><RetryButton /></div>
-  </div>;
+  return (
+    <div className={styles.notice}>
+      <p role="alert">Profile details could not be loaded.</p>
+      <div className={styles.actions} data-phase-one-action="secondary"><RetryButton /></div>
+    </div>
+  );
 }

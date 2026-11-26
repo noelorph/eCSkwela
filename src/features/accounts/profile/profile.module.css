@@ -1,78 +1,38 @@
-.workspace {
-  display: grid;
-  gap: 1rem;
-  max-inline-size: 45rem;
-  margin-inline: auto;
-}
+/* Profile settings, inside the role's app shell. */
 
-.workspace :global(.phase-one-panel) {
-  inline-size: 100%;
-  max-inline-size: none;
-}
-
-.workspace h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
+.workspace { display: grid; gap: var(--space-6); max-inline-size: 45rem; min-inline-size: 0; }
+.fallback { display: grid; gap: var(--space-6); max-inline-size: 45rem; margin-inline: auto; padding: var(--space-8) var(--space-4); }
 
 .notice,
-.actions {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.notice p,
-.unsaved {
-  color: var(--access-body);
-}
-
-.notice [role="alert"] {
-  color: var(--access-danger);
-}
-
-.unsaved,
-.personalInformation dt {
-  font-size: 0.875rem;
-}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.notice { flex-direction: column; align-items: flex-start; }
+.notice [role="alert"] { color: var(--destructive); }
+.unsaved { color: var(--warning); font: var(--text-meta); }
 
 .personalInformation dl {
-  margin-block-start: 1.5rem;
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
 }
 
 .personalInformation dl > div {
   display: grid;
-  gap: 0.25rem;
-  padding-block: 0.75rem;
-  border-block-start: 1px solid var(--access-border);
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
 }
 
-.personalInformation dl > div:last-child {
-  padding-block-end: 0;
-}
+.personalInformation dl > div + div { border-block-start: 1px solid var(--border); }
 
 .personalInformation dt {
-  color: var(--access-body);
-  font-weight: 600;
+  color: var(--subtle-foreground);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
+.personalInformation dd { font: var(--text-meta); overflow-wrap: anywhere; }
+
 @media (min-width: 40rem) {
-  .workspace {
-    gap: 1.5rem;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .workspace :global(.phase-one-form) > button {
-    justify-self: start;
-  }
-
-  .personalInformation dl > div {
-    grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr);
-    align-items: baseline;
-    gap: 1rem;
-  }
+  .personalInformation dl > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
 }
