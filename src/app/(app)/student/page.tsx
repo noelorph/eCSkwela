@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { Icon } from "@/src/components/ui/icon";
@@ -45,7 +46,7 @@ async function StudentHome() {
           ? "Pick up where you left off and track your progress."
           : "Pick up where you left off, or start your path with the diagnostic."}
         actions={
-          <Link href="/student/courses" data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
+          <Link href={PATHS.STUDENT.COURSES} data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
             <Icon name="courses" size={16} />Browse courses
           </Link>
         } />

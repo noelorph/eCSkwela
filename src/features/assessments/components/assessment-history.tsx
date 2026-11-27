@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./assessment-history.module.css";
 
@@ -26,7 +27,7 @@ export function AssessmentHistory({ attempts }: { attempts: ReadonlyArray<Comple
     <ul className={styles.list}>
       {attempts.map((attempt) => (
         <li key={attempt.id} className={styles.item}>
-          <Link href={`/student/attempts/${attempt.id}`} className={styles.link}>
+          <Link href={PATHS.STUDENT.ATTEMPT(attempt.id)} className={styles.link}>
             {attempt.assessment_title && `${attempt.assessment_title} · `}Attempt {attempt.attempt_number}
             <span className="sr-only">
               {attempt.submitted_at && <> from <AssessmentDate date={attempt.submitted_at} /></>}

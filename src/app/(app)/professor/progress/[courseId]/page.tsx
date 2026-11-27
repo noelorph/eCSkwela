@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { readProfessorCourseProgress } from "@/src/features/learning/progress/queries/get-professor-course-progress.server";
@@ -40,8 +41,8 @@ async function ProfessorProgress({ params }: Pick<PageProps<"/professor/progress
   return (
     <>
       <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={`/professor/courses/${course.version_id}`} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href="/professor" className={text.textLink}>Your courses</Link>
+        <Link href={PATHS.PROFESSOR.COURSE(course.version_id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
+        <Link href={PATHS.PROFESSOR.HOME} className={text.textLink}>Your courses</Link>
       </nav>
       <PageHeader title="Course progress" description={course.title} />
       <section aria-labelledby="enrollment-summary-heading" className={styles.header}>

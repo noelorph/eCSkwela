@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { enrollInCourse } from "@/src/features/learning/enrollment/actions/enroll-in-course";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
@@ -44,7 +45,7 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
 
   return (
     <>
-      <Link href="/student/courses" className={`${text.textLink} ${styles.back}`}>
+      <Link href={PATHS.STUDENT.COURSES} className={`${text.textLink} ${styles.back}`}>
         <Icon name="arrow-left" size={16} />Browse courses
       </Link>
       <PageHeader title={course.title ?? "Course"} description={course.summary} />
@@ -59,12 +60,12 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
       {course.enrollment && <CourseAvailabilityNotice availability={course.availability} />}
       <div className={actions.actions}>
         {canStudy && (
-          <ButtonLink href={`/student/courses/${course.id}/learn?lesson=resume`} variant="primary">
+          <ButtonLink href={`${PATHS.STUDENT.COURSE_LEARN(course.id)}?lesson=resume`} variant="primary">
             <Icon name="play" size={16} />Continue learning
           </ButtonLink>
         )}
         {course.enrollment && (
-          <ButtonLink href={`/student/courses/${course.id}/progress`}>Course progress</ButtonLink>
+          <ButtonLink href={PATHS.STUDENT.COURSE_PROGRESS(course.id)}>Course progress</ButtonLink>
         )}
         {canEnroll && (
           <CourseActionForm action={enrollInCourse} label="Enroll" pendingLabel="Enrolling…" showSpinner
@@ -90,7 +91,7 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
                   {course.prerequisites.map((prerequisite) => (
                     <ChecklistItem key={prerequisite.course_id} complete={prerequisite.completed}
                       title={prerequisite.title ?? "Unavailable prerequisite course"}
-                      href={prerequisite.title ? `/student/courses/${prerequisite.course_id}` : undefined} />
+                      href={prerequisite.title ? PATHS.STUDENT.COURSE(prerequisite.course_id) : undefined} />
                   ))}
                 </Checklist>
               </>

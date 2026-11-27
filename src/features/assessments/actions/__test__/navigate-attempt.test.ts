@@ -49,24 +49,28 @@ describe("FR-ROLE-03 assessment navigation", () => {
       p_question_id: questionId,
       p_selected_option_id: optionId,
     });
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/(app)/student/attempts/[attemptId]", "page");
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(`/student/attempts/${attemptId}`);
   });
 
-  test("opens review with blank optional answer IDs", async () => {
+  test("opens review with blank optional answer IDs and refreshes the attempt used by the write", async () => {
+    const reviewAttemptId = "2148c0d6-e600-4ea2-b30d-fe25455f39a7";
     const form = navigationForm("review");
+    form.append("attempt_id", reviewAttemptId.toUpperCase());
     form.set("question_id", "");
     form.set("selected_option_id", "");
+    rpc.mockResolvedValueOnce({ data: reviewAttemptId, error: null, count: null, status: 200, statusText: "OK" });
 
     const result = await navigateAssessment({ status: "idle" }, form);
 
     expect(result.status).toBe("success");
     expect(rpc).toHaveBeenCalledExactlyOnceWith("navigate_assessment_attempt", {
-      p_attempt_id: attemptId,
+      p_attempt_id: reviewAttemptId.toUpperCase(),
       p_expected_answer_revision: 4,
       p_destination_question_id: undefined,
       p_question_id: undefined,
       p_selected_option_id: undefined,
     });
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(`/student/attempts/${reviewAttemptId}`);
   });
 
   test("rejects a selected option without its question ID", async () => {

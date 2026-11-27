@@ -26,7 +26,7 @@ export function actionFailure(
   return { status: "error", code, message, request_id: reference, field_errors };
 }
 
-type MutationResult<T> = { status: "saved"; data: T } | CourseActionError;
+type MutationResult<Input, Data> = { status: "saved"; input: Input; data: Data } | CourseActionError;
 
 const unavailableMutationMessage = "The request could not be confirmed. Reload to check your saved work.";
 
@@ -37,7 +37,7 @@ export async function runCourseMutation<Input, Data>(
   invalidMessage: string,
   conflictMessage: string,
   mutate: (client: CourseClient, input: Input) => PromiseLike<DatabaseResponse<Data>>,
-): Promise<MutationResult<Data>> {
+): Promise<MutationResult<Input, Data>> {
   try {
     const current = await readCurrentAccess();
     if (current.status === "denied" && current.reason === "provider-unavailable") {
@@ -98,7 +98,7 @@ export async function runCourseMutation<Input, Data>(
         }
         return actionFailure("INVALID_INPUT", invalidMessage);
       case undefined:
-        if (data !== null) return { status: "saved", data };
+        if (data !== null) return { status: "saved", input: input.data, data };
     }
   } catch {
     // Provider failures are handled by the same recovery message as an uncertain response.

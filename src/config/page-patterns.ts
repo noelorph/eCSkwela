@@ -6,7 +6,6 @@ export const PAGE_PATTERNS = {
     COURSE: "/(app)/professor/courses/[versionId]",
   },
   STUDENT: {
-    ATTEMPT: "/(app)/student/attempts/[attemptId]",
     COURSE: STUDENT_COURSE_PATTERN,
     COURSE_LEARN: `${STUDENT_COURSE_PATTERN}/learn`,
     COURSE_PROGRESS: `${STUDENT_COURSE_PATTERN}/progress`,

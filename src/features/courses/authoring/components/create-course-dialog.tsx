@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useTransition } from "react";
 import { z } from "zod";
+import { PATHS } from "@/src/config/paths";
 import { createCourseDraft } from "../actions/create-course-draft";
 import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
@@ -80,7 +81,7 @@ export function CreateCourseDialog({ professorId }: { professorId: string }) {
       delete pendingKeys.current[format];
     }
     if (result.status === "success") {
-      startNavigation(() => router.push(`/professor/courses/${result.version_id}`));
+      startNavigation(() => router.push(PATHS.PROFESSOR.COURSE(result.version_id)));
     }
     return result;
   }

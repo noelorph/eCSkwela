@@ -2,11 +2,12 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { isAuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { PATHS } from "@/src/config/paths";
 import { createIsolatedAuthClient, updatePasswordWithAccessToken } from "@/src/infrastructure/supabase/server";
 import { passwordResetSchema } from "../schemas/password.schema";
 
 export const recoveryCookie = "ecskwela-password-recovery";
-export const recoveryCookiePath = "/reset-password";
+export const recoveryCookiePath = PATHS.AUTH.RESET_PASSWORD;
 
 const handlePattern = /^[A-Za-z0-9_-]{43}$/;
 const sealedSessionPattern = /^[A-Za-z0-9_-]{38,8192}$/;

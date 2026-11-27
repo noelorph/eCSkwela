@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { PATHS } from "@/src/config/paths";
 import { deleteCourseDraft } from "../actions/delete-course-draft";
 import type { listProfessorCourses } from "../queries/list-professor-courses.server";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
@@ -46,7 +47,7 @@ export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<type
                   </p>
                 </div>
                 <div className={styles.actions}>
-                  <Link href={`/professor/courses/${version.id}`} className={buttonClass} data-variant="secondary">
+                  <Link href={PATHS.PROFESSOR.COURSE(version.id)} className={buttonClass} data-variant="secondary">
                     {draft && published ? "Resume revision" : draft ? "Continue draft" : "View course"}
                   </Link>
                   {draft && <DeleteDraftDialog action={deleteCourseDraft}

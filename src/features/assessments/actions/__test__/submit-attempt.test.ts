@@ -54,34 +54,48 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("FR-ASSESS-01 assessment submission", () => {
-  test.each([0, 2_147_483_647])("finalises the reviewed revision %i and refreshes dependent student pages", async (revision) => {
+  test.each([
+    { revision: 0, singleton: false },
+    { revision: 2_147_483_647, singleton: true },
+  ])("finalises the reviewed revision $revision and refreshes dependent student pages", async ({ revision, singleton }) => {
+    const row = { ...submittedAttempt, answer_revision: revision };
     rpc.mockResolvedValue({
-      data: { ...submittedAttempt, answer_revision: revision }, error: null, count: null, status: 200, statusText: "OK",
+      data: singleton ? [row] : row, error: null, count: null, status: 200, statusText: "OK",
     });
+    const form = submissionForm(String(revision), "2148c0d6-e600-4ea2-b30d-fe25455f39a7");
+    form.append("attempt_id", attemptId);
 
-    const result = await submitAssessment({ status: "idle" }, submissionForm(String(revision)));
+    const result = await submitAssessment({ status: "idle" }, form);
 
     expect(result).toEqual({ status: "success", message: "Assessment submitted." });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("finalize_assessment_attempt", {
       p_attempt_id: attemptId,
       p_expected_answer_revision: revision,
     });
-    expect(revalidatePath).toHaveBeenCalledTimes(6);
     const revalidations = vi.mocked(revalidatePath).mock.calls;
-    expect(revalidations).toEqual(expect.arrayContaining([
+    expect(revalidations).toEqual([
       ["/student"],
       ["/student/diagnostic"],
-      ["/(app)/student/attempts/[attemptId]", "page"],
+      [`/student/attempts/${attemptId}`],
       ["/(app)/student/courses/[courseId]", "page"],
       ["/(app)/student/courses/[courseId]/learn", "page"],
       ["/(app)/student/courses/[courseId]/progress", "page"],
-    ]));
+    ]);
     // Dynamic revalidation patterns follow the App Router file tree, including route groups.
     const missingPages = revalidations
       .filter(([path, type]) => type === "page"
         && !statSync(join("src/app", path, "page.tsx"), { throwIfNoEntry: false })?.isFile())
       .map(([path]) => path);
     expect(missingPages).toEqual([]);
+  });
+
+  test("refreshes the submitted attempt when the successful response does not include an ID", async () => {
+    rpc.mockResolvedValue({ data: {}, error: null, count: null, status: 200, statusText: "OK" });
+
+    const result = await submitAssessment({ status: "idle" }, submissionForm("5"));
+
+    expect(result).toEqual({ status: "success", message: "Assessment submitted." });
+    expect(revalidatePath).toHaveBeenNthCalledWith(3, `/student/attempts/${attemptId}`);
   });
 
   test("asks the student to reload a stale revision before submitting again", async () => {

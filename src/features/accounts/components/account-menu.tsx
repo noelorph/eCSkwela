@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { PATHS } from "@/src/config/paths";
 import { SignOutForm } from "../authentication/sessions/components/sign-out-form";
 
 export function AccountMenu() {
@@ -24,7 +25,7 @@ export function AccountMenu() {
       </button>
       <div id={actionsId} hidden={!open}
         className="account-menu-actions">
-        <Link href="/settings/profile" className="account-menu-link"
+        <Link href={PATHS.SETTINGS.PROFILE} className="account-menu-link"
           onClick={() => setOpen(false)}>Profile settings</Link>
         <SignOutForm />
       </div>

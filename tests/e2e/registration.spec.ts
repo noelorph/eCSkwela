@@ -60,6 +60,10 @@ test("FR-AUTH-01 preserves a pasted name and explains a name that exceeds the li
   await name.focus();
   await page.keyboard.insertText(paddedName);
   await expect(name).toHaveValue(paddedName);
+  await name.evaluate((input: HTMLInputElement) => {
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  });
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.insertText("A");
   await expect(name).toHaveValue(` ${boundaryName}A `);

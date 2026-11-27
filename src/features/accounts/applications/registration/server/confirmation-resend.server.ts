@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { PATHS } from "@/src/config/paths";
 import { isLoopbackHttp } from "@/src/infrastructure/supabase/session-cookies";
 
 const cookieName = "ecskwela-confirmation-resend";
@@ -22,7 +23,7 @@ export async function startConfirmationCooldown(): Promise<ConfirmationCooldown>
     httpOnly: true,
     sameSite: "lax",
     secure: !isLoopbackHttp(requestHeaders),
-    path: "/confirm-email",
+    path: PATHS.AUTH.CONFIRM_EMAIL,
     maxAge: cooldownSeconds,
   });
   return { seconds: cooldownSeconds, until };

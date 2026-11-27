@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { PAGE_PATTERNS } from "@/src/config/page-patterns";
+import { PATHS } from "@/src/config/paths";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { courseChangedMessage } from "../../shared/course-change-message";
@@ -20,7 +21,7 @@ export async function confirmLesson(_previous: CourseActionState, form: FormData
     }),
   );
   if (result.status === "error") return result;
-  revalidatePath("/student");
+  revalidatePath(PATHS.STUDENT.HOME);
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_LEARN, "page");
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_PROGRESS, "page");

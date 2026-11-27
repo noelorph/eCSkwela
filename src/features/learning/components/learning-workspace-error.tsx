@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 
 export const LEARNING_WORKSPACE_ERROR_TITLE = "Learning workspace unavailable";
 
@@ -15,7 +16,7 @@ export function LearningWorkspaceErrorBody({ retry }: { retry: () => void }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={pending} onClick={() => startTransition(retry)}
           data-phase-one-action="primary">Try again</button>
-        <Link href="/student" data-phase-one-action="secondary">Back to dashboard</Link>
+        <Link href={PATHS.STUDENT.HOME} data-phase-one-action="secondary">Back to dashboard</Link>
       </div>
     </>
   );

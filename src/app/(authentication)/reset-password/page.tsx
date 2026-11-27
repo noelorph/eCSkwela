@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import { Notice } from "@/src/components/ui/notice";
 import { RetryButton } from "@/src/components/ui/retry-button";
@@ -23,7 +24,7 @@ export default function ResetPage() {
 async function RecoveryContent() {
   await connection();
   const handle = (await cookies()).get(recoveryCookie)?.value;
-  if (!handle) redirect("/reset-password/invalid");
+  if (!handle) redirect(PATHS.AUTH.RESET_PASSWORD_INVALID);
 
   let formId: string | null;
   try {
@@ -36,7 +37,7 @@ async function RecoveryContent() {
       </>
     );
   }
-  if (!formId) redirect("/reset-password/invalid");
+  if (!formId) redirect(PATHS.AUTH.RESET_PASSWORD_INVALID);
 
   return <ResetForm key={formId} formId={formId} />;
 }

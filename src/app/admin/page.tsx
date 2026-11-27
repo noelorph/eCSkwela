@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PATHS, ROLE_HOME } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
@@ -24,10 +25,10 @@ export default function AdminHomePage() {
 async function AdminHome() {
   await connection();
   const result = await readCurrentAccess();
-  if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${result.reason}`);
   if (result.status === "denied" && result.reason === "provider-unavailable") return <AccessUnavailable />;
-  if (result.status !== "granted") redirect("/restricted");
-  if (result.access.role !== "admin") redirect(`/${result.access.role}`);
+  if (result.status !== "granted") redirect(PATHS.ACCOUNT.RESTRICTED);
+  if (result.access.role !== "admin") redirect(ROLE_HOME[result.access.role]);
 
   return (
     <>
@@ -37,7 +38,7 @@ async function AdminHome() {
           <EmptyState icon="inbox">
             <h2 id="admin-review-heading">Account applications</h2>
             <p>Approve or reject requests for student and professor access. Applicants see the reason you record.</p>
-            <Link data-phase-one-action="primary" href="/admin/applications">
+            <Link data-phase-one-action="primary" href={PATHS.ADMIN.APPLICATIONS}>
               Review applications<Icon name="arrow" size={16} />
             </Link>
           </EmptyState>

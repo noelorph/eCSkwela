@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { SignOutForm } from "@/src/features/accounts/authentication/sessions/components/sign-out-form";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import { ButtonLink } from "@/src/components/ui/button";
@@ -11,9 +12,9 @@ export default function RestrictedPage() {
   return (
     <AuthPanel title="This account cannot access approved features"
       description="Use one of the available account actions below."
-      footer={<Link className={text.textLink} href="/sign-in">Sign in</Link>}>
+      footer={<Link className={text.textLink} href={PATHS.AUTH.SIGN_IN}>Sign in</Link>}>
       <div className={styles.actions}>
-        <ButtonLink variant="primary" href="/forgot-password">Request password reset</ButtonLink>
+        <ButtonLink variant="primary" href={PATHS.AUTH.FORGOT_PASSWORD}>Request password reset</ButtonLink>
         {/* SignOutForm renders its own button; the attribute themes it until it takes a Button. */}
         <div data-phase-one-action="secondary"><SignOutForm /></div>
       </div>

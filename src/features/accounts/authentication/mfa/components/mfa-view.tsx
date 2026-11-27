@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { PATHS } from "@/src/config/paths";
 import { readMfaState } from "../queries/read-mfa-state.server";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { createClient } from "@/src/infrastructure/supabase/server";
@@ -45,9 +46,9 @@ async function MfaContent({ view, children }: {
 }) {
   await connection();
   const state = await readMfaState(await createClient());
-  if (state.status === "sign-in-required") redirect(`/sign-in?session=${state.reason}`);
-  if (state.status === "denied") redirect("/restricted");
-  if (state.status === "admin") redirect("/admin");
+  if (state.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${state.reason}`);
+  if (state.status === "denied") redirect(PATHS.ACCOUNT.RESTRICTED);
+  if (state.status === "admin") redirect(PATHS.ADMIN.HOME);
   if (state.status === "provider-unavailable") {
     return <MfaPanel title="Administrator verification">
       <Notice tone="danger" role="alert">Administrator verification is temporarily unavailable.</Notice>
@@ -62,6 +63,6 @@ async function MfaContent({ view, children }: {
       <RecoveryGuidance />
     </MfaPanel>;
   }
-  if (!view) redirect("/mfa/challenge");
+  if (!view) redirect(PATHS.AUTH.MFA_CHALLENGE);
   return children?.(state.factorId);
 }

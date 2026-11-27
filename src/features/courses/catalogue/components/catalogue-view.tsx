@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseCard, CourseCardList } from "./course-card";
 import { CourseActionForm } from "../../shared/components/course-action-form";
@@ -19,7 +20,7 @@ export type CatalogueCourse =
 export function CatalogueView({ saved, courses }: { saved: boolean; courses: ReadonlyArray<CatalogueCourse> }) {
   return (
     <>
-      <Link href="/student" className={text.textLink} style={{ justifySelf: "start", minBlockSize: "auto" }}>
+      <Link href={PATHS.STUDENT.HOME} className={text.textLink} style={{ justifySelf: "start", minBlockSize: "auto" }}>
         <Icon name="arrow-left" size={16} />Student home
       </Link>
       <PageHeader key={saved ? courses.length : "catalogue"} title={saved ? "Saved courses" : "Browse courses"}
@@ -27,8 +28,8 @@ export function CatalogueView({ saved, courses }: { saved: boolean; courses: Rea
           ? "Courses you bookmarked. Saving a course does not enrol you."
           : "Supplementary courses you can enrol in and study at any time."} />
       <Tabs label="Course catalogue" tabs={[
-        { href: "/student/courses", label: "All courses", current: !saved },
-        { href: "/student/courses?view=saved", label: "Saved", current: saved },
+        { href: PATHS.STUDENT.COURSES, label: "All courses", current: !saved },
+        { href: `${PATHS.STUDENT.COURSES}?view=saved`, label: "Saved", current: saved },
       ]} />
       {saved && <p role="status" className="sr-only">{courses.length} {courses.length === 1 ? "saved course" : "saved courses"}</p>}
       {courses.length ? (
@@ -41,7 +42,7 @@ export function CatalogueView({ saved, courses }: { saved: boolean; courses: Rea
                   label="Remove unavailable bookmark" pendingLabel="Removing bookmark…" variant="secondary" />
               } />
           ) : (
-            <CourseCard key={course.id} title={course.title ?? ""} href={`/student/courses/${course.id}`}
+            <CourseCard key={course.id} title={course.title ?? ""} href={PATHS.STUDENT.COURSE(course.id)}
               version={course.version_number} summary={course.summary} enrolled={course.enrolled}
               action={
                 <CourseActionForm action={setCourseBookmark} showSpinner

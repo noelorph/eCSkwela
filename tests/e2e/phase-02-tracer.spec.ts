@@ -111,6 +111,12 @@ test("FR-ASSESS-04 preserves the exact passing percentage through author edits a
       await expect.soft(overview.getByText(`${publishedThreshold}%`, { exact: true })).toBeVisible({ timeout: 2_000 });
       await overview.getByRole("button", { name: "Start assessment", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible();
+      if (passed) {
+        const canonicalUrl = new URL(page.url());
+        const attemptId = z.uuid().parse(canonicalUrl.pathname.split("/").at(-1));
+        await page.goto(`/student/attempts/${attemptId.toUpperCase()}`);
+        await expect(page).toHaveURL(canonicalUrl.href);
+      }
       await page.getByRole("radio", { name: "True", exact: true }).check();
       await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Question 2 of 2" })).toBeVisible();

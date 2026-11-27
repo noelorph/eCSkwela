@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { readStudentAttempt } from "@/src/features/assessments/queries/get-student-attempt.server";
@@ -34,9 +35,10 @@ async function Attempt({ params }: Pick<PageProps<"/student/attempts/[attemptId]
   const { attemptId } = await params;
   const result = await readStudentAttempt(attemptId);
   if (!result) notFound();
-  const { attempt, assessment, feedback, questions, remaining_attempts, position, topics } = result;
-  const coursePath = result.course_id ? `/student/courses/${result.course_id}` : null;
-  const assessmentPath = coursePath ? `${coursePath}/learn#assessment-${assessment.id}` : "/student/diagnostic";
+  const { attempt, assessment, course_id: courseId, feedback, questions, remaining_attempts, position, topics } = result;
+  if (attemptId !== attempt.id) redirect(PATHS.STUDENT.ATTEMPT(attempt.id));
+  const coursePath = courseId ? PATHS.STUDENT.COURSE(courseId) : null;
+  const assessmentPath = courseId ? `${PATHS.STUDENT.COURSE_LEARN(courseId)}#assessment-${assessment.id}` : PATHS.STUDENT.DIAGNOSTIC;
   const overview = { href: assessmentPath, label: coursePath ? "Back to assessment" : "Back to diagnostic" };
   const isDiagnostic = result.purpose === "diagnostic";
 
@@ -137,8 +139,8 @@ async function Attempt({ params }: Pick<PageProps<"/student/attempts/[attemptId]
                 </>
               ) : (
                 <>
-                  <ButtonLink href="/student" variant="primary">Back to dashboard</ButtonLink>
-                  <ButtonLink href="/student/diagnostic">Diagnostic overview</ButtonLink>
+                  <ButtonLink href={PATHS.STUDENT.HOME} variant="primary">Back to dashboard</ButtonLink>
+                  <ButtonLink href={PATHS.STUDENT.DIAGNOSTIC}>Diagnostic overview</ButtonLink>
                 </>
               )}
             </div>

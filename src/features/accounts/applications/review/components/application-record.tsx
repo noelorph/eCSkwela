@@ -1,3 +1,4 @@
+import { PATHS } from "@/src/config/paths";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/ui/empty-state";
@@ -88,7 +89,7 @@ export function ApplicationUnavailable() {
 
 function ReturnLink() {
   return (
-    <Link className={text.textLink} style={{ justifySelf: "start" }} href="/admin/applications">
+    <Link className={text.textLink} style={{ justifySelf: "start" }} href={PATHS.ADMIN.APPLICATIONS}>
       <Icon name="arrow-left" size={16} />Return to pending applications
     </Link>
   );

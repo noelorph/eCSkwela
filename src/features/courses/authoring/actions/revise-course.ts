@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { PATHS } from "@/src/config/paths";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { revisionForm } from "../schemas/revise-course.schema";
@@ -18,6 +19,6 @@ export async function reviseCourse(
   if (result.status === "error") return result;
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Revision creation could not be confirmed. Check your course workspace.");
-  revalidatePath("/professor");
-  redirect(`/professor/courses/${id}`);
+  revalidatePath(PATHS.PROFESSOR.HOME);
+  redirect(PATHS.PROFESSOR.COURSE(id));
 }

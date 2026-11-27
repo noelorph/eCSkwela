@@ -9,7 +9,7 @@ const lessons = [
 ];
 
 describe("FR-LEARN-01 lesson outline", () => {
-  const html = renderToStaticMarkup(<LessonOutline lessons={lessons} currentId="b" path="/student/courses/x" />);
+  const html = renderToStaticMarkup(<LessonOutline lessons={lessons} currentId="b" courseId="x" />);
 
   test("is a navigation landmark that marks only the open lesson as current", () => {
     expect(html).toMatch(/^<nav [^>]*aria-label="Lesson outline"/);

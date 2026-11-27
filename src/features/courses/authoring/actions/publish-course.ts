@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { PAGE_PATTERNS } from "@/src/config/page-patterns";
+import { PATHS } from "@/src/config/paths";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { courseTreeVersionForm } from "../schemas/course-tree-version.schema";
@@ -18,8 +19,8 @@ export async function publishCourse(
       p_expected_assessment_revisions: input.assessment_revisions,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/professor");
+  revalidatePath(PATHS.PROFESSOR.HOME);
   revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
-  revalidatePath("/student/courses");
+  revalidatePath(PATHS.STUDENT.COURSES);
   return { status: "success", message: "Course published." };
 }

@@ -1,3 +1,4 @@
+import { PATHS } from "@/src/config/paths";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -135,7 +136,7 @@ export function ApplicationsUnavailable() {
 
 function OpenApplicationLink({ id, applicant }: { id: string; applicant: string }) {
   return (
-    <Link data-phase-one-action="secondary" href={`/admin/applications/${id}`} aria-label={`Open application for ${applicant}`}>
+    <Link data-phase-one-action="secondary" href={PATHS.ADMIN.APPLICATION(id)} aria-label={`Open application for ${applicant}`}>
       Open application
     </Link>
   );

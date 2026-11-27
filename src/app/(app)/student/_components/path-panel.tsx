@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
@@ -15,7 +16,7 @@ import styles from "./student-home.module.css";
 function DiagnosticAction({ diagnostic }: { diagnostic: HomeDiagnostic }) {
   const next = diagnosticNextAction(diagnostic);
   if (!next) return null;
-  const href = next.kind === "resume" ? `/student/attempts/${next.attemptId}` : "/student/diagnostic";
+  const href = next.kind === "resume" ? PATHS.STUDENT.ATTEMPT(next.attemptId) : PATHS.STUDENT.DIAGNOSTIC;
   return <Link href={href} data-phase-one-action={next.variant}>{next.label}</Link>;
 }
 
@@ -49,7 +50,7 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
                 {/* One visible "Diagnostic" link per width: the sidebar has it on wide screens,
                     this title has it on phones, where the sidebar is collapsed. */}
                 <h3>
-                  <Link href="/student/diagnostic" className={styles.phoneOnly}>Diagnostic</Link>
+                  <Link href={PATHS.STUDENT.DIAGNOSTIC} className={styles.phoneOnly}>Diagnostic</Link>
                   <span className={styles.wideOnly}>Diagnostic</span>
                 </h3>
                 <DiagnosticStatus diagnostic={diagnostic} />
@@ -70,7 +71,7 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
                 <div className={actions.actions}>
                   <DiagnosticAction diagnostic={diagnostic} />
                   {latest && (
-                    <Link href="/student/diagnostic" className={text.textLink}>View history<Icon name="arrow" size={16} /></Link>
+                    <Link href={PATHS.STUDENT.DIAGNOSTIC} className={text.textLink}>View history<Icon name="arrow" size={16} /></Link>
                   )}
                 </div>
               )}

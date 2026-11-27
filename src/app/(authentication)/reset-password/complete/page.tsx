@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { PATHS } from "@/src/config/paths";
 
 export default function ResetCompletePage(): never {
-  redirect("/sign-in");
+  redirect(PATHS.AUTH.SIGN_IN);
 }

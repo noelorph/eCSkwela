@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
@@ -55,15 +56,15 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
   const progress = await readStudentCourseProgress(courseId);
   if (!progress) notFound();
   const { course, enrollment_id, started, lessons, assessments, prerequisites, badge, results, canRecheckCompletion } = progress;
-  const path = `/student/courses/${course.id}`;
+  const learnPath = PATHS.STUDENT.COURSE_LEARN(course.id);
   const isPaused = course.availability === "unpublished";
   const status = courseStatus({ completed: Boolean(badge), started, availability: course.availability });
 
   return (
     <>
       <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={path} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href="/student" className={text.textLink}>Student home</Link>
+        <Link href={PATHS.STUDENT.COURSE(course.id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
+        <Link href={PATHS.STUDENT.HOME} className={text.textLink}>Student home</Link>
       </nav>
       <PageHeader title="Course progress" />
       <div className={styles.courseLine}>
@@ -95,7 +96,7 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
                 <Checklist>
                   {lessons.map((lesson) => (
                     <ChecklistItem key={lesson.id} title={lesson.title ?? "Required lesson"} complete={lesson.confirmed}
-                      href={`${path}/learn?lesson=${lesson.id}`} />
+                      href={`${learnPath}?lesson=${lesson.id}`} />
                   ))}
                 </Checklist>
               </Requirement>
@@ -104,7 +105,7 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
                 <Checklist>
                   {assessments.map((assessment) => (
                     <ChecklistItem key={assessment.id} title={assessment.title ?? "Required assessment"} complete={assessment.passed}
-                      completeLabel="Passed" href={`${path}/learn#assessment-${assessment.id}`} />
+                      completeLabel="Passed" href={`${learnPath}#assessment-${assessment.id}`} />
                   ))}
                 </Checklist>
               </Requirement>
@@ -114,7 +115,7 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
                   {prerequisites.map((prerequisite) => (
                     <ChecklistItem key={prerequisite.course_id} complete={prerequisite.completed}
                       title={prerequisite.title ?? "Unavailable prerequisite course"}
-                      href={prerequisite.title ? `/student/courses/${prerequisite.course_id}` : undefined} />
+                      href={prerequisite.title ? PATHS.STUDENT.COURSE(prerequisite.course_id) : undefined} />
                   ))}
                 </Checklist>
               </Requirement>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import frame from "@/src/features/accounts/authentication/components/public-frame.module.css";
 import text from "@/src/components/ui/text.module.css";
@@ -24,8 +25,8 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       }
       footer={
         <nav className={frame.footer} style={{ border: 0, padding: 0, inlineSize: "100%" }} aria-label="Account access">
-          <Link className={text.textLink} href="/forgot-password">Forgot password?</Link>
-          <Link className={text.textLink} href="/register">Register</Link>
+          <Link className={text.textLink} href={PATHS.AUTH.FORGOT_PASSWORD}>Forgot password?</Link>
+          <Link className={text.textLink} href={PATHS.AUTH.REGISTER}>Register</Link>
         </nav>
       }>
       <SignInForm />

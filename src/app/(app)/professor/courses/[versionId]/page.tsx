@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { ButtonLink } from "@/src/components/ui/button";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
@@ -49,7 +50,7 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
   const isPublished = Boolean(draft.course.published_at);
   return (
     <>
-      <Link className={`${text.textLink} ${styles.back}`} href="/professor"><Icon name="arrow-left" size={16} />Your courses</Link>
+      <Link className={`${text.textLink} ${styles.back}`} href={PATHS.PROFESSOR.HOME}><Icon name="arrow-left" size={16} />Your courses</Link>
       <div className={styles.header}>
         <PageTitle key={isPublished ? "published" : "draft"}>{draft.course.title || "Untitled course"}</PageTitle>
         <div className={styles.meta}>
@@ -59,7 +60,7 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
             </StatusChip>
           </p>
           {!isPublished && draft.publishedVersion && (
-            <Link href={`/professor/courses/${draft.publishedVersion.id}`} className={text.textLink}>
+            <Link href={PATHS.PROFESSOR.COURSE(draft.publishedVersion.id)} className={text.textLink}>
               {draft.availability === "published" ? "Live version" : "Published version"} {draft.publishedVersion.version_number}
             </Link>
           )}
@@ -84,11 +85,11 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
                 <CourseActionForm action={reviseCourse} fields={{ course_id: draft.course.course_id, published_version_id: draft.course.id }}
                   label="Edit as new draft" pendingLabel="Opening draft revision…" showSpinner />
               ) : draft.publishedVersion && (
-                <Link href={`/professor/courses/${draft.publishedVersion.id}`} className={text.textLink}>
+                <Link href={PATHS.PROFESSOR.COURSE(draft.publishedVersion.id)} className={text.textLink}>
                   {draft.availability === "published" ? "View live version" : "View published version"} {draft.publishedVersion.version_number}
                 </Link>
               )}
-              <ButtonLink href={`/professor/progress/${draft.course.course_id}`}>Course progress</ButtonLink>
+              <ButtonLink href={PATHS.PROFESSOR.PROGRESS(draft.course.course_id)}>Course progress</ButtonLink>
             </div>
           </div>
         </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { PATHS } from "@/src/config/paths";
 import { Button, ButtonLink } from "@/src/components/ui/button";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { PageHeader } from "@/src/components/ui/page-header";
@@ -20,7 +21,7 @@ export default function CourseProgressError({ retry }: { retry: () => void }) {
             {pending && <p role="status">Loading course progress…</p>}
             <div className={actions.actions}>
               <Button variant="primary" pending={pending} onClick={() => startTransition(retry)}>Try again</Button>
-              <ButtonLink href="/professor">Your courses</ButtonLink>
+              <ButtonLink href={PATHS.PROFESSOR.HOME}>Your courses</ButtonLink>
             </div>
           </EmptyState>
         </div>

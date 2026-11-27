@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PATHS } from "@/src/config/paths";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { createCourseForm } from "../schemas/create-course-draft.schema";
@@ -21,6 +22,6 @@ export async function createCourseDraft(form: FormData): Promise<CourseCreationR
   if (result.status === "error") return result;
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Draft creation could not be confirmed. Try again to recover the draft.");
-  revalidatePath("/professor");
+  revalidatePath(PATHS.PROFESSOR.HOME);
   return { status: "success", version_id: id };
 }

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { PATHS } from "@/src/config/paths";
 import { createClient } from "@/src/infrastructure/supabase/server";
 import { PASSWORD_LENGTH_MESSAGE } from "@/src/features/accounts/authentication/password/schemas/password.schema";
 import { registrationSchema } from "../schemas/registration.schema";
@@ -50,5 +51,5 @@ export async function register(_previous: RegisterResult, form: FormData): Promi
   }
 
   await startConfirmationCooldown();
-  redirect("/confirm-email");
+  redirect(PATHS.AUTH.CONFIRM_EMAIL);
 }

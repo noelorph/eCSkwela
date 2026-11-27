@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import type { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
@@ -28,7 +29,6 @@ function ProgressCount({ label, done, total, showBar }: { label: string; done: n
 }
 
 function FeaturedCourse({ course, progress }: { course: HomeEnrollment; progress: HomeCourseProgress | null }) {
-  const path = `/student/courses/${course.id}`;
   const titleId = `course-${course.id}`;
   const lessons = progress?.lessons ?? [];
   const assessments = progress?.assessments ?? [];
@@ -63,17 +63,16 @@ function FeaturedCourse({ course, progress }: { course: HomeEnrollment; progress
         </div>
       )}
       <div className={actions.actions}>
-        <Link href={`${path}/learn?lesson=resume`} data-phase-one-action="primary" aria-describedby={titleId}>
+        <Link href={`${PATHS.STUDENT.COURSE_LEARN(course.id)}?lesson=resume`} data-phase-one-action="primary" aria-describedby={titleId}>
           Continue learning<Icon name="arrow" size={16} />
         </Link>
-        <Link href={`${path}/progress`} data-phase-one-action="secondary" aria-describedby={titleId}>Course progress</Link>
+        <Link href={PATHS.STUDENT.COURSE_PROGRESS(course.id)} data-phase-one-action="secondary" aria-describedby={titleId}>Course progress</Link>
       </div>
     </div>
   );
 }
 
 function CourseRow({ course }: { course: HomeEnrollment }) {
-  const path = `/student/courses/${course.id}`;
   const titleId = `course-${course.id}`;
   return (
     <li className={styles.courseRow}>
@@ -83,13 +82,13 @@ function CourseRow({ course }: { course: HomeEnrollment }) {
       </div>
       <div className={styles.courseRowLinks}>
         {isStudyPaused(course) ? (
-          <Link href={path} className={text.textLink} aria-describedby={titleId}>Course details</Link>
+          <Link href={PATHS.STUDENT.COURSE(course.id)} className={text.textLink} aria-describedby={titleId}>Course details</Link>
         ) : (
-          <Link href={`${path}/learn?lesson=resume`} className={text.textLink} aria-describedby={titleId}>
+          <Link href={`${PATHS.STUDENT.COURSE_LEARN(course.id)}?lesson=resume`} className={text.textLink} aria-describedby={titleId}>
             {course.completed ? "Review lessons" : "Continue learning"}
           </Link>
         )}
-        <Link href={`${path}/progress`} className={text.textLink} aria-describedby={titleId}>Course progress</Link>
+        <Link href={PATHS.STUDENT.COURSE_PROGRESS(course.id)} className={text.textLink} aria-describedby={titleId}>Course progress</Link>
       </div>
     </li>
   );
@@ -156,7 +155,7 @@ export function ResumePanel({ featured, progress, others }: {
       </div>
       {hasCourses && (
         <div className={panel.panelFooter}>
-          <Link href="/student/courses" className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
+          <Link href={PATHS.STUDENT.COURSES} className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
         </div>
       )}
     </section>

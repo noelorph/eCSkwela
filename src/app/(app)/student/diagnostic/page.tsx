@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { startDiagnostic } from "@/src/features/assessments/actions/start-diagnostic";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
@@ -35,7 +36,7 @@ async function Diagnostic() {
   const next = diagnosticNextAction(diagnostic);
 
   const nextAction = next && (next.kind === "resume" ? (
-    <ButtonLink href={`/student/attempts/${next.attemptId}`} variant={next.variant}>{next.label}</ButtonLink>
+    <ButtonLink href={PATHS.STUDENT.ATTEMPT(next.attemptId)} variant={next.variant}>{next.label}</ButtonLink>
   ) : version && (
     <CourseActionForm action={startDiagnostic} fields={{ version_id: version.id }} variant={next.variant} showSpinner
       label={next.label} pendingLabel="Starting diagnostic…" />
@@ -59,7 +60,7 @@ async function Diagnostic() {
                 {latest.submitted_at && <p className={text.meta}>Submitted <AssessmentDate date={latest.submitted_at} /></p>}
               </div>
               <div className={actions.actions}>
-                <ButtonLink href={`/student/attempts/${latest.id}`} variant="primary">View latest result</ButtonLink>
+                <ButtonLink href={PATHS.STUDENT.ATTEMPT(latest.id)} variant="primary">View latest result</ButtonLink>
                 {nextAction}
               </div>
             </div>
@@ -111,7 +112,7 @@ async function Diagnostic() {
         </section>
       )}
       <div className={actions.actions}>
-        <ButtonLink href="/student" variant={version ? "secondary" : "primary"}>
+        <ButtonLink href={PATHS.STUDENT.HOME} variant={version ? "secondary" : "primary"}>
           <Icon name="arrow-left" size={16} />Back to dashboard
         </ButtonLink>
       </div>

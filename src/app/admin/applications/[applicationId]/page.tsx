@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { PATHS } from "@/src/config/paths";
 import { loadReviewApplication } from "@/src/features/accounts/applications/review/queries/load-review-application.server";
 import { readAdministratorAccess } from "@/src/features/accounts/applications/review/queries/read-administrator-access.server";
 import { PageHeader } from "@/src/components/ui/page-header";
@@ -28,10 +29,10 @@ async function ApplicationDetail({ params }: { params: Params }) {
   const id = z.uuid().safeParse((await params).applicationId);
   if (!id.success) notFound();
   const current = await readAdministratorAccess();
-  if (current.status === "sign-in-required") redirect(`/sign-in?session=${current.reason}`);
+  if (current.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${current.reason}`);
   if (current.status === "denied") {
     if (current.reason === "provider-unavailable") return <ApplicationUnavailable />;
-    redirect("/restricted");
+    redirect(PATHS.ACCOUNT.RESTRICTED);
   }
 
   let review: Awaited<ReturnType<typeof loadReviewApplication>>;
@@ -40,7 +41,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
   } catch {
     return <ApplicationUnavailable />;
   }
-  if (review.status === "denied") redirect("/restricted");
+  if (review.status === "denied") redirect(PATHS.ACCOUNT.RESTRICTED);
   if (review.status === "missing") notFound();
   return <ApplicationRecord application={review.application} rejectionReason={review.rejectionReason} />;
 }

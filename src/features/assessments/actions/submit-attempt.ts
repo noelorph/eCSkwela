@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { PAGE_PATTERNS } from "@/src/config/page-patterns";
+import { PATHS } from "@/src/config/paths";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { attemptForm } from "../schemas/attempt-form.schema";
@@ -15,9 +16,9 @@ export async function submitAssessment(_previous: CourseActionState, form: FormD
       p_expected_answer_revision: input.answer_revision,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/student");
-  revalidatePath("/student/diagnostic");
-  revalidatePath(PAGE_PATTERNS.STUDENT.ATTEMPT, "page");
+  revalidatePath(PATHS.STUDENT.HOME);
+  revalidatePath(PATHS.STUDENT.DIAGNOSTIC);
+  revalidatePath(PATHS.STUDENT.ATTEMPT(result.input.attempt_id));
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_LEARN, "page");
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_PROGRESS, "page");

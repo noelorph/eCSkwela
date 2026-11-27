@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { PAGE_PATTERNS } from "@/src/config/page-patterns";
+import { PATHS } from "@/src/config/paths";
 import { actionFailure, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { courseChangedMessage } from "../../shared/course-change-message";
@@ -27,8 +28,8 @@ export async function enrollInCourse(_previous: CourseActionState, form: FormDat
     return actionFailure("UNAVAILABLE", "Enrollment could not be confirmed. Reload to check your course.");
   }
 
-  revalidatePath("/student");
-  revalidatePath("/student/courses");
+  revalidatePath(PATHS.STUDENT.HOME);
+  revalidatePath(PATHS.STUDENT.COURSES);
   revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
-  redirect(`/student/courses/${enrollment.data.course_id}/learn`);
+  redirect(PATHS.STUDENT.COURSE_LEARN(enrollment.data.course_id));
 }

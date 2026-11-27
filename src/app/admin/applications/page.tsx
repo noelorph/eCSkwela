@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { PATHS } from "@/src/config/paths";
 import { loadReviewApplications } from "@/src/features/accounts/applications/review/queries/load-review-applications.server";
 import { readAdministratorAccess } from "@/src/features/accounts/applications/review/queries/read-administrator-access.server";
 import { PageHeader } from "@/src/components/ui/page-header";
@@ -23,10 +24,10 @@ export default function ApplicationsPage({ searchParams }: PageProps<"/admin/app
 async function ApplicationList({ query }: { query: PageProps<"/admin/applications">["searchParams"] }) {
   await connection();
   const current = await readAdministratorAccess();
-  if (current.status === "sign-in-required") redirect(`/sign-in?session=${current.reason}`);
+  if (current.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${current.reason}`);
   if (current.status === "denied") {
     if (current.reason === "provider-unavailable") return <ApplicationsUnavailable />;
-    redirect("/restricted");
+    redirect(PATHS.ACCOUNT.RESTRICTED);
   }
 
   const { page, decided } = await query;
@@ -45,7 +46,7 @@ async function ApplicationList({ query }: { query: PageProps<"/admin/application
   } catch {
     return <ApplicationsUnavailable />;
   }
-  if (!applications) redirect("/restricted");
+  if (!applications) redirect(PATHS.ACCOUNT.RESTRICTED);
 
   return <ApplicationQueue applications={applications} currentPage={currentPage} decision={decision} />;
 }

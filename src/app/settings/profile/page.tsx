@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { PATHS } from "@/src/config/paths";
 import { AppShell } from "@/src/app/_components/app-shell";
 import { PublicFrame } from "@/src/app/_components/public-frame";
 import { SidebarIdentity } from "@/src/app/_components/sidebar-identity";
@@ -32,7 +33,7 @@ export default function ProfilePage() {
 async function ProfileFrame() {
   await connection();
   const result = await readCurrentAccess();
-  if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${result.reason}`);
   const content: ReactNode = (
     <div className={styles.workspace}>
       <PageHeader title="Profile settings" description="Your name, account details and password." />

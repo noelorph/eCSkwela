@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { PATHS } from "@/src/config/paths";
 import { emailLinkStyles } from "./email-link-styles";
 
 const tokenHashSchema = z.string().regex(/^(pkce_)?[0-9a-f]{56}$/i);
@@ -24,7 +25,7 @@ function readToken(params: URLSearchParams, flow: Flow): string | null {
 export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
   const token = readToken(new URL(request.url).searchParams, flow);
   const confirmation = flow === "signup";
-  if (!token) return emailLinkRedirect(confirmation ? "/confirm-email/invalid" : "/reset-password/invalid");
+  if (!token) return emailLinkRedirect(confirmation ? PATHS.AUTH.CONFIRM_EMAIL_INVALID : PATHS.AUTH.RESET_PASSWORD_INVALID);
 
   const button = confirmation ? "Confirm email" : "Continue to reset password";
   const title = confirmation ? "Confirm your email" : "Reset your password";

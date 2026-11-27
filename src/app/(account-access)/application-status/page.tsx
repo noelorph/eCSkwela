@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { PATHS, ROLE_HOME } from "@/src/config/paths";
 import { SignOutForm } from "@/src/features/accounts/authentication/sessions/components/sign-out-form";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "@/src/features/accounts/applications/status/components/refresh-status-button";
@@ -41,9 +42,9 @@ export default function ApplicationStatusPage() {
 async function ApplicationStatus() {
   await connection();
   const result = await readApplicationStatus();
-  if (result.status === "sign-in-required") redirect(`/sign-in?session=${result.reason}`);
+  if (result.status === "sign-in-required") redirect(`${PATHS.AUTH.SIGN_IN}?session=${result.reason}`);
   if (result.status === "provider-unavailable") return <StatusUnavailable />;
-  if (result.status === "denied") redirect("/restricted");
+  if (result.status === "denied") redirect(PATHS.ACCOUNT.RESTRICTED);
   const { requested_role: requestedRole, status, approved_role: role, rejection_reason: reason } = result.application;
 
   return (
@@ -70,7 +71,7 @@ async function ApplicationStatus() {
       {reason && <p className={styles.reason}>{reason}</p>}
       <div className={styles.actions}>
         {role ? (
-          <ButtonLink variant="primary" href={`/${role}`}>Continue</ButtonLink>
+          <ButtonLink variant="primary" href={ROLE_HOME[role]}>Continue</ButtonLink>
         ) : (
           <form data-phase-one-action="primary" action={refreshApplicationStatus}>
             <RefreshStatusButton />

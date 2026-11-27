@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PATHS } from "@/src/config/paths";
 import { startAssessment } from "@/src/features/assessments/actions/start-attempt";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
@@ -44,15 +45,15 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
   if (!studyRecord) {
     const course = await readStudentCourse(courseId);
     if (course?.enrollment && course.availability === "unpublished") {
-      redirect(`/student/courses/${course.id}`);
+      redirect(PATHS.STUDENT.COURSE(course.id));
     }
     notFound();
   }
   const { course, enrollment, lessons, assessments } = studyRecord;
-  const path = `/student/courses/${course.id}`;
+  const learnPath = PATHS.STUDENT.COURSE_LEARN(course.id);
   const isResume = requestedLesson === "resume";
   if (isResume && studyRecord.resume_lesson_id) {
-    redirect(`${path}/learn?lesson=${studyRecord.resume_lesson_id}`);
+    redirect(`${learnPath}?lesson=${studyRecord.resume_lesson_id}`);
   }
   const selected = requestedLesson === undefined || isResume ? 0 : lessons.findIndex(({ id }) => id === requestedLesson);
   const lesson = lessons[selected];
@@ -63,8 +64,8 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
   return (
     <>
       <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={path} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href={`${path}/progress`} className={text.textLink}>Course progress</Link>
+        <Link href={PATHS.STUDENT.COURSE(course.id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
+        <Link href={PATHS.STUDENT.COURSE_PROGRESS(course.id)} className={text.textLink}>Course progress</Link>
       </nav>
       {/* The lesson heading takes focus when a lesson is open, so the course title is a plain h1 then. */}
       <div className={styles.group}>
@@ -92,10 +93,10 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
             {(previous || next) && (
               <nav aria-label="Adjacent lessons" className={study.adjacent}>
                 {previous && (
-                  <ButtonLink href={`${path}/learn?lesson=${previous.id}`}><Icon name="arrow-left" size={16} />Previous</ButtonLink>
+                  <ButtonLink href={`${learnPath}?lesson=${previous.id}`}><Icon name="arrow-left" size={16} />Previous</ButtonLink>
                 )}
                 {next && (
-                  <ButtonLink href={`${path}/learn?lesson=${next.id}`} data-next="">Next<Icon name="arrow" size={16} /></ButtonLink>
+                  <ButtonLink href={`${learnPath}?lesson=${next.id}`} data-next="">Next<Icon name="arrow" size={16} /></ButtonLink>
                 )}
               </nav>
             )}
@@ -107,7 +108,7 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
             </div>
           </section>
         )}
-        {lesson && <LessonOutline lessons={lessons} currentId={lesson.id} path={path} />}
+        {lesson && <LessonOutline lessons={lessons} currentId={lesson.id} courseId={course.id} />}
         {assessments.length > 0 && (
           <div className={study.assessments}>
             {assessments.map((assessment) => (
@@ -126,7 +127,7 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
                   </dl>
                   <div className={actions.actions}>
                     {assessment.in_progress && assessment.attempt_id ? (
-                      <ButtonLink href={`/student/attempts/${assessment.attempt_id}`} variant="primary">Resume assessment</ButtonLink>
+                      <ButtonLink href={PATHS.STUDENT.ATTEMPT(assessment.attempt_id)} variant="primary">Resume assessment</ButtonLink>
                     ) : assessment.remaining_attempts === 0 ? <p className={text.meta}>No attempts remaining.</p> : (
                       <CourseActionForm action={startAssessment} label="Start assessment" pendingLabel="Starting assessment…"
                         disabled={!assessment.policy} showSpinner

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/src/config/paths";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
@@ -15,7 +16,7 @@ export function BadgesStrip({ badges }: { badges: ReadonlyArray<HomeBadge> }) {
           <h2 id="badges-heading"><Icon name="award" />Earned badges</h2>
           <span className={styles.count}>{badges.length}<span className="sr-only"> earned</span></span>
         </div>
-        <Link href="/student/courses?view=saved" className={text.textLink}><Icon name="saved" size={16} />Saved courses</Link>
+        <Link href={`${PATHS.STUDENT.COURSES}?view=saved`} className={text.textLink}><Icon name="saved" size={16} />Saved courses</Link>
       </div>
       <div className={panel.panelBody}>
         {badges.length ? (
