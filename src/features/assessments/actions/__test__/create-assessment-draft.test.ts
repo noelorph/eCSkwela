@@ -6,7 +6,7 @@ import { createAssessmentDraft } from "../create-assessment-draft";
 const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess }));
 
 const professorId = "dadbfbcc-16c8-47c1-8a91-1ca5c3bcc82d";
 const versionId = "3d10fc69-40a8-4d85-8ca3-0deee53bd51f";

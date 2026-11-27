@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import { readAllCourseData } from "../../shared/queries/course-reads.server";
 import { COURSE_SUMMARY_FIELDS } from "./course-summary-fields";

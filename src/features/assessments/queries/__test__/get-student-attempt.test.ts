@@ -3,7 +3,7 @@ import { readStudentAttempt } from "../get-student-attempt.server";
 
 const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess }));
 
 test("NFR-SEC-01 denies professors access to student attempts", async () => {
   const from = vi.fn();

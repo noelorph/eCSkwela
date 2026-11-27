@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
-import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { PageFallback } from "@/src/components/ui/page-fallback";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { listProfessorCourses } from "@/src/features/courses/authoring/queries/list-professor-courses.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { CreateCourseDialog } from "@/src/features/courses/authoring/components/create-course-dialog";
 import { ProfessorCourses } from "@/src/features/courses/authoring/components/professor-courses";
 

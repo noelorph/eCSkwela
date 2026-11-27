@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { SignOutForm } from "@/src/features/accounts/authentication/sign-out-form";
-import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { SignOutForm } from "@/src/features/accounts/authentication/sessions/components/sign-out-form";
+import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import { ButtonLink } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
-import styles from "@/src/features/accounts/applications/application-status.module.css";
+import styles from "@/src/features/accounts/applications/status/components/application-status.module.css";
 
 export const metadata = { title: "Account access restricted" };
 

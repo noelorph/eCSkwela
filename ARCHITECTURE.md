@@ -77,7 +77,7 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 
 | Directory | What lives here |
 | --- | --- |
-| [accounts](src/features/accounts) | Current access checks, sign-in and MFA, registration and application review, profile settings. |
+| [accounts](src/features/accounts) | [Authentication](src/features/accounts/authentication) handles sign-in, MFA, passwords and sessions. [Applications](src/features/accounts/applications) contains registration, applicant status and administrator review. [Profile](src/features/accounts/profile) owns account settings, and [access](src/features/accounts/access) checks the current session and role for protected operations. |
 | [courses](src/features/courses) | [Catalogue](src/features/courses/catalogue) for published listings and details, [authoring](src/features/courses/authoring) for professor drafts and publication, and [imports](src/features/courses/imports) for source uploads and review. Reusable course components, queries, mutations, schemas, and types live in [shared](src/features/courses/shared). |
 | [assessments](src/features/assessments) | Assessment authoring and policy, questions, attempt actions and results, baseline diagnostics. |
 | [learning](src/features/learning) | Bookmarks and enrollment, pinned lesson study, completion, badges and professor progress views. |
@@ -85,7 +85,11 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 | [infrastructure](src/infrastructure) | Supabase clients and generated schema types, private file adapters and format inspection, processing contracts and CPU coordination. |
 | [worker](worker), [migrations](supabase/migrations), [scripts](scripts) | Node queue consumer and extraction threads, chronological database history, operator and release commands. |
 
-For example, a profile edit enters through the [settings page](<src/app/(account)/settings/profile/page.tsx>). The [profile feature](src/features/accounts/profile) contains the form, schema, Server Action, database operation and unit tests. An assessment submission enters through [the submission action](src/features/assessments/actions/submit-attempt.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
+The [profile settings page](<src/app/(account)/settings/profile/page.tsx>) loads the current name through the [profile query](src/features/accounts/profile/queries/read-profile.server.ts). The [edit form](src/features/accounts/profile/components/profile-form.tsx) submits to the [save action](src/features/accounts/profile/actions/save-profile.ts). The [name mutation](src/features/accounts/profile/mutations/save-profile-name.server.ts) validates the name, checks current access, and updates the owner's profile. Its focused tests live in [mutations/__test__](src/features/accounts/profile/mutations/__test__).
+
+For application decisions, the administrator's [review form](src/features/accounts/applications/review/components/decision-dialog.tsx) submits to the [review action](src/features/accounts/applications/review/actions/review-application.ts). The [decision mutation](src/features/accounts/applications/review/mutations/decide-review-application.server.ts) calls the transactional RPC. The applicant sees the recorded outcome through the [status query](src/features/accounts/applications/status/queries/read-application-status.server.ts).
+
+An assessment submission enters through [the submission action](src/features/assessments/actions/submit-attempt.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
 
 ## Foundation and access in Phase 1
 

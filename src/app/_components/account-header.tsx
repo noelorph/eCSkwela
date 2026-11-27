@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { requireCurrentAccess } from "@/src/features/accounts/access/require-current-access";
-import { AccountMenu } from "@/src/features/accounts/account-menu";
+import { requireCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
+import { AccountMenu } from "@/src/features/accounts/components/account-menu";
 
 export async function AccountHeader() {
   await connection();

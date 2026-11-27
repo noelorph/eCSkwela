@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
-import { readCurrentAccess, requireCurrentAccess } from "../../src/features/accounts/access/require-current-access";
-import { readMfaState, verifyTotp } from "../../src/features/accounts/authentication/mfa/mfa";
-import { getSignInDestination } from "../../src/features/accounts/authentication/sign-in";
+import { readCurrentAccess, requireCurrentAccess } from "../../src/features/accounts/access/queries/read-current-access.server";
+import { readMfaState } from "../../src/features/accounts/authentication/mfa/queries/read-mfa-state.server";
+import { verifyTotp } from "../../src/features/accounts/authentication/mfa/mutations/verify-totp.server";
+import { getSignInDestination } from "../../src/features/accounts/authentication/sign-in/queries/get-sign-in-destination.server";
 import { authenticatorCode } from "../support/authenticator-code";
 import {
   assertHostedTestConfiguration,

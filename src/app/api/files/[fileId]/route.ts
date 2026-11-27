@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import { documentFormat } from "@/src/infrastructure/files/document-format";
 import { documentAttachment } from "@/src/infrastructure/files/pdf";
 import { boundStorageResponse, fileError, PRIVATE_FILE_HEADERS, unavailableFile } from "@/src/infrastructure/files/responses";

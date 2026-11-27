@@ -1,12 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { readCourseDraft } from "../get-course-draft.server";
 import { listProfessorCourses } from "../list-professor-courses.server";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/features/accounts/access/course-access", () => ({ readCourseAccess: vi.fn() }));
+vi.mock("@/src/features/accounts/access/queries/read-course-access.server", () => ({ readCourseAccess: vi.fn() }));
 
 const professorId = "946ac849-7c35-4459-b923-9819862f5d4e";
 const versionId = "0f18659a-4223-4620-846a-63f68ba06344";

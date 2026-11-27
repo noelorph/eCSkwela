@@ -8,7 +8,7 @@ const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }))
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess }));
 
 const courseId = "98a294c3-1168-43a5-b473-67171eac4151";
 const enrollmentId = "a45453d6-7931-4bb9-9dcb-08a734785fee";

@@ -2,13 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
+import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { PageHeader } from "@/src/components/ui/page-header";
 import panel from "@/src/components/ui/panel.module.css";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 
 export const metadata = { title: "Administrator home" };
 

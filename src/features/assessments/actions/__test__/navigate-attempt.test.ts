@@ -5,7 +5,7 @@ import { navigateAssessment } from "../navigate-attempt";
 const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess }));
 
 const attemptId = "e21280dd-1234-4567-8abc-123456789abc";
 const studentId = "cdb59251-12cd-4c1b-8fdb-9c297a131c9b";

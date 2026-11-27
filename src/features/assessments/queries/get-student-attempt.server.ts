@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { readAssessmentPolicy, readDiagnosticPolicy } from "../schemas/assessment-policy.schema";
 import { readQuestions } from "./get-assessment-questions.server";
 import { resultFields, attemptResult, remainingAttempts } from "./get-attempt-results.server";

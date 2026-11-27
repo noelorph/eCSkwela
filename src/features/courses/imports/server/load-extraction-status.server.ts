@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { CurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import type { CurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
 import type { Database } from "@/src/infrastructure/supabase/database.types";

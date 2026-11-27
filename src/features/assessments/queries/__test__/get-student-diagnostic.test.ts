@@ -6,7 +6,7 @@ import { readStudentDiagnostic } from "../get-student-diagnostic.server";
 
 const { readCurrentAccess } = vi.hoisted(() => ({ readCurrentAccess: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess }));
 
 const studentId = "cdb59251-12cd-4c1b-8fdb-9c297a131c9b";
 const version = {

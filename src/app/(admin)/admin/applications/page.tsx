@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { loadReviewApplications, readAdministratorAccess } from "@/src/features/accounts/applications/applications";
+import { loadReviewApplications } from "@/src/features/accounts/applications/review/queries/load-review-applications.server";
+import { readAdministratorAccess } from "@/src/features/accounts/applications/review/queries/read-administrator-access.server";
 import { PageHeader } from "@/src/components/ui/page-header";
-import { ApplicationQueue, ApplicationsLoading, ApplicationsUnavailable, PAGE_SIZE } from "@/src/features/accounts/applications/application-queue";
+import { ApplicationQueue, ApplicationsLoading, ApplicationsUnavailable, PAGE_SIZE } from "@/src/features/accounts/applications/review/components/application-queue";
 
 export const metadata = { title: "Pending applications" };
 

@@ -7,7 +7,7 @@ Applies to the application and worker. See [CODING_STANDARDS.md](CODING_STANDARD
 - Write new application and worker code in `.ts`; use `.tsx` when the file contains JSX.
 - Preserve [tsconfig.json](../../tsconfig.json), including `strict: true`. Fix errors without weakening checks or enabling `ignoreBuildErrors`.
 - Use ES module imports and `import type` for imports used only as types. Prefer named exports; keep default exports where Next.js requires them.
-- Use relative imports nearby. The `@/*` alias maps to the repository root: use paths such as `@/src/features/accounts/access/require-current-access` when crossing feature boundaries. TypeScript paths do not rewrite runtime imports; verify worker alias support separately.
+- Use relative imports nearby. The `@/*` alias maps to the repository root: use paths such as `@/src/features/accounts/access/queries/read-current-access.server` when crossing feature boundaries. TypeScript paths do not rewrite runtime imports; verify worker alias support separately.
 - Use the installed Next.js route helpers, such as `LayoutProps`, when applicable. Generate framework types before standalone type checking; never hand-edit `next-env.d.ts` or `.next/types`.
 
 ## Types that explain the data

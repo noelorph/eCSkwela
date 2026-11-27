@@ -1,6 +1,6 @@
 import Link from "next/link";
 import text from "@/src/components/ui/text.module.css";
-import { MfaPanel, MfaView, RecoveryGuidance } from "@/src/features/accounts/authentication/mfa/view";
+import { MfaPanel, MfaView, RecoveryGuidance } from "@/src/features/accounts/authentication/mfa/components/mfa-view";
 
 export const metadata = { title: "Authenticator recovery" };
 

@@ -2,13 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
 import { GET as getImport } from "@/src/app/api/authoring/jobs/[jobId]/route";
 import { GET as getLatestImport } from "@/src/app/api/authoring/jobs/route";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { cancelCourseImport } from "../actions/cancel-course-import";
 import { retryCourseImport } from "../actions/retry-course-import";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess: vi.fn() }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: vi.fn() }));
 
 const draftId = "464e4d29-2c2a-46b3-bc2c-c165f0947afa";
 const courseId = "3d10fc69-40a8-4d85-8ca3-0deee53bd51f";

@@ -1,8 +1,8 @@
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { requireCurrentAccess } from "@/src/features/accounts/access/require-current-access";
-import { readProfile } from "@/src/features/accounts/profile/profile.server";
+import { requireCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
+import { readProfile } from "@/src/features/accounts/profile/queries/read-profile.server";
 import { AccountIdentity, type ShellAccount } from "./app-shell";
 import { initials } from "./initials";
 

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { AuthApiError, createClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
-import { changeAccountPassword } from "../../src/features/accounts/authentication/change-password";
-import { revokeCurrentSession } from "../../src/features/accounts/authentication/revoke-session";
+import { changeAccountPassword } from "../../src/features/accounts/authentication/password/mutations/change-account-password.server";
+import { revokeCurrentSession } from "../../src/features/accounts/authentication/sessions/mutations/revoke-current-session.server";
 import {
   assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRecoveryToken,
   createFixtureRunId, createFixtureUser, deleteFixtureUser,

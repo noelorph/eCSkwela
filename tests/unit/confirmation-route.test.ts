@@ -9,7 +9,7 @@ const { createIsolatedAuthClient, beginPasswordRecovery } = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/infrastructure/supabase/server", () => ({ createIsolatedAuthClient }));
-vi.mock("@/src/features/accounts/authentication/password-recovery", () => ({
+vi.mock("@/src/features/accounts/authentication/password/recovery/password-recovery.server", () => ({
   beginPasswordRecovery,
   recoveryCookie: "ecskwela-password-recovery",
   recoveryCookiePath: "/reset-password",

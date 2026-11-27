@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isAuthProviderUnavailable, readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
+import { isAuthProviderUnavailable } from "@/src/infrastructure/supabase/provider-errors";
 import { readBoundedBody } from "@/src/infrastructure/files/bounded-body";
 import { isLessonMedia, MEDIA_MAX_BYTES, readMediaUpload } from "@/src/infrastructure/files/media";
 import { isSameOrigin } from "@/src/infrastructure/files/pdf";

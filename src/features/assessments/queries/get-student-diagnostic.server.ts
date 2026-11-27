@@ -1,7 +1,7 @@
 import "server-only";
 
 import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { diagnosticVersion, type DiagnosticVersion } from "../schemas/diagnostic-version.schema";
 
 type DiagnosticResult = {

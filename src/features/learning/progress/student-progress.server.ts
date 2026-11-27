@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import { readStudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import type { StudentPrerequisite, StudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";

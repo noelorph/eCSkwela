@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 
 const rosterRowSchema = z.object({

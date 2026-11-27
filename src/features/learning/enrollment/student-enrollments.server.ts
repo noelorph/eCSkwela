@@ -1,7 +1,7 @@
 import "server-only";
 
 import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import {
   currentVersion, pinnedVersion, completionRelation, activityRelations,

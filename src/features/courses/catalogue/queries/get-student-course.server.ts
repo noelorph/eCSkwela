@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Database, Tables } from "@/src/infrastructure/supabase/database.types";
 import { readAllCourseData, readCourseData } from "../../shared/queries/course-reads.server";
 import {

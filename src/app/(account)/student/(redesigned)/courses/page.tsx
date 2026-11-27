@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
-import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import { listStudentCourses } from "@/src/features/courses/catalogue/queries/list-student-courses.server";

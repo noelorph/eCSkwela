@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AccountMenu } from "@/src/features/accounts/account-menu";
+import { AccountMenu } from "@/src/features/accounts/components/account-menu";
 import { Icon } from "@/src/components/ui/icon";
 import { NavDrawer } from "./nav-drawer";
 import { AppBrand, NavLinks } from "./nav-links";

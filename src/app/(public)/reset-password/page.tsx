@@ -2,11 +2,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import { Notice } from "@/src/components/ui/notice";
 import { RetryButton } from "@/src/components/ui/retry-button";
-import { readPasswordRecoveryForm, recoveryCookie } from "@/src/features/accounts/authentication/password-recovery";
-import { ResetForm } from "@/src/features/accounts/authentication/reset-form";
+import { readPasswordRecoveryForm, recoveryCookie } from "@/src/features/accounts/authentication/password/recovery/password-recovery.server";
+import { ResetForm } from "@/src/features/accounts/authentication/password/components/reset-form";
 
 export const metadata = { title: "Choose a new password" };
 

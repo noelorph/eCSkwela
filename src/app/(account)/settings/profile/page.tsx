@@ -4,17 +4,17 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/src/app/_components/app-shell";
 import { PublicFrame } from "@/src/app/_components/public-frame";
 import { SidebarIdentity } from "@/src/app/_components/sidebar-identity";
-import { readCurrentAccess, type AccessResult } from "@/src/features/accounts/access/require-current-access";
-import { readProfile } from "@/src/features/accounts/profile/profile.server";
-import { AccountFacts } from "@/src/features/accounts/profile/account-facts";
-import { ChangePasswordForm } from "@/src/features/accounts/authentication/change-password-form";
-import { ProfileForm } from "@/src/features/accounts/profile/profile-form";
+import { readCurrentAccess, type AccessResult } from "@/src/features/accounts/access/queries/read-current-access.server";
+import { readProfile } from "@/src/features/accounts/profile/queries/read-profile.server";
+import { AccountFacts } from "@/src/features/accounts/profile/components/account-facts";
+import { ChangePasswordForm } from "@/src/features/accounts/authentication/password/components/change-password-form";
+import { ProfileForm } from "@/src/features/accounts/profile/components/profile-form";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import panel from "@/src/components/ui/panel.module.css";
-import styles from "@/src/features/accounts/profile/profile.module.css";
+import styles from "@/src/features/accounts/profile/components/profile.module.css";
 
 export const metadata = { title: "Profile settings" };
 

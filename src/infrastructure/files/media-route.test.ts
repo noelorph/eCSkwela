@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   storageFetch: vi.fn(),
   storageKey: vi.fn(),
 }));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess: mocks.access }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: mocks.access }));
 vi.mock("@/src/infrastructure/supabase/privileged", () => ({ fetchPrivateCourseObject: mocks.storageFetch }));
 
 vi.mock("./storage", () => ({ readAuthorizedMediaObjectKey: mocks.storageKey }));

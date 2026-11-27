@@ -1,6 +1,6 @@
 import { createServerClient, isChunkLike, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthProviderUnavailable, isTerminalAuthSessionError } from "@/src/features/accounts/access/provider-errors";
+import { isAuthProviderUnavailable, isTerminalAuthSessionError } from "@/src/infrastructure/supabase/provider-errors";
 import { authCookieName, hasSessionCookie, SESSION_REFRESH_HEADER, sessionCookieOptions } from "./infrastructure/supabase/session-cookies";
 
 export async function proxy(request: NextRequest) {

@@ -1,8 +1,8 @@
 import "server-only";
 
 import type { ZodType } from "zod";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
-import type { CurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
+import type { CurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import { actionFailure } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import type { ImportError } from "@/src/infrastructure/processing/import-contract";
 

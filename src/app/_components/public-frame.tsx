@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "@/src/features/accounts/authentication/public-frame.module.css";
+import styles from "@/src/features/accounts/authentication/components/public-frame.module.css";
 import shell from "./app-shell.module.css";
 
 export function PublicFrame({ children }: { children: ReactNode }) {

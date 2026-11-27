@@ -1,8 +1,8 @@
 import "server-only";
 
 import { z } from "zod";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
-import type { CourseRole, CourseClient } from "@/src/features/accounts/access/course-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
+import type { CourseRole, CourseClient } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { DatabaseResponse } from "../queries/course-reads.server";
 import type { CourseActionState } from "../types/action-state";
 

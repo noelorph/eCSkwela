@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Database, Tables } from "@/src/infrastructure/supabase/database.types";
 
 export const resultFields = "id, attempt_number, submitted_at, correct_count, question_count, passed";

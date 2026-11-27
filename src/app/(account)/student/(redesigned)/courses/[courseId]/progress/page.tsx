@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
-import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
 import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { CourseBadge } from "@/src/features/learning/progress/course-badge";

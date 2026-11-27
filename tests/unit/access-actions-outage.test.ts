@@ -1,12 +1,12 @@
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
-import { verifyAuthenticator } from "@/src/features/accounts/authentication/mfa/actions";
-import { reviewApplication } from "@/src/features/accounts/applications/applications-actions";
-import { changePassword } from "@/src/features/accounts/authentication/password-actions";
-import { saveProfile } from "@/src/features/accounts/profile/actions";
-import { signIn } from "@/src/features/accounts/authentication/sign-in-actions";
-import { changeAccountPassword } from "@/src/features/accounts/authentication/change-password";
-import { saveProfileName } from "@/src/features/accounts/profile/profile.server";
+import { verifyAuthenticator } from "@/src/features/accounts/authentication/mfa/actions/verify-authenticator";
+import { reviewApplication } from "@/src/features/accounts/applications/review/actions/review-application";
+import { changePassword } from "@/src/features/accounts/authentication/password/actions/change-password";
+import { saveProfile } from "@/src/features/accounts/profile/actions/save-profile";
+import { signIn } from "@/src/features/accounts/authentication/sign-in/actions/sign-in";
+import { changeAccountPassword } from "@/src/features/accounts/authentication/password/mutations/change-account-password.server";
+import { saveProfileName } from "@/src/features/accounts/profile/mutations/save-profile-name.server";
 
 const { createClient, hasAuthSessionCookie, redirect } = vi.hoisted(() => ({
   createClient: vi.fn(),

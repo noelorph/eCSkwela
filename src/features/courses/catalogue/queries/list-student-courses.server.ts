@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { readAllCourseData } from "../../shared/queries/course-reads.server";
 import { currentVersion } from "./course-selection";
 import type { StudentCourse } from "./course-selection";

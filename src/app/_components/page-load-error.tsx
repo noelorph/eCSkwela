@@ -1,6 +1,6 @@
 import { PublicFrame } from "@/src/app/_components/public-frame";
 import { Button, buttonClass } from "@/src/components/ui/button";
-import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 
 export const pageLoadErrorTitle = "This page couldn’t load";
 

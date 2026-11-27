@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 
 export const metadata = { title: "Email confirmed" };
 

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AuthPanel } from "@/src/features/accounts/authentication/auth-panel";
+import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
 import { formClasses as form } from "@/src/components/ui/field";
 import { Notice } from "@/src/components/ui/notice";
 import text from "@/src/components/ui/text.module.css";
-import { RequestLinkButton } from "@/src/features/accounts/authentication/request-link-button";
+import { RequestLinkButton } from "@/src/features/accounts/authentication/password/components/request-link-button";
 
 export const metadata = { title: "This password reset link cannot be used" };
 

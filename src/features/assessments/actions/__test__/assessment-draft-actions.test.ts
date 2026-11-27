@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
+import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { deleteAssessmentDraft } from "../delete-assessment-draft";
 import { reviewAssessmentDraft } from "../review-assessment-draft";
@@ -9,7 +9,7 @@ import { saveAssessmentDraft } from "../save-assessment-draft";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/src/features/accounts/access/require-current-access", () => ({ readCurrentAccess: vi.fn() }));
+vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: vi.fn() }));
 
 const versionId = "464e4d29-2c2a-46b3-bc2c-c165f0947afa";
 const courseVersionId = "3d10fc69-40a8-4d85-8ca3-0deee53bd51f";

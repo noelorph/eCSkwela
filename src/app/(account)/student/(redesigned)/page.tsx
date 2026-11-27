@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
-import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
+import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
+import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { Icon } from "@/src/components/ui/icon";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { readStudentDiagnostic } from "@/src/features/assessments/queries/get-student-diagnostic.server";

@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { readAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
 import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { versionFields, enrollmentFields } from "@/src/features/courses/catalogue/queries/course-selection";
 import { readPrerequisites } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import { readStudentCourseBadge } from "@/src/features/learning/progress/badges.server";
