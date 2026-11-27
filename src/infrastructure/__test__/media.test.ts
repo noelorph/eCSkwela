@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { readAvcLengthSize } from "./avc-configuration";
-import { readBoundedBody } from "./bounded-body";
-import { isLessonMedia, MEDIA_MAX_BYTES, readMediaUpload } from "./media";
-import { readByteRange } from "./media-range";
+import { readAvcLengthSize } from "../files/avc-configuration";
+import { readBoundedBody } from "../files/bounded-body";
+import { isLessonMedia, MEDIA_MAX_BYTES, readMediaUpload } from "../files/media";
+import { readByteRange } from "../files/media-range";
 
 function uploadFormat(type: string, name: string) {
   const upload = readMediaUpload(new Headers({ "content-type": type, "x-file-name": name }));

@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
-import { reconcileExpiredCourseFileUploads } from "./file-reconciliation";
+import { reconcileExpiredCourseFileUploads } from "../file-reconciliation";
 
 const origin = "https://storage.example.invalid";
 const documentKey = "3ac0511e-15ec-4355-9d57-215ba546cef8/7a11f2e6-5a1b-4139-a632-d30dfca3cc49";

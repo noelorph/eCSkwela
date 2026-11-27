@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { runPdfSlot } from "./pdf-slot";
+import { runPdfSlot } from "../pdf-slot";
 
 test("the Node PDF slot extracts the labelled original with a physical page number", async () => {
-  const file = await readFile(new URL("../tests/fixtures/phase-03/readable-import.pdf", import.meta.url));
+  const file = await readFile(new URL("../../tests/fixtures/phase-03/readable-import.pdf", import.meta.url));
   const bytes = Uint8Array.from(file).buffer;
   const result = await runPdfSlot(bytes, AbortSignal.timeout(15_000));
   expect(result).toEqual({

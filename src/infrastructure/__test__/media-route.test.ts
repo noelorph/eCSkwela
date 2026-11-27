@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: mocks.access }));
 vi.mock("@/src/infrastructure/supabase/privileged", () => ({ fetchPrivateCourseObject: mocks.storageFetch }));
 
-vi.mock("./storage", () => ({ readAuthorizedMediaObjectKey: mocks.storageKey }));
+vi.mock("../files/storage", () => ({ readAuthorizedMediaObjectKey: mocks.storageKey }));
 
 const fileId = randomUUID();
 const lessonId = randomUUID();

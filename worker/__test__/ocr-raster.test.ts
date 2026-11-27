@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isBoundedOcrRaster } from "./ocr-raster";
+import { isBoundedOcrRaster } from "../ocr-raster";
 
 function pngHeader(width: number, height: number): Buffer {
   const bytes = Buffer.alloc(33);

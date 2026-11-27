@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { storeCourseFile } from "./storage";
+import { storeCourseFile } from "../files/storage";
 
 vi.mock("server-only", () => ({}));
 const provider = vi.hoisted(() => ({

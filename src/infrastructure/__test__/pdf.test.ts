@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { API_PATHS } from "@/src/config/api-paths";
-import { DOCUMENT_MAX_BYTES, isSameOrigin, readPdfBody, readPdfFilename } from "./pdf";
+import { DOCUMENT_MAX_BYTES, isSameOrigin, readPdfBody, readPdfFilename } from "../files/pdf";
 
 function requestFor(body: ReadableStream, headers?: HeadersInit, signal?: AbortSignal): Request {
   const init = { method: "POST", duplex: "half", body, headers, signal };

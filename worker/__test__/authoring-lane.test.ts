@@ -2,10 +2,10 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { expect, test } from "vitest";
-import { reserveAuthoringLane } from "./authoring-lane";
+import { reserveAuthoringLane } from "../authoring-lane";
 
 test("NFR-PERF-03 a competing process cannot enter the local lane while its parser uses CPU", async () => {
-  const entry = new URL("./authoring-lane.ts", import.meta.url);
+  const entry = new URL("../authoring-lane.ts", import.meta.url);
   const script = `
     import { Worker } from "node:worker_threads";
     import { reserveAuthoringLane } from ${JSON.stringify(entry.href)};
