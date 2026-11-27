@@ -27,6 +27,7 @@ const webServerOptions = [process.env.NODE_OPTIONS, `--import=${failurePreloader
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: "**/smoke/**",
   globalSetup: "./tests/support/hosted-setup.ts",
   outputDir: join("node_modules", ".cache", "playwright-results"),
   workers: 1,

@@ -51,4 +51,14 @@ jobs:
         run: npm run test:unit
 
       - name: Build
+        env:
+          # Anonymous smoke routes initialise the client without contacting Supabase.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_smoke_placeholder
         run: npm run build
+
+      - name: Install Chromium for smoke tests
+        run: npm exec --no -- playwright install --with-deps --only-shell chromium
+
+      - name: Run Chromium smoke tests
+        run: npm run test:e2e:smoke
