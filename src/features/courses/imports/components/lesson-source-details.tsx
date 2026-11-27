@@ -1,3 +1,4 @@
+import { API_PATHS } from "@/src/config/api-paths";
 import type { ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import text from "@/src/components/ui/text.module.css";
 
@@ -38,7 +39,7 @@ export function LessonSourceDetails({ sources }: { sources: readonly SavedSource
               {sourceLocation(source)} · {SOURCE_METHOD_LABELS[source.method]} · Confirmed revision {source.source_review_revision}
             </p>
             <p className="whitespace-pre-wrap">{source.confirmed_text}</p>
-            <a className={`${text.textLink} justify-self-start`} href={`/api/files/${source.source_file_id}`}
+            <a className={`${text.textLink} justify-self-start`} href={API_PATHS.FILES.DOWNLOAD(source.source_file_id)}
               download={source.original_filename}>Download original</a>
           </li>
         ))}

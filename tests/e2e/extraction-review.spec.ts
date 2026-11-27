@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import { DOCUMENT_MEDIA_TYPES } from "@/src/infrastructure/files/document-format";
 import type { Database, Json } from "@/src/infrastructure/supabase/database.types";
@@ -117,7 +118,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           await expect(start).toBeEnabled();
           const [receipt] = await Promise.all([
             page.waitForResponse((candidate) => candidate.request().method() === "POST" &&
-              new URL(candidate.url()).pathname === `/api/files/uploads/${draftId}`, { timeout: TRANSFER_TIMEOUT }),
+              new URL(candidate.url()).pathname === API_PATHS.FILES.UPLOAD_DOCUMENT(draftId), { timeout: TRANSFER_TIMEOUT }),
             start.press("Enter"),
           ]);
           expect(receipt.status(), "Browser upload HTTP status").toBe(201);
@@ -154,7 +155,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           }).retry(false).abortSignal(AbortSignal.timeout(STATUS_TIMEOUT))).toMatchObject({ error: null, data: true });
           await expect(extraction).toBeVisible({ timeout: STATUS_TIMEOUT });
           await expect(importAlert, "Lessons surfaced an import error while opening the result").toHaveCount(0);
-          const saved = await page.request.get(`/api/authoring/jobs/${job.id}`, { timeout: STATUS_TIMEOUT });
+          const saved = await page.request.get(API_PATHS.AUTHORING.JOB(job.id), { timeout: STATUS_TIMEOUT });
           expect(saved.status()).toBe(200);
           return ExtractionReview.parse(importReply.parse(await saved.json()).review);
         }, { timeout: STATUS_TIMEOUT * 4 });
@@ -165,7 +166,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           const button = importPanel.getByRole("button", { name: "Download original", exact: true });
           await expect(button).toBeEnabled();
           const transfer = page.waitForResponse((candidate) => candidate.request().method() === "GET" &&
-            new URL(candidate.url()).pathname === `/api/files/${fileId}`, { timeout: TRANSFER_TIMEOUT }).then((response) => {
+            new URL(candidate.url()).pathname === API_PATHS.FILES.DOWNLOAD(fileId), { timeout: TRANSFER_TIMEOUT }).then((response) => {
             expect(response.status(), "Original download HTTP status").toBe(200);
             expect(response.headers()["x-original-byte-size"], "Size declared for the original").toBe(String(bytes.length));
           });
@@ -402,8 +403,8 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
             await expect(otherPage.getByText("View lesson source", { exact: true })).toHaveCount(0);
             await expect(otherPage.getByRole("region", { name: "Extraction review", exact: true })).toHaveCount(0);
             const [job, original] = await Promise.all([
-              otherPage.request.get(`/api/authoring/jobs/${review.job_id}`),
-              otherPage.request.get(`/api/files/${review.source_file_id}`),
+              otherPage.request.get(API_PATHS.AUTHORING.JOB(review.job_id)),
+              otherPage.request.get(API_PATHS.FILES.DOWNLOAD(review.source_file_id)),
             ]);
             expect(job.status()).toBe(403);
             expect(original.status()).toBe(role === "professor" ? 404 : 403);

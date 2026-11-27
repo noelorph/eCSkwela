@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { Field } from "@/src/components/ui/field";
 import { VideoLesson } from "@/src/features/learning/study/components/video-lesson";
 import { formClasses } from "@/src/components/ui/field";
@@ -30,7 +31,7 @@ export async function uploadLessonMedia(draftId: string, kind: LessonMedia, file
   { id: string } | { error: string }
 > {
   try {
-    const response = await fetch(`/api/files/uploads/${draftId}/media`, {
+    const response = await fetch(API_PATHS.FILES.UPLOAD_MEDIA(draftId), {
       method: "POST",
       headers: { "Content-Type": mediaTypes[kind], "X-File-Name": encodeURIComponent(file.name) },
       body: file,

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { GET as getImport } from "@/src/app/api/authoring/jobs/[jobId]/route";
 import { GET as getLatestImport } from "@/src/app/api/authoring/jobs/route";
 import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
@@ -41,7 +42,7 @@ function databaseRequests() {
 }
 
 function latestImportRequest(): Request {
-  return new Request(`http://localhost/api/authoring/jobs?draftId=${draftId}`);
+  return new Request(`http://localhost${API_PATHS.AUTHORING.LATEST_JOB(draftId)}`);
 }
 
 test("NFR-MAINT-03 an exact retry forwards the same request key and prior job", async () => {
@@ -85,7 +86,7 @@ test("NFR-MAINT-03 cancellation and polling return the saved review when extract
     status: "updated",
     import: { job: { id: jobId, state: "succeeded" }, review: { id: runId, segments: [{ page_number: 2 }] } },
   });
-  const response = await getImport(new Request(`http://localhost/api/authoring/jobs/${jobId}`), {
+  const response = await getImport(new Request(`http://localhost${API_PATHS.AUTHORING.JOB(jobId)}`), {
     params: Promise.resolve({ jobId }),
   });
   expect(response.status).toBe(200);

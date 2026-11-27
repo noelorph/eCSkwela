@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
@@ -117,7 +118,7 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
       await expect(page).toHaveURL(/\/professor\/courses\/[a-f0-9-]{36}$/);
       const editorPath = new URL(page.url()).pathname;
       const draftId = z.uuid().parse(editorPath.split("/").at(-1));
-      const uploadPath = `/api/files/uploads/${draftId}`;
+      const uploadPath = API_PATHS.FILES.UPLOAD_DOCUMENT(draftId);
       let uploads = 0;
       page.on("request", (request) => {
         if (request.method() === "POST" && new URL(request.url()).pathname === uploadPath) uploads++;
@@ -168,8 +169,8 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         return job;
       });
 
-      const jobPath = `/api/authoring/jobs/${accepted.id}`;
-      const originalPath = `/api/files/${accepted.source_file_id}`;
+      const jobPath = API_PATHS.AUTHORING.JOB(accepted.id);
+      const originalPath = API_PATHS.FILES.DOWNLOAD(accepted.source_file_id);
       const extraction = section.getByRole("region", { name: "Extraction review", exact: true });
       const pageOne = extraction.getByRole("textbox", { name: "Page 1", exact: true });
       const original = section.getByRole("button", { name: "Download original", exact: true });

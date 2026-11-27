@@ -1,3 +1,4 @@
+import { API_PATHS } from "@/src/config/api-paths";
 import { DOCUMENT_MEDIA_TYPES, documentFormat, readDocumentFilename } from "@/src/infrastructure/files/document-format";
 import { DOCUMENT_MAX_BYTES } from "@/src/infrastructure/files/pdf";
 import { readImportRequestError, type ImportRequestError } from "./read-import-request-error";
@@ -45,7 +46,7 @@ export async function downloadImportOriginal(fileId: string): Promise<ImportDown
   const request = new AbortController();
   const fallback = { message: IMPORT_DOWNLOAD_ERROR };
   try {
-    const response = await fetch(`/api/files/${fileId}`, {
+    const response = await fetch(API_PATHS.FILES.DOWNLOAD(fileId), {
       cache: "no-store",
       credentials: "same-origin",
       redirect: "error",

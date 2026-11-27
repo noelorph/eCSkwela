@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { authCookieName } from "@/src/infrastructure/supabase/session-cookies";
@@ -192,7 +193,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
     }
 
     async function uploadOriginal(current: z.infer<typeof draftRecord>, filename: string): Promise<string> {
-      const response = await fetch(`${appOrigin}/api/files/uploads/${current.id}`, {
+      const response = await fetch(`${appOrigin}${API_PATHS.FILES.UPLOAD_DOCUMENT(current.id)}`, {
         method: "POST", body: bytes, redirect: "error", signal: AbortSignal.timeout(30_000),
         headers: { Cookie: cookie, Origin: appOrigin, "Content-Type": "application/pdf", "X-File-Name": filename },
       });
@@ -207,7 +208,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
     }
 
     async function status(jobId: string) {
-      const response = await fetch(`${appOrigin}/api/authoring/jobs/${jobId}`, {
+      const response = await fetch(`${appOrigin}${API_PATHS.AUTHORING.JOB(jobId)}`, {
         headers: { Cookie: cookie }, redirect: "error", signal: AbortSignal.timeout(10_000),
       });
       expect(response.status).toBe(200);
@@ -508,7 +509,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
           .toMatchObject({ data: null, error: { code: "42501" } });
         expect(await accept(queuedRetry)).toBe(queued);
         expect(await status(retained)).toEqual(retainedResult);
-        const originalResponse = await fetch(`${appOrigin}/api/files/${moderatedFileId}`, {
+        const originalResponse = await fetch(`${appOrigin}${API_PATHS.FILES.DOWNLOAD(moderatedFileId)}`, {
           headers: { Cookie: cookie }, redirect: "error", signal: AbortSignal.timeout(10_000),
         });
         expect(originalResponse.status).toBe(200);

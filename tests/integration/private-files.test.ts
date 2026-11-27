@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { authCookieName } from "@/src/infrastructure/supabase/session-cookies";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
@@ -116,7 +117,7 @@ test("FR-COURSE-03/04 private upload and original download preserve bytes and en
     );
     const draft = fixtureRow(await owner.client.rpc("create_course_draft", { p_title: runId }),
       z.object({ id: z.uuid(), draft_revision: z.number().int() }));
-    const uploadUrl = `${app}/api/files/uploads/${draft.id}`;
+    const uploadUrl = `${app}${API_PATHS.FILES.UPLOAD_DOCUMENT(draft.id)}`;
 
     function upload(body: BodyInit, cookie: string, name = filename, requestOrigin = app, mime = "application/pdf") {
       const init = {
@@ -147,7 +148,7 @@ test("FR-COURSE-03/04 private upload and original download preserve bytes and en
     }
 
     function download(fileId: string, cookie: string) {
-      return fetch(`${app}/api/files/${fileId}`, {
+      return fetch(`${app}${API_PATHS.FILES.DOWNLOAD(fileId)}`, {
         headers: { Cookie: cookie },
         redirect: "error",
         signal: AbortSignal.timeout(55_000),
@@ -451,7 +452,7 @@ test("FR-COURSE-02 authorizes exact lesson media and enrollment pins before serv
         redirect: "error" as const,
         signal: AbortSignal.timeout(90_000),
       };
-      return fetch(`${app}/api/files/uploads/${draft}/media`, init);
+      return fetch(`${app}${API_PATHS.FILES.UPLOAD_MEDIA(draft)}`, init);
     }
 
     async function accepted(response: Response, mediaType: "video/mp4" | "text/vtt", size: number) {
@@ -462,8 +463,7 @@ test("FR-COURSE-02 authorizes exact lesson media and enrollment pins before serv
     }
 
     function readFileRoute(fileId: string, lessonId: string, cookie: string, enrollmentId?: string, range?: string) {
-      const query = new URLSearchParams({ lessonId, ...(enrollmentId ? { enrollmentId } : {}) });
-      return fetch(`${app}/api/files/${fileId}/media?${query}`, {
+      return fetch(`${app}${API_PATHS.FILES.MEDIA(fileId, lessonId, enrollmentId)}`, {
         headers: { Cookie: cookie, ...(range ? { Range: range } : {}) },
         redirect: "error",
         signal: AbortSignal.timeout(55_000),
@@ -550,7 +550,7 @@ test("FR-COURSE-02 authorizes exact lesson media and enrollment pins before serv
       await assertDenied(await upload(draft.id, professor.cookie, "caption.vtt", "WEBVTT\n\n00:02.000 --> 00:01.000\nInvalid."), 422);
       await assertDenied(await upload(draft.id, professor.cookie, "lesson.mp4", chunked(exactVideo, true)), 413);
 
-      const pendingOverage = httpRequest(`${app}/api/files/uploads/${draft.id}/media`, {
+      const pendingOverage = httpRequest(`${app}${API_PATHS.FILES.UPLOAD_MEDIA(draft.id)}`, {
         method: "POST",
         headers: {
           Cookie: professor.cookie,

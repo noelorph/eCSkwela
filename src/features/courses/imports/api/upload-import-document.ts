@@ -1,3 +1,4 @@
+import { API_PATHS } from "@/src/config/api-paths";
 import { DOCUMENT_MEDIA_TYPES, documentFormat, type DocumentFormat } from "@/src/infrastructure/files/document-format";
 import { DOCUMENT_MAX_BYTES } from "@/src/infrastructure/files/pdf";
 import { importUploadReceiptSchema } from "../schemas/import-api-response.schema";
@@ -21,7 +22,7 @@ export function getImportDocumentFormat(file: File): DocumentFormat | null {
 export async function uploadImportDocument(draftId: string, file: File, format: DocumentFormat): Promise<ImportUploadResult> {
   const fallback = { message: IMPORT_UPLOAD_ERROR };
   try {
-    const response = await fetch(`/api/files/uploads/${draftId}`, {
+    const response = await fetch(API_PATHS.FILES.UPLOAD_DOCUMENT(draftId), {
       method: "POST",
       headers: { "Content-Type": DOCUMENT_MEDIA_TYPES[format], "X-File-Name": encodeURIComponent(file.name) },
       body: file,

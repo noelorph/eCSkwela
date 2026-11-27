@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview, retryImportInput } from "@/src/infrastructure/processing/import-contract";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { expectAccessiblePage } from "../support/accessibility";
@@ -14,9 +15,6 @@ import { assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hos
 
 const exec = promisify(execFile);
 const importStatus = z.object({ job: ExtractionJobStatus, review: ExtractionReview.nullable() });
-const jobPath = (id: string) => `/api/authoring/jobs/${id}`;
-const latestPath = (draftId: string) => `/api/authoring/jobs?draftId=${draftId}`;
-const filePath = (id: string) => `/api/files/${id}`;
 const jobPathPattern = /^\/api\/authoring\/jobs\/[a-f0-9-]{36}$/;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -60,7 +58,7 @@ async function replayAction(page: Page, request: Request, input: unknown, code: 
 }
 
 async function readImport(page: Page, id: string) {
-  const response = await page.request.get(jobPath(id));
+  const response = await page.request.get(API_PATHS.AUTHORING.JOB(id));
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toContain("no-store");
   return importStatus.parse(await response.json());
@@ -169,18 +167,18 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
 
       const statusRequests: string[] = [];
       let uploads = 0;
-      const uploadPath = `/api/files/uploads/${draftId}`;
+      const uploadPath = API_PATHS.FILES.UPLOAD_DOCUMENT(draftId);
       page.on("request", (request) => {
         const url = new URL(request.url());
         const path = url.pathname + url.search;
-        if (jobPathPattern.test(path) || path === latestPath(draftId)) statusRequests.push(path);
+        if (jobPathPattern.test(path) || path === API_PATHS.AUTHORING.LATEST_JOB(draftId)) statusRequests.push(path);
         if (url.pathname === uploadPath && request.method() === "POST") uploads++;
       });
 
       async function nextPoll(id?: string) {
         const response = await page.waitForResponse((result) => {
           const path = new URL(result.url()).pathname;
-          return id ? path === jobPath(id) : jobPathPattern.test(path);
+          return id ? path === API_PATHS.AUTHORING.JOB(id) : jobPathPattern.test(path);
         }, { timeout: 15_000 });
         expect(response.status()).toBe(200);
         return importStatus.parse(await response.json());
@@ -233,7 +231,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         async function reopenLessons() {
           await page.bringToFront();
           const [response] = await Promise.all([
-            page.waitForResponse((candidate) => candidate.url() === new URL(latestPath(draftId), page.url()).href),
+            page.waitForResponse((candidate) => candidate.url() === new URL(API_PATHS.AUTHORING.LATEST_JOB(draftId), page.url()).href),
             lessonsTab.press("Enter"),
           ]);
           expect(response.status()).toBe(200);
@@ -421,10 +419,10 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         await expect(extraction).toHaveCount(0);
         await expect(lessonTitle).toHaveValue(revisedLesson);
         await nextPoll(accepted.fresh.id);
-        expect(new Set(statusRequests.slice(beforeReload))).toEqual(new Set([jobPath(accepted.fresh.id)]));
+        expect(new Set(statusRequests.slice(beforeReload))).toEqual(new Set([`/api/authoring/jobs/${accepted.fresh.id}`]));
         expect(await readImport(page, previous.job.id)).toEqual(previous);
         expect((await readImport(page, expired.job.id)).job).toEqual(expired.job);
-        const original = await page.request.get(filePath(expired.job.source_file_id));
+        const original = await page.request.get(API_PATHS.FILES.DOWNLOAD(expired.job.source_file_id));
         expect(original.status()).toBe(200);
         expect(await original.body()).toEqual(pdf);
 
@@ -433,9 +431,9 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           try {
             const visitor = await context.newPage();
             await signIn(visitor, account.email, password, role);
-            expect((await visitor.request.get(jobPath(accepted.fresh.id))).status()).toBe(403);
-            expect((await visitor.request.get(latestPath(draftId))).status()).toBe(403);
-            expect((await visitor.request.get(filePath(expired.job.source_file_id))).status())
+            expect((await visitor.request.get(API_PATHS.AUTHORING.JOB(accepted.fresh.id))).status()).toBe(403);
+            expect((await visitor.request.get(API_PATHS.AUTHORING.LATEST_JOB(draftId))).status()).toBe(403);
+            expect((await visitor.request.get(API_PATHS.FILES.DOWNLOAD(expired.job.source_file_id))).status())
               .toBe(role === "professor" ? 404 : 403);
             await replayAction(visitor, cancellation, { jobId: accepted.fresh.id }, "PERMISSION_DENIED");
             await replayAction(visitor, accepted.request, { ...accepted.input, requestKey: randomUUID() }, "PERMISSION_DENIED");

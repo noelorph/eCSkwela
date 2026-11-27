@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, expect, test, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { GET } from "@/src/app/api/files/[fileId]/media/route";
 
 const mocks = vi.hoisted(() => ({
@@ -21,8 +22,7 @@ const bytes = Buffer.from([0, 1, 2, 3, 4, 5, 6, 7]);
 const metadata = { id: fileId, kind: "video", media_type: "video/mp4", byte_size: bytes.length };
 
 function getMedia(range?: string) {
-  const query = new URLSearchParams({ lessonId, enrollmentId });
-  const request = new Request(`http://localhost/api/files/${fileId}/media?${query}`, {
+  const request = new Request(`http://localhost${API_PATHS.FILES.MEDIA(fileId, lessonId, enrollmentId)}`, {
     headers: range ? { Range: range } : {},
   });
   return GET(request, { params: Promise.resolve({ fileId }) });

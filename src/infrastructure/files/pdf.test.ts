@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { DOCUMENT_MAX_BYTES, isSameOrigin, readPdfBody, readPdfFilename } from "./pdf";
 
 function requestFor(body: ReadableStream, headers?: HeadersInit, signal?: AbortSignal): Request {
   const init = { method: "POST", duplex: "half", body, headers, signal };
-  return new Request("http://127.0.0.1:3100/api/files/uploads/id", init);
+  return new Request(`http://127.0.0.1:3100${API_PATHS.FILES.UPLOAD_DOCUMENT("id")}`, init);
 }
 
 function pdfBytes(size: number): Buffer<ArrayBuffer> {

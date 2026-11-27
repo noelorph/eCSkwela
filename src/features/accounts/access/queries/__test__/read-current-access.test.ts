@@ -1,5 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { GET } from "@/src/app/api/authoring/jobs/[jobId]/route";
 import { readCurrentAccess, requireCurrentAccess } from "../read-current-access.server";
 
@@ -23,7 +24,7 @@ beforeEach(() => {
 });
 
 function readStatus() {
-  return GET(new Request(`http://localhost/api/authoring/jobs/${jobId}`), {
+  return GET(new Request(`http://localhost${API_PATHS.AUTHORING.JOB(jobId)}`), {
     params: Promise.resolve({ jobId }),
   });
 }
