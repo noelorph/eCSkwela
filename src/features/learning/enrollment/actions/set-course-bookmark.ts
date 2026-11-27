@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { courseChangedMessage } from "../../shared/course-change-message";
@@ -22,6 +23,6 @@ export async function setCourseBookmark(_previous: CourseActionState, form: Form
 
   revalidatePath("/student");
   revalidatePath("/student/courses");
-  revalidatePath("/(app)/student/courses/[courseId]", "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
   return { status: "success", message: result.data ? "Course saved." : "Course removed from saved courses." };
 }

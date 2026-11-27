@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import { actionFailure, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { courseChangedMessage } from "../../shared/course-change-message";
@@ -28,6 +29,6 @@ export async function enrollInCourse(_previous: CourseActionState, form: FormDat
 
   revalidatePath("/student");
   revalidatePath("/student/courses");
-  revalidatePath("/(app)/student/courses/[courseId]", "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
   redirect(`/student/courses/${enrollment.data.course_id}/learn`);
 }

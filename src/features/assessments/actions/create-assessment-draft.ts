@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { createAssessmentForm } from "../schemas/create-assessment-draft.schema";
@@ -24,6 +25,6 @@ export async function createAssessmentDraft(
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Assessment creation could not be confirmed. Try again to recover the draft.");
   revalidatePath("/professor");
-  revalidatePath("/(app)/professor/courses/[versionId]", "page");
+  revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
   return { status: "success", message: "Assessment draft added.", assessment_id: id };
 }

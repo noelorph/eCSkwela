@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { attemptForm } from "../schemas/attempt-form.schema";
@@ -16,9 +17,9 @@ export async function submitAssessment(_previous: CourseActionState, form: FormD
   if (result.status === "error") return result;
   revalidatePath("/student");
   revalidatePath("/student/diagnostic");
-  revalidatePath("/(app)/student/attempts/[attemptId]", "page");
-  revalidatePath("/(app)/student/courses/[courseId]", "page");
-  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
-  revalidatePath("/(app)/student/courses/[courseId]/progress", "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.ATTEMPT, "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE, "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_LEARN, "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_PROGRESS, "page");
   return { status: "success", message: "Assessment submitted." };
 }

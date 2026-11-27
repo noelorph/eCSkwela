@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { courseChangedMessage } from "@/src/features/learning/shared/course-change-message";
@@ -24,6 +25,6 @@ export async function startAssessment(_previous: CourseActionState, form: FormDa
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Assessment start could not be confirmed. Reload your course to resume.");
 
-  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.COURSE_LEARN, "page");
   redirect(`/student/attempts/${id}`);
 }

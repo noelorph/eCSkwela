@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { navigationForm } from "../schemas/navigate-attempt.schema";
@@ -17,6 +18,6 @@ export async function navigateAssessment(_previous: CourseActionState, form: For
       p_selected_option_id: input.selected_option_id,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/(app)/student/attempts/[attemptId]", "page");
+  revalidatePath(PAGE_PATTERNS.STUDENT.ATTEMPT, "page");
   return { status: "success", message: "Progress saved." };
 }

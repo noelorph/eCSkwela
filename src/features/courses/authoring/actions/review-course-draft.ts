@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { draftVersionForm } from "../schemas/draft-version.schema";
@@ -16,6 +17,6 @@ export async function reviewCourseDraft(
       p_expected_revision: input.draft_revision,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/(app)/professor/courses/[versionId]", "page");
+  revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
   return { status: "success", message: "Course review confirmed." };
 }

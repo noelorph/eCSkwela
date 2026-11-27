@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { courseTreeVersionForm } from "../schemas/course-tree-version.schema";
@@ -18,7 +19,7 @@ export async function publishCourse(
     }));
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/(app)/professor/courses/[versionId]", "page");
+  revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
   revalidatePath("/student/courses");
   return { status: "success", message: "Course published." };
 }

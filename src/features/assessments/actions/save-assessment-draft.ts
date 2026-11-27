@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { loadLatestDraft } from "@/src/features/courses/authoring/actions/draft-messages";
 import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
@@ -14,6 +15,6 @@ export async function saveAssessmentDraft(
     "Check the assessment, answer options and policy fields.", loadLatestDraft, saveAssessmentDraftChanges);
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/(app)/professor/courses/[versionId]", "page");
+  revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
   return { status: "success", message: "Assessment saved." };
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import type { CourseActionState } from "../../shared/types/action-state";
 import { runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { saveCourseDraftChanges } from "../mutations/save-course-draft.server";
@@ -14,6 +15,6 @@ export async function saveCourseDraft(
     "Check the course and lesson fields.", loadLatestDraft, saveCourseDraftChanges);
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/(app)/professor/courses/[versionId]", "page");
+  revalidatePath(PAGE_PATTERNS.PROFESSOR.COURSE, "page");
   return { status: "success", message: "Draft saved." };
 }
