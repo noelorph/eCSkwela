@@ -8,13 +8,13 @@ import { readStudentDiagnostic } from "@/src/features/assessments/queries/get-st
 import { listStudentBadges } from "@/src/features/learning/progress/queries/list-student-badges.server";
 import { listStudentEnrollments } from "@/src/features/learning/enrollment/queries/list-student-enrollments.server";
 import { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
-import { BadgesStrip } from "./badges-strip";
-import { HomeMetrics } from "./home-metrics";
-import { StudentHomeSkeleton } from "./home-skeleton";
-import { PathPanel } from "./path-panel";
-import { ResumePanel } from "./resume-panel";
-import { selectFeaturedCourse } from "./student-home-model";
-import styles from "./student-home.module.css";
+import { BadgesStrip } from "./_components/badges-strip";
+import { HomeMetrics } from "./_components/home-metrics";
+import { StudentHomeSkeleton } from "./_components/home-skeleton";
+import { PathPanel } from "./_components/path-panel";
+import { ResumePanel } from "./_components/resume-panel";
+import styles from "./_components/student-home.module.css";
+import { selectFeaturedCourse } from "./_lib/student-home-model";
 
 export const metadata = { title: "Student home" };
 

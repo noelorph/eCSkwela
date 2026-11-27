@@ -68,6 +68,7 @@ test.each([{ data: enrollment }, { data: [enrollment] }])("FR-LEARN-01 enrolls i
   expectWrite("enroll_in_course", { p_course_id: courseId, p_expected_version_id: versionId });
   expect(revalidatePath).toHaveBeenCalledWith("/student");
   expect(revalidatePath).toHaveBeenCalledWith("/student/courses");
+  expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]", "page");
   expect(revalidatePath).toHaveBeenCalledBefore(vi.mocked(redirect));
   expect(redirect).toHaveBeenCalledExactlyOnceWith(`/student/courses/${courseId}/learn`);
 });
@@ -105,6 +106,7 @@ test.each([
   expectWrite("set_course_bookmark", { p_course_id: courseId, p_saved: saved });
   expect(revalidatePath).toHaveBeenCalledWith("/student");
   expect(revalidatePath).toHaveBeenCalledWith("/student/courses");
+  expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]", "page");
   expect(redirect).not.toHaveBeenCalled();
 });
 

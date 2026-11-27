@@ -53,6 +53,9 @@ test.each([{ rows: completion }, { rows: [completion] }])("FR-LEARN-06 refreshes
     expect.objectContaining({ method: "POST", body: JSON.stringify({ p_enrollment_id: completion.enrollment_id }) }),
   );
   expect(revalidatePath).toHaveBeenCalledWith("/student");
+  expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]", "page");
+  expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]/learn", "page");
+  expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]/progress", "page");
 });
 
 test("FR-LEARN-05 refreshes evidence without claiming completion when no verified record is returned", async () => {

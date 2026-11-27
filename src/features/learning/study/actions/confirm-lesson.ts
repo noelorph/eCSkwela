@@ -20,8 +20,8 @@ export async function confirmLesson(_previous: CourseActionState, form: FormData
   );
   if (result.status === "error") return result;
   revalidatePath("/student");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/progress", "page");
+  revalidatePath("/(app)/student/courses/[courseId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/progress", "page");
   return { status: "success", message: "Lesson marked complete." };
 }

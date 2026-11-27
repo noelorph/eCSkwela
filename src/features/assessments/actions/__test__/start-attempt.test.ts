@@ -64,7 +64,7 @@ describe("FR-ASSESS-04 course assessment start", () => {
       p_enrollment_id: enrollmentId,
       p_version_id: versionId,
     });
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/(account)/student/courses/[courseId]/learn", "page");
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/(app)/student/courses/[courseId]/learn", "page");
     expect(redirect).toHaveBeenCalledExactlyOnceWith("/student/attempts/e21280dd-1234-4567-8abc-123456789abc");
   });
 

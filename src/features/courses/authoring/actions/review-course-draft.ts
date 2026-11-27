@@ -16,6 +16,6 @@ export async function reviewCourseDraft(
       p_expected_revision: input.draft_revision,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   return { status: "success", message: "Course review confirmed." };
 }

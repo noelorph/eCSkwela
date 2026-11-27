@@ -28,6 +28,6 @@ export async function enrollInCourse(_previous: CourseActionState, form: FormDat
 
   revalidatePath("/student");
   revalidatePath("/student/courses");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]", "page");
   redirect(`/student/courses/${enrollment.data.course_id}/learn`);
 }

@@ -299,14 +299,20 @@ src/
   features/courses/            Catalogue cards, authoring editor and import review
   features/assessments/        Diagnostic next action, assessment policy, editor and attempt history
   features/learning/           Lesson study, course progress, badges, learning workspace error
-  app/(public)/                layout → PublicFrame: sign-in, register, forgot/reset password, confirm email
-  app/(account)/mfa/           layout → PublicFrame (verification happens before admin access)
-  app/(account)/student/       StudentLayout → AppShell role="student"
-                               Home, catalogue, course details, lessons, progress, diagnostic, attempts
-  app/(admin)/admin/           layout → AppShell role="admin": overview, applications, review
+  app/(authentication)/        PublicFrame for sign-in, registration, password recovery and MFA
+  app/(account-access)/        PublicFrame for application status and restricted access
+  app/(app)/student/           Student home, catalogue, course details, lessons, progress, diagnostic, attempts
+    _components/               Home panels, loading skeleton and home stylesheet
+    _lib/                      Home presentation model and its __test__/ folder
+  app/(app)/professor/         Professor home, course authoring and course progress
+  app/admin/                   Administrator home and application review
+  app/settings/profile/        Profile settings
+  app/auth/                    Confirmation and recovery callback handlers
+  app/api/                     Authoring job and file handlers
+  styles/fonts.ts              Geist font variables shared by the App Router and Pages Router
 ```
 
-All student pages share the [student layout](<../../src/app/(account)/student/layout.tsx>).
+All student pages share the [student layout](<../../src/app/(app)/student/layout.tsx>).
 
 **Migrating a page:** use the layout for its area, then rebuild only its markup from `components/ui`. Keep every accessible name the e2e specs use. Split rendering from data reads (as `catalogue-view.tsx`, `application-queue.tsx` and `application-record.tsx` do) so the view can be checked with sample data. Shared rules get a colocated test before a second page uses them. When nothing uses the legacy frame, delete `transitional.css`, `phase-one.css`, `CourseWorkspace` and the root-layout `AccountHeader`.
 

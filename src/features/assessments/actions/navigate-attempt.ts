@@ -17,6 +17,6 @@ export async function navigateAssessment(_previous: CourseActionState, form: For
       p_selected_option_id: input.selected_option_id,
     }));
   if (result.status === "error") return result;
-  revalidatePath("/(account)/student/attempts/[attemptId]", "page");
+  revalidatePath("/(app)/student/attempts/[attemptId]", "page");
   return { status: "success", message: "Progress saved." };
 }

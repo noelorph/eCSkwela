@@ -3,7 +3,7 @@ import type { listStudentEnrollments } from "@/src/features/learning/enrollment/
 import type { readStudentDiagnostic } from "@/src/features/assessments/queries/get-student-diagnostic.server";
 import { Metric, MetricStrip } from "@/src/components/ui/metric-strip";
 import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
-import { homeMetricCounts } from "./student-home-model";
+import { homeMetricCounts } from "../_lib/student-home-model";
 
 export type HomeEnrollment = Awaited<ReturnType<typeof listStudentEnrollments>>[number];
 export type HomeBadge = Awaited<ReturnType<typeof listStudentBadges>>[number];

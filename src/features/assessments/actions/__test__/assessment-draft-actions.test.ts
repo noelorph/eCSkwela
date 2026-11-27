@@ -14,7 +14,7 @@ vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () 
 const versionId = "464e4d29-2c2a-46b3-bc2c-c165f0947afa";
 const courseVersionId = "3d10fc69-40a8-4d85-8ca3-0deee53bd51f";
 const professorId = "dadbfbcc-16c8-47c1-8a91-1ca5c3bcc82d";
-const coursePage = ["/professor/courses/[versionId]", "page"];
+const coursePage = ["/(app)/professor/courses/[versionId]", "page"];
 const idle = { status: "idle" } as const;
 const fetchDatabase = vi.fn<typeof fetch>();
 const reviewedDraft = {

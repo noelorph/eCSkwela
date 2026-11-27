@@ -16,9 +16,9 @@ export async function submitAssessment(_previous: CourseActionState, form: FormD
   if (result.status === "error") return result;
   revalidatePath("/student");
   revalidatePath("/student/diagnostic");
-  revalidatePath("/(account)/student/attempts/[attemptId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/progress", "page");
+  revalidatePath("/(app)/student/attempts/[attemptId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/progress", "page");
   return { status: "success", message: "Assessment submitted." };
 }

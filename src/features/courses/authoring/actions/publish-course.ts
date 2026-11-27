@@ -18,7 +18,7 @@ export async function publishCourse(
     }));
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   revalidatePath("/student/courses");
   return { status: "success", message: "Course published." };
 }

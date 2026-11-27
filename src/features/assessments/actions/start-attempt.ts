@@ -24,6 +24,6 @@ export async function startAssessment(_previous: CourseActionState, form: FormDa
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Assessment start could not be confirmed. Reload your course to resume.");
 
-  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
   redirect(`/student/attempts/${id}`);
 }

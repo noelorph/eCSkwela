@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -22,7 +24,7 @@ const secondLessonId = "48e633c1-6687-43d0-942b-17cfb4f68db2";
 const assessmentId = "ebc1548c-5ad8-4874-9f5a-fe9a4b6116d7";
 const publishedVersionId = "61d7ffcc-52a0-47b5-9f48-81aac84a1eb0";
 const requestKey = "4825f89c-85e7-4474-a915-85e55fd8c210";
-const coursePage = ["/professor/courses/[versionId]", "page"];
+const coursePage = ["/(app)/professor/courses/[versionId]", "page"];
 const idle = { status: "idle" } as const;
 const fetchDatabase = vi.fn<typeof fetch>();
 const savedDraft = {
@@ -83,6 +85,8 @@ test("FR-COURSE-01 omits fields absent from an incomplete draft save", async () 
     p_version_id: versionId, p_expected_revision: 4, p_changes: { title: "Draft course" },
   });
   expect(vi.mocked(revalidatePath).mock.calls).toEqual([["/professor"], coursePage]);
+  const [coursePath] = coursePage;
+  expect(statSync(join("src/app", coursePath, "page.tsx"), { throwIfNoEntry: false })?.isFile(), coursePath).toBe(true);
 });
 
 test("FR-COURSE-02 writes lesson positions in the submitted order", async () => {

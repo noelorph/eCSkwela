@@ -1,7 +1,7 @@
 "use client";
 
 import { PageLoadError, pageLoadErrorTitle } from "./_components/page-load-error";
-import { fontVariables } from "./fonts";
+import { fontVariables } from "../styles/fonts";
 import "../styles/globals.css";
 
 export default function GlobalError({ retry }: { retry: () => void }) {

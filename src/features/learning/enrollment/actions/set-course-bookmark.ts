@@ -22,6 +22,6 @@ export async function setCourseBookmark(_previous: CourseActionState, form: Form
 
   revalidatePath("/student");
   revalidatePath("/student/courses");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]", "page");
   return { status: "success", message: result.data ? "Course saved." : "Course removed from saved courses." };
 }

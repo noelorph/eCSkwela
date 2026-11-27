@@ -74,7 +74,7 @@ describe("FR-ASSESS-01 assessment draft creation", () => {
     }];
     expect(rpc.mock.calls).toEqual([expectedRequest, expectedRequest]);
     expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-      ["/professor"], ["/professor/courses/[versionId]", "page"],
+      ["/professor"], ["/(app)/professor/courses/[versionId]", "page"],
     ]);
   });
 

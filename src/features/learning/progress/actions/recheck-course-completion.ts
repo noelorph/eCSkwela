@@ -12,9 +12,9 @@ export async function recheckCourseCompletion(_previous: CourseActionState, form
     (client, input) => client.rpc("verify_course_completion", { p_enrollment_id: input.enrollment_id }));
   if (result.status === "error") return result;
   revalidatePath("/student");
-  revalidatePath("/(account)/student/courses/[courseId]", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/learn", "page");
-  revalidatePath("/(account)/student/courses/[courseId]/progress", "page");
+  revalidatePath("/(app)/student/courses/[courseId]", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/learn", "page");
+  revalidatePath("/(app)/student/courses/[courseId]/progress", "page");
   if (!readSavedId(result.data)) {
     return actionFailure("UNAVAILABLE", "Completion could not be verified. Check your course requirements.");
   }

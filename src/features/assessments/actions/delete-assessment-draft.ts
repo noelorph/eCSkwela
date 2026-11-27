@@ -14,6 +14,6 @@ export async function deleteAssessmentDraft(
     "This assessment draft could not be deleted.", loadLatestDraft, deleteCourseAssessment);
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   return { status: "success", message: "Assessment draft deleted." };
 }

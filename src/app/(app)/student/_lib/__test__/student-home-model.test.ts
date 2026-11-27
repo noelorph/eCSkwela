@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { CourseState } from "@/src/features/learning/progress/presentation/course-status";
-import { homeMetricCounts, selectFeaturedCourse } from "./student-home-model";
+import { homeMetricCounts, selectFeaturedCourse } from "../student-home-model";
 
 function course(id: string, state: Partial<CourseState> = {}): CourseState & { id: string } {
   return { id, completed: false, started: false, availability: "published", ...state };

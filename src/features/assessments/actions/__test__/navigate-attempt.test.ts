@@ -49,7 +49,7 @@ describe("FR-ROLE-03 assessment navigation", () => {
       p_question_id: questionId,
       p_selected_option_id: optionId,
     });
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/(account)/student/attempts/[attemptId]", "page");
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/(app)/student/attempts/[attemptId]", "page");
   });
 
   test("opens review with blank optional answer IDs", async () => {

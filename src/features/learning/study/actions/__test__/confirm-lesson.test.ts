@@ -50,6 +50,9 @@ describe("FR-LEARN-05 lesson confirmation", () => {
       p_enrollment_id: enrollmentId, p_lesson_id: lessonId,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/student");
+    expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]/learn", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/(app)/student/courses/[courseId]/progress", "page");
   });
 
   test.each(["course_id", "enrollment_id", "lesson_id"])("rejects an invalid %s before saving progress", async (field) => {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountHeader } from "@/src/app/_components/account-header";
-import { fontVariables } from "./fonts";
+import { fontVariables } from "../styles/fonts";
 import "../styles/globals.css";
 import "../styles/transitional.css";
 

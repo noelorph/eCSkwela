@@ -24,6 +24,6 @@ export async function createAssessmentDraft(
   const id = readSavedId(result.data);
   if (!id) return actionFailure("UNAVAILABLE", "Assessment creation could not be confirmed. Try again to recover the draft.");
   revalidatePath("/professor");
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   return { status: "success", message: "Assessment draft added.", assessment_id: id };
 }

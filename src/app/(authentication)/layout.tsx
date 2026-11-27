@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { PublicFrame } from "@/src/app/_components/public-frame";
 
-// Pages used before an account is signed in: one centred panel, no sidebar.
-export default function PublicLayout({ children }: { children: ReactNode }) {
+export default function AuthenticationLayout({ children }: { children: ReactNode }) {
   return <PublicFrame>{children}</PublicFrame>;
 }

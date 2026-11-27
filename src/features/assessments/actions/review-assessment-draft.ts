@@ -14,6 +14,6 @@ export async function reviewAssessmentDraft(
     "Complete the question, correct answer and assessment policies before confirming review.", loadLatestDraft,
     reviewCourseAssessment);
   if (result.status === "error") return result;
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   return { status: "success", message: "Assessment review confirmed." };
 }

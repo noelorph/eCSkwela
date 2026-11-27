@@ -71,10 +71,10 @@ describe("FR-ASSESS-01 assessment submission", () => {
     expect(revalidations).toEqual(expect.arrayContaining([
       ["/student"],
       ["/student/diagnostic"],
-      ["/(account)/student/attempts/[attemptId]", "page"],
-      ["/(account)/student/courses/[courseId]", "page"],
-      ["/(account)/student/courses/[courseId]/learn", "page"],
-      ["/(account)/student/courses/[courseId]/progress", "page"],
+      ["/(app)/student/attempts/[attemptId]", "page"],
+      ["/(app)/student/courses/[courseId]", "page"],
+      ["/(app)/student/courses/[courseId]/learn", "page"],
+      ["/(app)/student/courses/[courseId]/progress", "page"],
     ]));
     // Dynamic revalidation patterns follow the App Router file tree, including route groups.
     const missingPages = revalidations

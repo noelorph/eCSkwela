@@ -14,6 +14,6 @@ export async function saveAssessmentDraft(
     "Check the assessment, answer options and policy fields.", loadLatestDraft, saveAssessmentDraftChanges);
   if (result.status === "error") return result;
   revalidatePath("/professor");
-  revalidatePath("/professor/courses/[versionId]", "page");
+  revalidatePath("/(app)/professor/courses/[versionId]", "page");
   return { status: "success", message: "Assessment saved." };
 }
