@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { CourseActionState } from "@/src/features/courses/action-state";
-import { loadLatestDraft } from "@/src/features/courses/authoring/draft-version-form";
+import { loadLatestDraft } from "@/src/features/courses/authoring/actions/draft-messages";
 import { runCourseMutation } from "@/src/features/courses/course-mutation";
 import { saveAssessmentDraftChanges } from "../mutations/assessment-draft.server";
 import { assessmentDraftForm } from "../schemas/assessment-draft.schema";

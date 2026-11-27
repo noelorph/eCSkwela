@@ -2,7 +2,7 @@ import {
   AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthSessionMissingError, AuthUnknownError,
 } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { saveCourseDraft } from "@/src/features/courses/authoring/actions";
+import { saveCourseDraft } from "@/src/features/courses/authoring/actions/save-course-draft";
 import {
   cancelCourseImport, confirmCourseImport, retryCourseImport, saveCourseImportCorrections, startCourseImport,
 } from "@/src/features/courses/imports/actions";

@@ -1,7 +1,7 @@
 import { Field } from "@/src/components/ui/field";
 import type { DraftQuestionInput } from "../schemas/assessment-draft.schema";
-import type { readCourseDraft } from "@/src/features/courses/authoring/authoring";
-import { EditorChoices, EditorSelect, moveItem } from "@/src/features/courses/authoring/editor-fields";
+import type { readCourseDraft } from "@/src/features/courses/authoring/queries/get-course-draft.server";
+import { EditorChoices, EditorSelect, moveItem } from "@/src/features/courses/authoring/components/editor-fields";
 import { buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
 import { formClasses } from "@/src/components/ui/field";

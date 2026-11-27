@@ -1,0 +1,26 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { CourseActionState } from "../../action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "../../course-mutation";
+import { createCourseForm } from "../schemas/create-course-draft.schema";
+
+type CourseCreationResult =
+  | Extract<CourseActionState, { status: "error" }>
+  | { status: "success"; version_id: string };
+
+export async function createCourseDraft(form: FormData): Promise<CourseCreationResult> {
+  const result = await runCourseMutation("professor", createCourseForm, form,
+    "Choose a valid course format.",
+    "The previous creation request is no longer available. Choose a format to start a new draft.",
+    (client, input) => client.rpc("create_course_draft", {
+      p_title: input.title ?? "",
+      p_format: input.format,
+      p_request_key: input.request_key,
+    }));
+  if (result.status === "error") return result;
+  const id = readSavedId(result.data);
+  if (!id) return actionFailure("UNAVAILABLE", "Draft creation could not be confirmed. Try again to recover the draft.");
+  revalidatePath("/professor");
+  return { status: "success", version_id: id };
+}

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useTransition } from "react";
 import { z } from "zod";
-import { createCourseDraft } from "./actions";
+import { createCourseDraft } from "../actions/create-course-draft";
 import { CourseFailureReference } from "@/src/features/courses/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
 import { buttonClass } from "@/src/components/ui/button";

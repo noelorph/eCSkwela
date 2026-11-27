@@ -7,7 +7,9 @@ import { createAssessmentDraft } from "@/src/features/assessments/actions/create
 import { deleteAssessmentDraft } from "@/src/features/assessments/actions/delete-assessment-draft";
 import { reviewAssessmentDraft } from "@/src/features/assessments/actions/review-assessment-draft";
 import { saveAssessmentDraft } from "@/src/features/assessments/actions/save-assessment-draft";
-import { publishCourse, reviewCourseDraft, saveCourseDraft } from "./actions";
+import { publishCourse } from "../actions/publish-course";
+import { reviewCourseDraft } from "../actions/review-course-draft";
+import { saveCourseDraft } from "../actions/save-course-draft";
 import { CourseActionFeedback, CourseFailureReference } from "@/src/features/courses/course-action-form";
 import { LessonSourceDetails } from "@/src/features/courses/imports/lesson-source-details";
 import { SourceImport } from "@/src/features/courses/imports/source-import";
@@ -15,8 +17,8 @@ import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLes
 import { Feedback } from "@/src/components/ui/feedback";
 import { Field } from "@/src/components/ui/field";
 import type { CourseActionState } from "@/src/features/courses/action-state";
-import type { readCourseDraft } from "./authoring";
-import type { DraftLessonInput } from "./draft-changes";
+import type { readCourseDraft } from "../queries/get-course-draft.server";
+import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
 import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "@/src/features/assessments/components/assessment-editor";

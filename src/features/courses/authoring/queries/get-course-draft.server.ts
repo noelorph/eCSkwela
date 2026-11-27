@@ -1,65 +1,14 @@
 import "server-only";
 
 import { z } from "zod";
+import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { readAuthorQuestions } from "@/src/features/assessments/queries/get-assessment-questions.server";
 import { readDraftAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
-import type { Tables } from "@/src/infrastructure/supabase/database.types";
-import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
-import { readCourseAccess } from "@/src/features/accounts/access/course-access";
+import { readAllCourseData, readCourseData } from "../../course-reads";
+import { completionPolicySchema, ownedLessonSourcesSchema } from "../schemas/course-draft-response.schema";
+import { COURSE_SUMMARY_FIELDS } from "./course-summary-fields";
 
-const courseSummaryFields = "id, course_id, title, summary, version_number, published_at, draft_revision";
-const lessonFields = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
-const completionPolicy = z.object({ version: z.literal(1), lesson_confirmation: z.literal("student") });
-const lessonSource = z.object({
-  lesson_id: z.uuid(),
-  source_file_id: z.uuid(),
-  original_filename: z.string(),
-  confirmed_text: z.string(),
-  source_review_revision: z.number().int().nonnegative(),
-  confirmed_at: z.iso.datetime({ offset: true }),
-  position: z.number().int().positive(),
-  page_number: z.number().int().positive().nullable(),
-  slide_number: z.number().int().positive().nullable(),
-  method: z.enum(["native", "ocr"]),
-});
-
-export type OwnedCourseSummary = Pick<Tables<"course_versions">,
-  "id" | "course_id" | "title" | "summary" | "version_number" | "published_at" | "draft_revision">;
-
-interface ProfessorCourse {
-  id: string;
-  availability: Tables<"courses">["availability"];
-  draft: OwnedCourseSummary | null;
-  published: OwnedCourseSummary | null;
-  assessmentRevisions: Record<string, number>;
-}
-
-export async function listProfessorCourses(): Promise<ProfessorCourse[]> {
-  const access = await readCourseAccess("professor");
-  if (!access) return [];
-  const { client } = access;
-  const [courses, assessments] = await Promise.all([
-    readAllCourseData((first, last) => client.from("courses")
-      .select(`id, availability, published:course_versions!courses_current_version_fkey(${courseSummaryFields}), drafts:course_versions!course_versions_course_id_fkey(${courseSummaryFields})`,
-        { count: "exact" })
-      .eq("professor_id", access.userId)
-      .is("drafts.published_at", null)
-      .order("updated_at", { ascending: false }).order("id").range(first, last)),
-    readAllCourseData((first, last) => client.from("assessment_versions")
-      .select("id, course_version_id, draft_revision", { count: "exact" })
-      .eq("purpose", "course").is("published_at", null).order("id").range(first, last)),
-  ]);
-  const assessmentsByCourse = Map.groupBy(assessments, ({ course_version_id }) => course_version_id);
-  return courses.map(({ id, availability, published, drafts }) => {
-    const draft = drafts[0] ?? null;
-    const attachedAssessments = draft ? assessmentsByCourse.get(draft.id) ?? [] : [];
-    return {
-      id, availability, published, draft,
-      assessmentRevisions: Object.fromEntries(attachedAssessments.map((assessment) =>
-        [assessment.id, assessment.draft_revision])),
-    };
-  });
-}
+const LESSON_FIELDS = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
 
 export async function readCourseDraft(versionId: string) {
   const access = await readCourseAccess("professor");
@@ -67,21 +16,21 @@ export async function readCourseDraft(versionId: string) {
   const { client } = access;
 
   const courseResponse = await client.from("course_versions")
-    .select(`${courseSummaryFields}, reviewed_revision, completion_policy, format, owner_course:courses!course_versions_course_id_fkey(availability,published:course_versions!courses_current_version_fkey(id,version_number))`)
+    .select(`${COURSE_SUMMARY_FIELDS}, reviewed_revision, completion_policy, format, owner_course:courses!course_versions_course_id_fkey(availability,published:course_versions!courses_current_version_fkey(id,version_number))`)
     .eq("id", versionId)
     .maybeSingle();
   const courseRow = readCourseData(courseResponse);
   if (!courseRow) return null;
   const { owner_course: ownerCourse, ...version } = courseRow;
   const publishedVersion = ownerCourse.published;
-  const parsedCompletionPolicy = completionPolicy.safeParse(version.completion_policy);
+  const parsedCompletionPolicy = completionPolicySchema.safeParse(version.completion_policy);
   const course = { ...version, completion_policy: parsedCompletionPolicy.data ?? null };
 
   const [
     lessons, assessmentRows, topics, specialisations, catalogue,
     courseTopics, courseSpecialisations, prerequisites, sources,
   ] = await Promise.all([
-    readAllCourseData((first, last) => client.from("lessons").select(lessonFields, { count: "exact" })
+    readAllCourseData((first, last) => client.from("lessons").select(LESSON_FIELDS, { count: "exact" })
       .eq("course_version_id", versionId).order("position").range(first, last)),
     readAllCourseData((first, last) => client.from("assessment_versions")
       .select("id, title, draft_revision, reviewed_revision, required_for_completion, policy, passing_percentage_text:policy->>passing_percentage", { count: "exact" })
@@ -108,7 +57,7 @@ export async function readCourseDraft(versionId: string) {
       .order("prerequisite_course_id").range(first, last)),
     course.format === "text" && course.published_at === null
       ? client.rpc("owned_lesson_sources", { p_version_id: versionId })
-        .then((response) => z.array(lessonSource).parse(readCourseData(response)))
+        .then((response) => ownedLessonSourcesSchema.parse(readCourseData(response)))
       : [],
   ]);
   const assessments = await Promise.all(assessmentRows.map(async ({ policy, passing_percentage_text, ...assessment }) => ({

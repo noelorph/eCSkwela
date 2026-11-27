@@ -7,7 +7,7 @@ import {
 } from "./actions";
 import { CourseFailureReference } from "@/src/features/courses/course-action-form";
 import { Field } from "@/src/components/ui/field";
-import type { DraftLessonInput } from "@/src/features/courses/authoring/draft-changes";
+import type { DraftLessonInput } from "@/src/features/courses/authoring/schemas/course-draft.schema";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import type { CourseImport, ImportError, retryImportInput, startImportInput } from "@/src/infrastructure/processing/import-contract";
 import { DOCUMENT_MEDIA_TYPES, documentFilename, documentFormat, readDocumentFilename } from "@/src/infrastructure/files/document-format";

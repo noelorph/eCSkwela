@@ -3,10 +3,10 @@ import { AccessUnavailable } from "@/src/features/accounts/access/access-unavail
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageFallback } from "@/src/components/ui/page-fallback";
 import { PageHeader } from "@/src/components/ui/page-header";
-import { listProfessorCourses } from "@/src/features/courses/authoring/authoring";
+import { listProfessorCourses } from "@/src/features/courses/authoring/queries/list-professor-courses.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
-import { CreateCourseDialog } from "@/src/features/courses/authoring/create-course-dialog";
-import { ProfessorCourses } from "@/src/features/courses/authoring/professor-courses";
+import { CreateCourseDialog } from "@/src/features/courses/authoring/components/create-course-dialog";
+import { ProfessorCourses } from "@/src/features/courses/authoring/components/professor-courses";
 
 export const metadata = { title: "Professor home" };
 

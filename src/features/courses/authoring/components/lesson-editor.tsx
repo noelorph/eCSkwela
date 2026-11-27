@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
 import { Field } from "@/src/components/ui/field";
-import type { DraftLessonInput } from "./draft-changes";
+import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import { buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
 import { formClasses } from "@/src/components/ui/field";

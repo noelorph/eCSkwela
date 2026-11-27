@@ -97,7 +97,7 @@ The demo release workflow checks hosted Auth and the release schema before packa
 
 ## Authoring and learning in Phase 2
 
-The professor workspace manages drafts, reviewed assessments, and immutable publication versions. Students bookmark independently of enrollment, study the version pinned to their enrollment, and submit diagnostic or course attempts. PostgreSQL transactions enforce review, grading, and completion rules. Student progress and the owning professor's roster read the saved learning records. The completion badge is a projection of verified course completion. See the [authoring actions](src/features/courses/authoring/actions.ts), [assessment attempt actions](src/features/assessments/actions), and [learning progress](src/features/learning/progress).
+The professor workspace manages drafts, reviewed assessments, and immutable publication versions. Students bookmark independently of enrollment, study the version pinned to their enrollment, and submit diagnostic or course attempts. PostgreSQL transactions enforce review, grading, and completion rules. Student progress and the owning professor's roster read the saved learning records. The completion badge is a projection of verified course completion. See the [authoring actions](src/features/courses/authoring/actions/), [assessment attempt actions](src/features/assessments/actions), and [learning progress](src/features/learning/progress).
 
 ## Shared rules and trust boundaries
 

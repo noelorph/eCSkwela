@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { deleteCourseDraft } from "./actions";
-import type { listProfessorCourses } from "./authoring";
+import { deleteCourseDraft } from "../actions/delete-course-draft";
+import type { listProfessorCourses } from "../queries/list-professor-courses.server";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";

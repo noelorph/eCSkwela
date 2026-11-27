@@ -1,0 +1,21 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { CourseActionState } from "../../action-state";
+import { runCourseMutation } from "../../course-mutation";
+import { draftVersionForm } from "../schemas/draft-version.schema";
+import { loadLatestDraft } from "./draft-messages";
+
+export async function reviewCourseDraft(
+  _previous: CourseActionState, form: FormData,
+): Promise<CourseActionState> {
+  const result = await runCourseMutation("professor", draftVersionForm, form,
+    "Save the course title, summary and complete lessons before confirming review.", loadLatestDraft,
+    (client, input) => client.rpc("review_course_draft", {
+      p_version_id: input.version_id,
+      p_expected_revision: input.draft_revision,
+    }));
+  if (result.status === "error") return result;
+  revalidatePath("/professor/courses/[versionId]", "page");
+  return { status: "success", message: "Course review confirmed." };
+}

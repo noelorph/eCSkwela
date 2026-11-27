@@ -9,15 +9,15 @@ import actions from "@/src/components/ui/actions.module.css";
 import panel from "@/src/components/ui/panel.module.css";
 import styles from "../../professor.module.css";
 import { notFound } from "next/navigation";
-import { reviseCourse } from "@/src/features/courses/authoring/actions";
+import { reviseCourse } from "@/src/features/courses/authoring/actions/revise-course";
 import { CourseActionForm } from "@/src/features/courses/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
-import { readCourseDraft } from "@/src/features/courses/authoring/authoring";
+import { readCourseDraft } from "@/src/features/courses/authoring/queries/get-course-draft.server";
 import { actionFailure } from "@/src/features/courses/course-mutation";
 import { readLatestCourseImport } from "@/src/features/courses/imports/course-import.server";
-import { CourseEditor } from "@/src/features/courses/authoring/course-editor";
+import { CourseEditor } from "@/src/features/courses/authoring/components/course-editor";
 import text from "@/src/components/ui/text.module.css";
 
 export const metadata = { title: "Course editor" };
