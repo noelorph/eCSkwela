@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { setCourseBookmark } from "@/src/features/learning/enrollment/actions";
+import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseCard, CourseCardList } from "./course-card";
 import { CourseActionForm } from "../../shared/components/course-action-form";
 import { EmptyState } from "@/src/components/ui/empty-state";
@@ -9,7 +9,7 @@ import panel from "@/src/components/ui/panel.module.css";
 import { Tabs } from "@/src/components/ui/tabs";
 import text from "@/src/components/ui/text.module.css";
 import type { listStudentCourses } from "../queries/list-student-courses.server";
-import type { listStudentSavedCourses } from "@/src/features/learning/enrollment/student-enrollments.server";
+import type { listStudentSavedCourses } from "@/src/features/learning/enrollment/queries/list-student-saved-courses.server";
 
 export type CatalogueCourse =
   | Awaited<ReturnType<typeof listStudentCourses>>[number]

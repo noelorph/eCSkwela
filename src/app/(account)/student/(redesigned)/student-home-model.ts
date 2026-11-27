@@ -1,4 +1,4 @@
-import { isStudyPaused, type CourseState } from "@/src/features/learning/progress/course-status";
+import { isStudyPaused, type CourseState } from "@/src/features/learning/progress/presentation/course-status";
 
 // Student home only. Shared course and diagnostic presentation rules live in features/learning/progress and features/assessments/presentation.
 

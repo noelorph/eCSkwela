@@ -3,7 +3,7 @@ import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import actions from "@/src/components/ui/actions.module.css";
-import { CourseBadge, CourseBadgeGrid } from "@/src/features/learning/progress/course-badge";
+import { CourseBadge, CourseBadgeGrid } from "@/src/features/learning/progress/components/course-badge";
 import type { HomeBadge } from "./home-metrics";
 import styles from "./student-home.module.css";
 

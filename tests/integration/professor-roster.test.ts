@@ -1,7 +1,7 @@
 import { createClient as createApiClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { readProfessorCourseProgress } from "@/src/features/learning/progress/professor-progress.server";
+import { readProfessorCourseProgress } from "@/src/features/learning/progress/queries/get-professor-course-progress.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { createClient } from "@/src/infrastructure/supabase/server";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";

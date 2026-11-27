@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { LessonOutline } from "./lesson-outline";
+import { LessonOutline } from "../lesson-outline";
 
 const lessons = [
   { id: "a", title: "Arrays", confirmed: true },

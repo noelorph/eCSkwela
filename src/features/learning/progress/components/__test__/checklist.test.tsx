@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { ChecklistItem } from "./checklist";
+import { ChecklistItem } from "../checklist";
 
 describe("FR-LEARN-05 completion checklist item", () => {
   test("links a completed requirement and labels it Complete", () => {

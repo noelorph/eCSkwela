@@ -4,7 +4,7 @@ import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import panel from "@/src/components/ui/panel.module.css";
 import actions from "@/src/components/ui/actions.module.css";
-import { CourseBadgeGrid } from "@/src/features/learning/progress/course-badge";
+import { CourseBadgeGrid } from "@/src/features/learning/progress/components/course-badge";
 import styles from "./student-home.module.css";
 
 function PanelSkeleton({ children }: { children: ReactNode }) {

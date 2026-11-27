@@ -1,10 +1,10 @@
 import { createClient as createApiClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { readProfessorCourseProgress } from "@/src/features/learning/progress/professor-progress.server";
-import { listStudentBadges } from "@/src/features/learning/progress/badges.server";
-import { listStudentEnrollments } from "@/src/features/learning/enrollment/student-enrollments.server";
-import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
+import { readProfessorCourseProgress } from "@/src/features/learning/progress/queries/get-professor-course-progress.server";
+import { listStudentBadges } from "@/src/features/learning/progress/queries/list-student-badges.server";
+import { listStudentEnrollments } from "@/src/features/learning/enrollment/queries/list-student-enrollments.server";
+import { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { createClient } from "@/src/infrastructure/supabase/server";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";

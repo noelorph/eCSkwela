@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
-import { readProfessorCourseProgress } from "@/src/features/learning/progress/professor-progress.server";
+import { readProfessorCourseProgress } from "@/src/features/learning/progress/queries/get-professor-course-progress.server";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
 import { PageFallback } from "@/src/components/ui/page-fallback";

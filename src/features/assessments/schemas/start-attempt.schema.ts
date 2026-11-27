@@ -1,4 +1,4 @@
 import { z } from "zod";
-import { enrollmentForm } from "@/src/features/learning/enrollment/enrollment-form";
+import { enrollmentReferenceSchema } from "@/src/features/learning/shared/schemas/enrollment-reference.schema";
 
-export const startAttemptForm = enrollmentForm.extend({ version_id: z.uuid() });
+export const startAttemptForm = enrollmentReferenceSchema.extend({ version_id: z.uuid() });

@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { listStudentCourseAttemptResults } from "@/src/features/assessments/queries/get-attempt-results.server";
 import { readStudentAttempt } from "@/src/features/assessments/queries/get-student-attempt.server";
-import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
+import { readStudentStudy } from "@/src/features/learning/study/queries/read-student-study.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { createClient } from "@/src/infrastructure/supabase/server";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";

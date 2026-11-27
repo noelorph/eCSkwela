@@ -6,10 +6,10 @@ import { readAllCourseData, readCourseData } from "@/src/features/courses/shared
 import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { versionFields, enrollmentFields } from "@/src/features/courses/catalogue/queries/course-selection";
 import { readPrerequisites } from "@/src/features/courses/catalogue/queries/get-student-course.server";
-import { readStudentCourseBadge } from "@/src/features/learning/progress/badges.server";
 import {
   resultFields, attemptResult, remainingAttempts,
 } from "@/src/features/assessments/queries/get-attempt-results.server";
+import { readStudentCourseBadge } from "../../progress/queries/get-student-course-badge.server";
 
 const lessonFields = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
 

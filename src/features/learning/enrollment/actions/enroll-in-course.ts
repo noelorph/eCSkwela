@@ -1,0 +1,33 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { actionFailure, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { courseChangedMessage } from "../../shared/course-change-message";
+import { enrolledCourseResponseSchema, enrollInCourseSchema } from "../schemas/enroll-in-course.schema";
+
+export async function enrollInCourse(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
+  const result = await runCourseMutation(
+    "student",
+    enrollInCourseSchema,
+    form,
+    "Select an available course version to enroll.",
+    courseChangedMessage,
+    (client, input) => client.rpc("enroll_in_course", {
+      p_course_id: input.course_id,
+      p_expected_version_id: input.version_id,
+    }),
+  );
+  if (result.status === "error") return result;
+
+  const enrollment = enrolledCourseResponseSchema.safeParse(result.data);
+  if (!enrollment.success) {
+    return actionFailure("UNAVAILABLE", "Enrollment could not be confirmed. Reload to check your course.");
+  }
+
+  revalidatePath("/student");
+  revalidatePath("/student/courses");
+  revalidatePath("/(account)/student/courses/[courseId]", "page");
+  redirect(`/student/courses/${enrollment.data.course_id}/learn`);
+}

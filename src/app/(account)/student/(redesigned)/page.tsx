@@ -5,9 +5,9 @@ import { canRenderCoursePage } from "@/src/features/accounts/access/server/cours
 import { Icon } from "@/src/components/ui/icon";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { readStudentDiagnostic } from "@/src/features/assessments/queries/get-student-diagnostic.server";
-import { listStudentBadges } from "@/src/features/learning/progress/badges.server";
-import { listStudentEnrollments } from "@/src/features/learning/enrollment/student-enrollments.server";
-import { readStudentCourseProgress } from "@/src/features/learning/progress/student-progress.server";
+import { listStudentBadges } from "@/src/features/learning/progress/queries/list-student-badges.server";
+import { listStudentEnrollments } from "@/src/features/learning/enrollment/queries/list-student-enrollments.server";
+import { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
 import { BadgesStrip } from "./badges-strip";
 import { HomeMetrics } from "./home-metrics";
 import { StudentHomeSkeleton } from "./home-skeleton";

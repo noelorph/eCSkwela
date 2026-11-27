@@ -80,7 +80,7 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 | [accounts](src/features/accounts) | [Authentication](src/features/accounts/authentication) handles sign-in, MFA, passwords and sessions. [Applications](src/features/accounts/applications) contains registration, applicant status and administrator review. [Profile](src/features/accounts/profile) owns account settings, and [access](src/features/accounts/access) checks the current session and role for protected operations. |
 | [courses](src/features/courses) | [Catalogue](src/features/courses/catalogue) for published listings and details, [authoring](src/features/courses/authoring) for professor drafts and publication, and [imports](src/features/courses/imports) for source uploads and review. Reusable course components, queries, mutations, schemas, and types live in [shared](src/features/courses/shared). |
 | [assessments](src/features/assessments) | Assessment authoring and policy, questions, attempt actions and results, baseline diagnostics. |
-| [learning](src/features/learning) | Bookmarks and enrollment, pinned lesson study, completion, badges and professor progress views. |
+| [learning](src/features/learning) | [Enrollment](src/features/learning/enrollment) handles bookmarks and enrollment in a published course version. [Study](src/features/learning/study) loads lessons for that pinned version and records confirmations. [Progress](src/features/learning/progress) reads completion evidence, badges, and the professor's course roster. |
 | [application shell](src/app/_components), [UI primitives](src/components/ui), [global styles](src/styles) | The shell composes account identity and navigation. Shared fields and controls serve all features. Feature-specific CSS modules sit beside their components. |
 | [infrastructure](src/infrastructure) | Supabase clients and generated schema types, private file adapters and format inspection, processing contracts and CPU coordination. |
 | [worker](worker), [migrations](supabase/migrations), [scripts](scripts) | Node queue consumer and extraction threads, chronological database history, operator and release commands. |
@@ -89,7 +89,7 @@ The [profile settings page](<src/app/(account)/settings/profile/page.tsx>) loads
 
 For application decisions, the administrator's [review form](src/features/accounts/applications/review/components/decision-dialog.tsx) submits to the [review action](src/features/accounts/applications/review/actions/review-application.ts). The [decision mutation](src/features/accounts/applications/review/mutations/decide-review-application.server.ts) calls the transactional RPC. The applicant sees the recorded outcome through the [status query](src/features/accounts/applications/status/queries/read-application-status.server.ts).
 
-An assessment submission enters through [the submission action](src/features/assessments/actions/submit-attempt.ts), calls the existing transactional RPC, and the [learning progress view](src/features/learning/progress/student-progress.server.ts) consumes the stored result.
+An assessment submission enters through [the submission action](src/features/assessments/actions/submit-attempt.ts), calls the existing transactional RPC, and the [student progress query](src/features/learning/progress/queries/get-student-course-progress.server.ts) reads the stored result.
 
 ## Foundation and access in Phase 1
 

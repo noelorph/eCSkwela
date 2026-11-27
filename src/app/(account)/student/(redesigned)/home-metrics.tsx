@@ -1,5 +1,5 @@
-import type { listStudentBadges } from "@/src/features/learning/progress/badges.server";
-import type { listStudentEnrollments } from "@/src/features/learning/enrollment/student-enrollments.server";
+import type { listStudentBadges } from "@/src/features/learning/progress/queries/list-student-badges.server";
+import type { listStudentEnrollments } from "@/src/features/learning/enrollment/queries/list-student-enrollments.server";
 import type { readStudentDiagnostic } from "@/src/features/assessments/queries/get-student-diagnostic.server";
 import { Metric, MetricStrip } from "@/src/components/ui/metric-strip";
 import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";

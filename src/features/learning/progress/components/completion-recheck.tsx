@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { recheckCourseCompletion } from "./actions";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
+import { recheckCourseCompletion } from "../actions/recheck-course-completion";
 
 export function CompletionRecheck({ courseId, enrollmentId, canRecheck, completed }: {
   courseId: string;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { courseStatus, type CourseState } from "./course-status";
+import { courseStatus, type CourseState } from "../course-status";
 
 function course(id: string, state: Partial<CourseState> = {}): CourseState & { id: string } {
   return { id, completed: false, started: false, availability: "published", ...state };

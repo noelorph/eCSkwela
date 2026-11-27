@@ -3,22 +3,12 @@ import "server-only";
 import { z } from "zod";
 import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
-
-const rosterRowSchema = z.object({
-  enrollment_id: z.uuid(),
-  full_name: z.string(),
-  version_number: z.number().int().positive(),
-  status: z.enum(["enrolled", "in_progress", "completed"]),
-  confirmed_lessons: z.number().int().nonnegative(),
-  required_lessons: z.number().int().nonnegative(),
-  passed_assessments: z.number().int().nonnegative(),
-  required_assessments: z.number().int().nonnegative(),
-});
+import { professorCourseRosterSchema, type ProfessorCourseRoster } from "../schemas/professor-course-roster.schema";
 
 type ProfessorCourseProgress = {
   course: { id: string; title: string; version_id: string };
   counts: { enrolled: number; inProgress: number; completed: number };
-  roster: z.infer<typeof rosterRowSchema>[];
+  roster: ProfessorCourseRoster;
 };
 
 export async function readProfessorCourseProgress(courseId: string): Promise<ProfessorCourseProgress | null> {
@@ -32,7 +22,7 @@ export async function readProfessorCourseProgress(courseId: string): Promise<Pro
   if (!course?.version?.title) return null;
 
   const rosterResponse = await client.rpc("professor_course_roster_snapshot", { p_course_id: courseId });
-  const roster = rosterRowSchema.array().parse(readCourseData(rosterResponse));
+  const roster = professorCourseRosterSchema.parse(readCourseData(rosterResponse));
   return {
     course: { id: course.id, title: course.version.title, version_id: course.version.id },
     counts: {

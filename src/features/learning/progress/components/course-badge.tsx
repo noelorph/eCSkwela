@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/src/components/ui/icon";
 import { AssessmentDate } from "@/src/features/assessments/components/assessment-history";
+import type { Badge } from "../schemas/completion-badge.schema";
 import styles from "./course-badge.module.css";
 
 /** One verified completion. Used on Student home and on the course progress page. */
-export function CourseBadge({ badge }: { badge: { title: string; completed_at: string } }) {
+export function CourseBadge({ badge }: { badge: Pick<Badge, "title" | "completed_at"> }) {
   return (
     <article className={styles.badge}>
       <span className={styles.icon}><Icon name="award" /></span>

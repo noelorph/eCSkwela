@@ -6,12 +6,12 @@ import { readCourseAccess } from "@/src/features/accounts/access/queries/read-co
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import { readStudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import type { StudentPrerequisite, StudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";
-import { readStudentCourseBadge } from "./badges.server";
-import type { Badge } from "./badges.server";
 import {
   readSubmittedCourseAttempts, courseAttemptResult,
 } from "@/src/features/assessments/queries/get-attempt-results.server";
 import type { CourseAttemptResult } from "@/src/features/assessments/queries/get-attempt-results.server";
+import type { Badge } from "../schemas/completion-badge.schema";
+import { readStudentCourseBadge } from "./get-student-course-badge.server";
 
 type StudentCourseProgress = {
   course: Pick<StudentCourseDetails, "id" | "version_id" | "title" | "version_number" | "availability">;

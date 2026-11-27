@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Field } from "@/src/components/ui/field";
-import { VideoLesson } from "@/src/features/learning/study/video-lesson";
+import { VideoLesson } from "@/src/features/learning/study/components/video-lesson";
 import { formClasses } from "@/src/components/ui/field";
 
 const mediaTypes = { video: "video/mp4", caption: "text/vtt" } as const;

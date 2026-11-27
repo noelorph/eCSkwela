@@ -4,7 +4,7 @@ import { canRenderCoursePage } from "@/src/features/accounts/access/server/cours
 import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import { listStudentCourses } from "@/src/features/courses/catalogue/queries/list-student-courses.server";
-import { listStudentSavedCourses } from "@/src/features/learning/enrollment/student-enrollments.server";
+import { listStudentSavedCourses } from "@/src/features/learning/enrollment/queries/list-student-saved-courses.server";
 import { CatalogueView } from "@/src/features/courses/catalogue/components/catalogue-view";
 
 export const metadata = { title: "Courses" };

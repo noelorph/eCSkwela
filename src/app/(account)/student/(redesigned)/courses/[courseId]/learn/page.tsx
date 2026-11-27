@@ -6,14 +6,14 @@ import { CourseActionForm } from "@/src/features/courses/shared/components/cours
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { LessonMarkdown } from "@/src/features/courses/shared/components/lesson-markdown";
-import { VideoLesson } from "@/src/features/learning/study/video-lesson";
+import { VideoLesson } from "@/src/features/learning/study/components/video-lesson";
 import { readStudentCourse } from "@/src/features/courses/catalogue/queries/get-student-course.server";
-import { readStudentStudy } from "@/src/features/learning/study/student-study.server";
+import { readStudentStudy } from "@/src/features/learning/study/queries/read-student-study.server";
 import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { describeAttempts, describeFeedback } from "@/src/features/assessments/presentation/assessment-policy-labels";
-import { LessonCompletion } from "@/src/features/learning/study/lesson-completion";
-import { LessonHeading } from "@/src/features/learning/study/lesson-heading";
-import { LessonOutline } from "@/src/features/learning/study/lesson-outline";
+import { LessonCompletion } from "@/src/features/learning/study/components/lesson-completion";
+import { LessonHeading } from "@/src/features/learning/study/components/lesson-heading";
+import { LessonOutline } from "@/src/features/learning/study/components/lesson-outline";
 import { ButtonLink } from "@/src/components/ui/button";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
@@ -23,7 +23,7 @@ import { StatusChip } from "@/src/components/ui/status-chip";
 import actions from "@/src/components/ui/actions.module.css";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
-import study from "@/src/features/learning/study/lesson-study.module.css";
+import study from "@/src/features/learning/study/components/lesson-study.module.css";
 import styles from "../../../student-pages.module.css";
 
 export const metadata = { title: "Study course" };

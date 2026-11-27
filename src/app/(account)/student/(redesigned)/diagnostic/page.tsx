@@ -14,7 +14,7 @@ import { ProgressBar } from "@/src/components/ui/progress-bar";
 import actions from "@/src/components/ui/actions.module.css";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
-import study from "@/src/features/learning/study/lesson-study.module.css";
+import study from "@/src/features/learning/study/components/lesson-study.module.css";
 import styles from "../student-pages.module.css";
 
 export const metadata = { title: "Diagnostic" };

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { enrollInCourse, setCourseBookmark } from "@/src/features/learning/enrollment/actions";
+import { enrollInCourse } from "@/src/features/learning/enrollment/actions/enroll-in-course";
+import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
@@ -9,7 +10,7 @@ import { listStudentCourseAttemptResults } from "@/src/features/assessments/quer
 import { readStudentCourse } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import { AssessmentHistory } from "@/src/features/assessments/components/assessment-history";
 import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/components/course-availability-notice";
-import { Checklist, ChecklistItem } from "@/src/features/learning/progress/checklist";
+import { Checklist, ChecklistItem } from "@/src/features/learning/progress/components/checklist";
 import { ButtonLink } from "@/src/components/ui/button";
 import { Icon } from "@/src/components/ui/icon";
 import { PageFallback } from "@/src/components/ui/page-fallback";

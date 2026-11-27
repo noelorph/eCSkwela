@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
-import { refreshCourse, enrollmentForm } from "@/src/features/learning/enrollment/enrollment-form";
+import { courseChangedMessage } from "../../shared/course-change-message";
+import { enrollmentReferenceSchema } from "../../shared/schemas/enrollment-reference.schema";
 
 export async function recheckCourseCompletion(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {
-  const result = await runCourseMutation("student", enrollmentForm, form,
-    "Select an enrollment to check completion.", refreshCourse,
+  const result = await runCourseMutation("student", enrollmentReferenceSchema, form,
+    "Select an enrollment to check completion.", courseChangedMessage,
     (client, input) => client.rpc("verify_course_completion", { p_enrollment_id: input.enrollment_id }));
   if (result.status === "error") return result;
   revalidatePath("/student");

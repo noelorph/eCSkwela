@@ -1,6 +1,6 @@
 "use client";
 
-import { LEARNING_WORKSPACE_ERROR_TITLE, LearningWorkspaceErrorBody } from "@/src/features/learning/learning-workspace-error";
+import { LEARNING_WORKSPACE_ERROR_TITLE, LearningWorkspaceErrorBody } from "@/src/features/learning/components/learning-workspace-error";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import panel from "@/src/components/ui/panel.module.css";
 import { PageHeader } from "@/src/components/ui/page-header";

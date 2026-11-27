@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { confirmLesson } from "./actions";
+import { confirmLesson } from "../actions/confirm-lesson";
 import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 
 export function LessonCompletion({ courseId, enrollmentId, lessonId, confirmed }: {

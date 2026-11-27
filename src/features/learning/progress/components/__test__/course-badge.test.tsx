@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { CourseBadge } from "./course-badge";
+import { CourseBadge } from "../course-badge";
 
 describe("FR-LEARN-06 course badge card", () => {
   test("names the course, the badge kind and the machine-readable completion time", () => {
