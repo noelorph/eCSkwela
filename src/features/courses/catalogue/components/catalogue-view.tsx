@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions";
 import { CourseCard, CourseCardList } from "./course-card";
-import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { CourseActionForm } from "../../shared/components/course-action-form";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
 import { PageHeader } from "@/src/components/ui/page-header";
 import panel from "@/src/components/ui/panel.module.css";
 import { Tabs } from "@/src/components/ui/tabs";
 import text from "@/src/components/ui/text.module.css";
-import type { listStudentCourses } from "./course-details.server";
+import type { listStudentCourses } from "../queries/list-student-courses.server";
 import type { listStudentSavedCourses } from "@/src/features/learning/enrollment/student-enrollments.server";
 
 export type CatalogueCourse =

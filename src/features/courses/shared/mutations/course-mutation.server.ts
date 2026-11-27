@@ -2,9 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 import { readCurrentAccess } from "@/src/features/accounts/access/require-current-access";
-import type { CourseActionState } from "./action-state";
 import type { CourseRole, CourseClient } from "@/src/features/accounts/access/course-access";
-import type { DatabaseResponse } from "./course-reads";
+import type { DatabaseResponse } from "../queries/course-reads.server";
+import type { CourseActionState } from "../types/action-state";
 
 const savedId = z.union([
   z.object({ id: z.uuid() }),

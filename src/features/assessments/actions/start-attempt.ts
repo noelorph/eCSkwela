@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { CourseActionState } from "@/src/features/courses/action-state";
-import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { refreshCourse } from "@/src/features/learning/enrollment/enrollment-form";
 import { startAttemptForm } from "../schemas/start-attempt.schema";
 

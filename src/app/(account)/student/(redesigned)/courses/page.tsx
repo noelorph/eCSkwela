@@ -3,9 +3,9 @@ import { AccessUnavailable } from "@/src/features/accounts/access/access-unavail
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { pageHeaderClass } from "@/src/components/ui/page-header";
 import { Skeleton } from "@/src/components/ui/skeleton";
-import { listStudentCourses } from "@/src/features/courses/catalogue/course-details.server";
+import { listStudentCourses } from "@/src/features/courses/catalogue/queries/list-student-courses.server";
 import { listStudentSavedCourses } from "@/src/features/learning/enrollment/student-enrollments.server";
-import { CatalogueView } from "@/src/features/courses/catalogue/catalogue-view";
+import { CatalogueView } from "@/src/features/courses/catalogue/components/catalogue-view";
 
 export const metadata = { title: "Courses" };
 

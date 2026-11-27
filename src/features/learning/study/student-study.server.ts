@@ -2,10 +2,10 @@ import "server-only";
 
 import { z } from "zod";
 import { readAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
-import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
-import { versionFields, enrollmentFields } from "@/src/features/courses/catalogue/course-selection";
-import { readPrerequisites } from "@/src/features/courses/catalogue/course-details.server";
+import { versionFields, enrollmentFields } from "@/src/features/courses/catalogue/queries/course-selection";
+import { readPrerequisites } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import { readStudentCourseBadge } from "@/src/features/learning/progress/badges.server";
 import {
   resultFields, attemptResult, remainingAttempts,

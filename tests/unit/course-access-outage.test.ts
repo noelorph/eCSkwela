@@ -3,9 +3,11 @@ import {
 } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { saveCourseDraft } from "@/src/features/courses/authoring/actions/save-course-draft";
-import {
-  cancelCourseImport, confirmCourseImport, retryCourseImport, saveCourseImportCorrections, startCourseImport,
-} from "@/src/features/courses/imports/actions";
+import { cancelCourseImport } from "@/src/features/courses/imports/actions/cancel-course-import";
+import { confirmCourseImport } from "@/src/features/courses/imports/actions/confirm-course-import";
+import { retryCourseImport } from "@/src/features/courses/imports/actions/retry-course-import";
+import { saveCourseImportCorrections } from "@/src/features/courses/imports/actions/save-course-import-corrections";
+import { startCourseImport } from "@/src/features/courses/imports/actions/start-course-import";
 import { GET as readJob } from "@/src/app/api/authoring/jobs/[jobId]/route";
 import { GET as readLatestJob } from "@/src/app/api/authoring/jobs/route";
 import { GET as downloadOriginal } from "@/src/app/api/files/[fileId]/route";

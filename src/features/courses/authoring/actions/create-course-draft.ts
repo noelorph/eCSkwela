@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "../../action-state";
-import { actionFailure, readSavedId, runCourseMutation } from "../../course-mutation";
+import type { CourseActionState } from "../../shared/types/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { createCourseForm } from "../schemas/create-course-draft.schema";
 
 type CourseCreationResult =

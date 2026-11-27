@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { diagnosticVersion, type DiagnosticVersion } from "../schemas/diagnostic-version.schema";
 

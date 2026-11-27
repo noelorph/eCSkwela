@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CourseActionState } from "../../features/courses/action-state.ts";
+import type { CourseActionState } from "../../features/courses/shared/types/action-state.ts";
 
 export const IMPORT_MAX_PAGES = 30;
 export const IMPORT_MAX_CHARACTERS = 100_000;

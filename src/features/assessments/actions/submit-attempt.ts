@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "@/src/features/courses/action-state";
-import { runCourseMutation } from "@/src/features/courses/course-mutation";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { attemptForm } from "../schemas/attempt-form.schema";
 import { STALE_ANSWERS_MESSAGE } from "./attempt-messages";
 

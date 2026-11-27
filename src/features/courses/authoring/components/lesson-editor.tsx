@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
+import { LessonMarkdown } from "@/src/features/courses/shared/components/lesson-markdown";
 import { Field } from "@/src/components/ui/field";
 import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import { buttonClass } from "@/src/components/ui/button";

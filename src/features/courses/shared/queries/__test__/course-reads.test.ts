@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { readAllCourseData } from "./course-reads";
+import { readAllCourseData } from "../course-reads.server";
 
 vi.mock("server-only", () => ({}));
 

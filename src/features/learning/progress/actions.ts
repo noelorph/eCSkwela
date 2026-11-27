@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "@/src/features/courses/action-state";
-import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { refreshCourse, enrollmentForm } from "@/src/features/learning/enrollment/enrollment-form";
 
 export async function recheckCourseCompletion(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {

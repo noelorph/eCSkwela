@@ -1,12 +1,12 @@
 import "server-only";
 
-import { readAllCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
 import {
   currentVersion, pinnedVersion, completionRelation, activityRelations,
-} from "@/src/features/courses/catalogue/course-selection";
-import type { StudentCourse } from "@/src/features/courses/catalogue/course-selection";
+} from "@/src/features/courses/catalogue/queries/course-selection";
+import type { StudentCourse } from "@/src/features/courses/catalogue/queries/course-selection";
 
 type SavedStudentCourse = StudentCourse | { id: string; unavailable: true };
 

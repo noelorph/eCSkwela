@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData, readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { readAssessmentPolicy, readDiagnosticPolicy } from "../schemas/assessment-policy.schema";
 import { readQuestions } from "./get-assessment-questions.server";

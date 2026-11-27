@@ -2,7 +2,8 @@ import { createClient as createApiClient } from "@supabase/supabase-js";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { listStudentBadges } from "@/src/features/learning/progress/badges.server";
-import { listStudentCourses, readStudentCourse } from "@/src/features/courses/catalogue/course-details.server";
+import { readStudentCourse } from "@/src/features/courses/catalogue/queries/get-student-course.server";
+import { listStudentCourses } from "@/src/features/courses/catalogue/queries/list-student-courses.server";
 import {
   listStudentEnrollments, listStudentSavedCourses,
 } from "@/src/features/learning/enrollment/student-enrollments.server";

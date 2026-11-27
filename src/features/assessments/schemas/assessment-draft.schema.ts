@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { distinctIds, explicitBoolean, jsonFormField, versionFields } from "@/src/features/courses/course-form-fields";
+import { distinctIds, explicitBoolean, jsonFormField, versionFields } from "@/src/features/courses/shared/schemas/course-form-fields";
 import { feedbackPolicy, normalizePassingPercentage } from "./assessment-policy.schema";
 
 const passingPercentage = z.string().trim().transform((value, context) => {

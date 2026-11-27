@@ -4,7 +4,7 @@ import { z } from "zod";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import { readAuthorQuestions } from "@/src/features/assessments/queries/get-assessment-questions.server";
 import { readDraftAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
-import { readAllCourseData, readCourseData } from "../../course-reads";
+import { readAllCourseData, readCourseData } from "../../shared/queries/course-reads.server";
 import { completionPolicySchema, ownedLessonSourcesSchema } from "../schemas/course-draft-response.schema";
 import { COURSE_SUMMARY_FIELDS } from "./course-summary-fields";
 

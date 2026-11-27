@@ -3,7 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Feedback } from "@/src/components/ui/feedback";
-import type { CourseActionState } from "./action-state";
+import type { CourseActionState } from "../types/action-state";
 
 type FormAction = (state: CourseActionState, data: FormData) => Promise<CourseActionState>;
 

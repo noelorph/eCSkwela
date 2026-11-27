@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "@/src/features/courses/action-state";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { loadLatestDraft } from "@/src/features/courses/authoring/actions/draft-messages";
-import { runCourseMutation } from "@/src/features/courses/course-mutation";
+import { runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { saveAssessmentDraftChanges } from "../mutations/assessment-draft.server";
 import { assessmentDraftForm } from "../schemas/assessment-draft.schema";
 

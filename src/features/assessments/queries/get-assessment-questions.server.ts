@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/src/infrastructure/supabase/database.types";
-import { readAllCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import type { DraftQuestionInput } from "../schemas/assessment-draft.schema";
 
 type Option = Pick<Tables<"question_options">, "id" | "position" | "text">;

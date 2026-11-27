@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
-import { readCourseData } from "@/src/features/courses/course-reads";
+import { readCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 
 const rosterRowSchema = z.object({
   enrollment_id: z.uuid(),

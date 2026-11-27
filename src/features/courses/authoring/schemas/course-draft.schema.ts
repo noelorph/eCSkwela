@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { distinctIds, jsonFormField } from "../../course-form-fields";
+import { distinctIds, jsonFormField } from "../../shared/schemas/course-form-fields";
 import { draftVersionForm } from "./draft-version.schema";
 
 const draftLesson = z.object({

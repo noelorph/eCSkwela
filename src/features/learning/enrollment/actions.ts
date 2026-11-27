@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { CourseActionState } from "@/src/features/courses/action-state";
-import { actionFailure, runCourseMutation } from "@/src/features/courses/course-mutation";
-import { explicitBoolean } from "@/src/features/courses/course-form-fields";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { actionFailure, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
+import { explicitBoolean } from "@/src/features/courses/shared/schemas/course-form-fields";
 import { refreshCourse, courseForm } from "./enrollment-form";
 
 export async function setCourseBookmark(_previous: CourseActionState, form: FormData): Promise<CourseActionState> {

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
-import type { DatabaseResponse } from "../../course-reads";
+import type { DatabaseResponse } from "../../shared/queries/course-reads.server";
 import type { CourseDraftInput } from "../schemas/course-draft.schema";
 
 type SavedCourseDraft = Database["public"]["Functions"]["save_course_draft"]["Returns"];

@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { CourseActionState } from "../../action-state";
-import { actionFailure, readSavedId, runCourseMutation } from "../../course-mutation";
+import type { CourseActionState } from "../../shared/types/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { revisionForm } from "../schemas/revise-course.schema";
 
 export async function reviseCourse(

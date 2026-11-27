@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { DatabaseResponse } from "@/src/features/courses/course-reads";
+import type { DatabaseResponse } from "@/src/features/courses/shared/queries/course-reads.server";
 import type { Database, Json } from "@/src/infrastructure/supabase/database.types";
 import type { assessmentDraftForm, assessmentVersionForm } from "../schemas/assessment-draft.schema";
 

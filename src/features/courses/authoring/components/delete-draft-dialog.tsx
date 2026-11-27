@@ -2,8 +2,8 @@
 
 import { useActionState, useId, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { CourseActionFeedback } from "@/src/features/courses/course-action-form";
-import type { CourseActionState } from "@/src/features/courses/action-state";
+import { CourseActionFeedback } from "@/src/features/courses/shared/components/course-action-form";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
 import { Dialog, DialogActions } from "@/src/components/ui/dialog";

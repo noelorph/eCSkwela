@@ -1,4 +1,4 @@
-import type { CourseActionState } from "@/src/features/courses/action-state";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 
 export const PRIVATE_FILE_HEADERS = {
   "Cache-Control": "private, no-store",

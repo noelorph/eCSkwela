@@ -10,13 +10,13 @@ import panel from "@/src/components/ui/panel.module.css";
 import styles from "../../professor.module.css";
 import { notFound } from "next/navigation";
 import { reviseCourse } from "@/src/features/courses/authoring/actions/revise-course";
-import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 import { AccessUnavailable } from "@/src/features/accounts/access/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/course-page-access";
 import { PageTitle } from "@/src/components/ui/page-title";
 import { readCourseDraft } from "@/src/features/courses/authoring/queries/get-course-draft.server";
-import { actionFailure } from "@/src/features/courses/course-mutation";
-import { readLatestCourseImport } from "@/src/features/courses/imports/course-import.server";
+import { actionFailure } from "@/src/features/courses/shared/mutations/course-mutation.server";
+import { readLatestCourseImport } from "@/src/features/courses/imports/queries/course-import-status.server";
 import { CourseEditor } from "@/src/features/courses/authoring/components/course-editor";
 import text from "@/src/components/ui/text.module.css";
 

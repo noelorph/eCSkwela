@@ -8,7 +8,7 @@ import { AssessmentHistory } from "@/src/features/assessments/components/assessm
 import { CourseBadge } from "@/src/features/learning/progress/course-badge";
 import { courseStatus } from "@/src/features/learning/progress/course-status";
 import { Checklist, ChecklistItem } from "@/src/features/learning/progress/checklist";
-import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/course-availability-notice";
+import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/components/course-availability-notice";
 import { CompletionRecheck } from "@/src/features/learning/progress/completion-recheck";
 import { Icon } from "@/src/components/ui/icon";
 import { PageFallback } from "@/src/components/ui/page-fallback";

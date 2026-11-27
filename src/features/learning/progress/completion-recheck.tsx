@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { recheckCourseCompletion } from "./actions";
-import { CourseActionForm } from "@/src/features/courses/course-action-form";
+import { CourseActionForm } from "@/src/features/courses/shared/components/course-action-form";
 
 export function CompletionRecheck({ courseId, enrollmentId, canRecheck, completed }: {
   courseId: string;

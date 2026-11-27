@@ -78,7 +78,7 @@ Start in [src/app](src/app) for a URL or in [src/features](src/features) for a w
 | Directory | What lives here |
 | --- | --- |
 | [accounts](src/features/accounts) | Current access checks, sign-in and MFA, registration and application review, profile settings. |
-| [courses](src/features/courses) | Published catalogue and course details, professor draft editing and publication, source import review. Shared course read, form and mutation helpers sit at the feature root. |
+| [courses](src/features/courses) | [Catalogue](src/features/courses/catalogue) for published listings and details, [authoring](src/features/courses/authoring) for professor drafts and publication, and [imports](src/features/courses/imports) for source uploads and review. Reusable course components, queries, mutations, schemas, and types live in [shared](src/features/courses/shared). |
 | [assessments](src/features/assessments) | Assessment authoring and policy, questions, attempt actions and results, baseline diagnostics. |
 | [learning](src/features/learning) | Bookmarks and enrollment, pinned lesson study, completion, badges and professor progress views. |
 | [application shell](src/app/_components), [UI primitives](src/components/ui), [global styles](src/styles) | The shell composes account identity and navigation. Shared fields and controls serve all features. Feature-specific CSS modules sit beside their components. |

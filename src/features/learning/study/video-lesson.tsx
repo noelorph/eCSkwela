@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { LessonMarkdown } from "@/src/features/courses/lesson-markdown";
+import { LessonMarkdown } from "@/src/features/courses/shared/components/lesson-markdown";
 import { buttonClass } from "@/src/components/ui/button";
 
 export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, label, enrollmentId }: {

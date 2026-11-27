@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "../../action-state";
-import { runCourseMutation } from "../../course-mutation";
+import type { CourseActionState } from "../../shared/types/action-state";
+import { runCourseMutation } from "../../shared/mutations/course-mutation.server";
 import { saveCourseDraftChanges } from "../mutations/save-course-draft.server";
 import { courseDraftForm } from "../schemas/course-draft.schema";
 import { loadLatestDraft } from "./draft-messages";

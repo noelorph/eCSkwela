@@ -1,11 +1,11 @@
 import "server-only";
 
 import { z } from "zod";
-import { readAllCourseData } from "@/src/features/courses/course-reads";
+import { readAllCourseData } from "@/src/features/courses/shared/queries/course-reads.server";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import type { Tables } from "@/src/infrastructure/supabase/database.types";
-import { readStudentCourseDetails } from "@/src/features/courses/catalogue/course-details.server";
-import type { StudentPrerequisite, StudentCourseDetails } from "@/src/features/courses/catalogue/course-details.server";
+import { readStudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";
+import type { StudentPrerequisite, StudentCourseDetails } from "@/src/features/courses/catalogue/queries/get-student-course.server";
 import { readStudentCourseBadge } from "./badges.server";
 import type { Badge } from "./badges.server";
 import {

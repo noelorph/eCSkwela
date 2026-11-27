@@ -10,13 +10,13 @@ import { saveAssessmentDraft } from "@/src/features/assessments/actions/save-ass
 import { publishCourse } from "../actions/publish-course";
 import { reviewCourseDraft } from "../actions/review-course-draft";
 import { saveCourseDraft } from "../actions/save-course-draft";
-import { CourseActionFeedback, CourseFailureReference } from "@/src/features/courses/course-action-form";
-import { LessonSourceDetails } from "@/src/features/courses/imports/lesson-source-details";
-import { SourceImport } from "@/src/features/courses/imports/source-import";
+import { CourseActionFeedback, CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
+import { LessonSourceDetails } from "@/src/features/courses/imports/components/lesson-source-details";
+import { SourceImport } from "@/src/features/courses/imports/components/source-import";
 import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLessonMedia } from "./video-lesson-editor";
 import { Feedback } from "@/src/components/ui/feedback";
 import { Field } from "@/src/components/ui/field";
-import type { CourseActionState } from "@/src/features/courses/action-state";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import type { readCourseDraft } from "../queries/get-course-draft.server";
 import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";

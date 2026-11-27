@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CourseActionState } from "@/src/features/courses/action-state";
-import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/course-mutation";
+import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import { actionFailure, readSavedId, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { createAssessmentForm } from "../schemas/create-assessment-draft.schema";
 
 type AssessmentCreationResult =

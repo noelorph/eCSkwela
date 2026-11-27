@@ -2,9 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { readAllCourseData, readCourseData } from "@/src/features/courses/course-reads";
 import { readCourseAccess } from "@/src/features/accounts/access/course-access";
 import type { Database, Tables } from "@/src/infrastructure/supabase/database.types";
+import { readAllCourseData, readCourseData } from "../../shared/queries/course-reads.server";
 import {
   versionFields, enrollmentFields, currentVersion, pinnedVersion, completionRelation, activityRelations,
 } from "./course-selection";
@@ -19,27 +19,6 @@ export type StudentCourseDetails = StudentCourse & {
   prerequisites: StudentPrerequisite[];
   started: boolean;
 };
-
-export async function listStudentCourses(): Promise<StudentCourse[]> {
-  const access = await readCourseAccess("student");
-  if (!access) return [];
-  const { client, userId } = access;
-
-  const courses = await readAllCourseData((first, last) => client.from("courses")
-    .select(`id, ${currentVersion}, bookmarks:course_bookmarks(course_id), enrollments!enrollments_course_id_fkey(id)`,
-      { count: "exact" })
-    .eq("availability", "published").eq("bookmarks.student_id", userId).eq("enrollments.student_id", userId)
-    .order("updated_at", { ascending: false }).order("id").range(first, last));
-  return courses.flatMap(({ id, version, bookmarks, enrollments }) => version ? [{
-    id,
-    version_id: version.id,
-    title: version.title,
-    summary: version.summary,
-    version_number: version.version_number,
-    saved: bookmarks.length > 0,
-    enrolled: enrollments.length > 0,
-  }] : []);
-}
 
 export async function readPrerequisites(
   client: SupabaseClient<Database>, userId: string, versionId: string,
