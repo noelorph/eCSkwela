@@ -301,15 +301,14 @@ src/
   features/learning/           Lesson study, course progress, badges, learning workspace error
   app/(public)/                layout → PublicFrame: sign-in, register, forgot/reset password, confirm email
   app/(account)/mfa/           layout → PublicFrame (verification happens before admin access)
-  app/(account)/student/
-    (redesigned)/              layout → AppShell role="student": Student home, course catalogue
-    (legacy)/                  layout → CourseWorkspace: course details, lessons, progress, diagnostic, attempts
+  app/(account)/student/       StudentLayout → AppShell role="student"
+                               Home, catalogue, course details, lessons, progress, diagnostic, attempts
   app/(admin)/admin/           layout → AppShell role="admin": overview, applications, review
 ```
 
-Still on the legacy design: the rest of the student area, professor pages, profile settings, application status and the restricted page.
+All student pages share the [student layout](<../../src/app/(account)/student/layout.tsx>).
 
-**Migrating a page:** move its folder into a redesigned group (or give its area a layout), then rebuild only its markup from `components/ui`. Keep every accessible name the e2e specs use. Split rendering from data reads (as `catalogue-view.tsx`, `application-queue.tsx` and `application-record.tsx` do) so the view can be checked with sample data. Shared rules get a colocated test before a second page uses them. When nothing uses the legacy frame, delete `transitional.css`, `phase-one.css`, `CourseWorkspace` and the root-layout `AccountHeader`.
+**Migrating a page:** use the layout for its area, then rebuild only its markup from `components/ui`. Keep every accessible name the e2e specs use. Split rendering from data reads (as `catalogue-view.tsx`, `application-queue.tsx` and `application-record.tsx` do) so the view can be checked with sample data. Shared rules get a colocated test before a second page uses them. When nothing uses the legacy frame, delete `transitional.css`, `phase-one.css`, `CourseWorkspace` and the root-layout `AccountHeader`.
 
 **Still duplicated, removed when its page migrates:** the light `course-badge.tsx` versus the badge card in `badges-strip.tsx` (progress page), `course-progress-status.tsx` versus `courseStatus()` (progress page), and the inline next-action logic on `/student/diagnostic` versus `diagnosticNextAction()`.
 

@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
@@ -65,7 +67,8 @@ describe("FR-ASSESS-01 assessment submission", () => {
       p_expected_answer_revision: revision,
     });
     expect(revalidatePath).toHaveBeenCalledTimes(6);
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual(expect.arrayContaining([
+    const revalidations = vi.mocked(revalidatePath).mock.calls;
+    expect(revalidations).toEqual(expect.arrayContaining([
       ["/student"],
       ["/student/diagnostic"],
       ["/(account)/student/attempts/[attemptId]", "page"],
@@ -73,6 +76,12 @@ describe("FR-ASSESS-01 assessment submission", () => {
       ["/(account)/student/courses/[courseId]/learn", "page"],
       ["/(account)/student/courses/[courseId]/progress", "page"],
     ]));
+    // Dynamic revalidation patterns follow the App Router file tree, including route groups.
+    const missingPages = revalidations
+      .filter(([path, type]) => type === "page"
+        && !statSync(join("src/app", path, "page.tsx"), { throwIfNoEntry: false })?.isFile())
+      .map(([path]) => path);
+    expect(missingPages).toEqual([]);
   });
 
   test("asks the student to reload a stale revision before submitting again", async () => {

@@ -5,7 +5,7 @@ import { EmptyState } from "@/src/components/ui/empty-state";
 import panel from "@/src/components/ui/panel.module.css";
 import { PageHeader } from "@/src/components/ui/page-header";
 
-// Renders inside the (redesigned) layout, so the sidebar stays available.
+// Renders inside the student layout, so the sidebar stays available.
 export default function StudentError({ retry }: { retry: () => void }) {
   return (
     <>
