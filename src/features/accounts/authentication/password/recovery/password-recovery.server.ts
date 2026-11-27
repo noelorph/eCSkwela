@@ -2,6 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { isAuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { getPasswordRecoveryEncryptionKey } from "@/src/config/env.server";
 import { PATHS } from "@/src/config/paths";
 import { createIsolatedAuthClient, updatePasswordWithAccessToken } from "@/src/infrastructure/supabase/server";
 import { passwordResetSchema } from "../schemas/password.schema";
@@ -31,7 +32,7 @@ function digest(value: string): string {
 }
 
 function recoveryEncryptionKey(handle: string): Buffer {
-  const configuredKey = process.env.PASSWORD_RECOVERY_ENCRYPTION_KEY;
+  const configuredKey = getPasswordRecoveryEncryptionKey();
   if (!configuredKey || !handlePattern.test(configuredKey)) {
     throw new Error("Password recovery encryption key is missing or invalid");
   }

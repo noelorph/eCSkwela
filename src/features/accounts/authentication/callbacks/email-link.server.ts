@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAppOrigin } from "@/src/config/env.server";
 import { PATHS } from "@/src/config/paths";
 import { emailLinkStyles } from "./email-link-styles";
 
@@ -67,7 +68,7 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
 }
 
 function expectedOrigin(request: Request): string | null {
-  const configuredOrigin = process.env.APP_ORIGIN;
+  const configuredOrigin = getAppOrigin();
   if (configuredOrigin !== undefined) {
     const url = URL.parse(configuredOrigin);
     if (!url || url.origin !== configuredOrigin) return null;

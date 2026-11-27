@@ -1,6 +1,7 @@
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { createClient as createApiClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
+import { getPublicSupabaseConfig, getPublicSupabaseUrl } from "@/src/config/env";
 import {
   authCookieName, hasSessionCookie, SESSION_REFRESH_HEADER, sessionCookieOptions, type SessionRefreshIssue,
 } from "./session-cookies";
@@ -14,28 +15,21 @@ type DeferredClient = {
   key: string;
 };
 
-function getServerCredentials(): { url: string; key: string } {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new Error("Supabase browser credentials are missing.");
-  return { url, key };
-}
-
 export function createIsolatedAuthClient(accessToken?: string): SupabaseClient {
-  const { url, key } = getServerCredentials();
-  return createApiClient(url, key, {
+  const { url, publishableKey } = getPublicSupabaseConfig();
+  return createApiClient(url, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
   });
 }
 
 export async function updatePasswordWithAccessToken(accessToken: string, password: string): Promise<boolean> {
-  const { url, key } = getServerCredentials();
+  const { url, publishableKey } = getPublicSupabaseConfig();
   // A recovery update must use the original access token without the SDK's automatic refresh.
   const response = await fetch(new URL("/auth/v1/user", url), {
     method: "PUT",
     headers: {
-      apikey: key,
+      apikey: publishableKey,
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
@@ -47,7 +41,7 @@ export async function updatePasswordWithAccessToken(accessToken: string, passwor
 }
 
 export async function hasAuthSessionCookie(): Promise<boolean> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = getPublicSupabaseUrl();
   if (!url) return false;
   const name = authCookieName(url);
   return hasSessionCookie((await cookies()).getAll(), name);
@@ -61,7 +55,7 @@ export async function createClient(options: { deferCookieWrites: true }): Promis
 export async function createClient(): Promise<Client>;
 export async function createClient(options?: { deferCookieWrites: true }): Promise<Client | DeferredClient> {
   const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
-  const { url, key } = getServerCredentials();
+  const { url, publishableKey } = getPublicSupabaseConfig();
   const cookieOptions = sessionCookieOptions(url, requestHeaders);
 
   const deferred: Parameters<SetAllCookies>[0] = [];
@@ -71,7 +65,7 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
     }
   }
 
-  const client: Client = createServerClient(url, key, {
+  const client: Client = createServerClient(url, publishableKey, {
     cookieOptions,
     cookies: {
       getAll: () => cookieStore.getAll(),
@@ -94,7 +88,7 @@ export async function createClient(options?: { deferCookieWrites: true }): Promi
   if (issue === "expired" || issue === "unavailable") Object.assign(client, { sessionRefreshIssue: issue });
   if (!options?.deferCookieWrites) return client;
   return {
-    client, url, key,
+    client, url, key: publishableKey,
     commitCookies: () => writeCookies(deferred),
     clearSessionCookies() {
       const sessionName = authCookieName(url);

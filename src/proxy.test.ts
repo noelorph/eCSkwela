@@ -24,6 +24,13 @@ function readAgedSession(status: number, errorCode: string) {
   }));
 }
 
+test("NFR-SEC-02 Proxy reports missing browser credentials before deriving the session cookie", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", undefined);
+
+  await expect(proxy(new NextRequest("http://localhost/application-status")))
+    .rejects.toThrow("Supabase browser credentials are missing.");
+});
+
 test("FR-AUTH-06 Proxy expires a terminal refresh cookie and forwards a request-only expiry signal", async () => {
   const response = await readAgedSession(400, "refresh_token_not_found");
   expect(response.headers.get(refreshHeader)).toBe("expired");
