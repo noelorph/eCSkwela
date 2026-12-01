@@ -141,6 +141,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(page.getByRole("heading", { name: "Student home" })).toBeVisible();
     await expectAccessiblePage(page);
     const menu = page.getByRole("button", { name: "Account menu" });
+    await expect(menu).toContainText("Fixture Student");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.focus();
     await page.keyboard.press("Enter");

@@ -8,7 +8,7 @@ import styles from "./app-shell.module.css";
 
 export type ShellAccount = { fullName: string | null; initials: string | null; email: string | null };
 
-/** Name and email in the sidebar. The route layout reads the account and passes this as `identity`. */
+/** Profile tag and account actions for the signed-in shell. */
 export function AccountIdentity({ account }: { account: ShellAccount | "loading" | null }) {
   if (account === "loading") {
     return (
@@ -21,18 +21,20 @@ export function AccountIdentity({ account }: { account: ShellAccount | "loading"
       </div>
     );
   }
-  if (!account || (!account.fullName && !account.email)) return null;
+  if (!account || (!account.fullName && !account.email)) return <AccountMenu />;
   const { fullName, initials, email } = account;
   return (
-    <div className={styles.identity}>
-      <span className={styles.avatar} aria-hidden="true">
-        {initials ?? <Icon name="user" size={16} />}
+    <AccountMenu triggerContent={
+      <span className={styles.identity}>
+        <span className={styles.avatar} aria-hidden="true">
+          {initials ?? <Icon name="user" size={16} />}
+        </span>
+        <span className={styles.identityText}>
+          {fullName && <span className={styles.name} title={fullName}>{fullName}</span>}
+          {email && <span className={styles.email} title={email}>{email}</span>}
+        </span>
       </span>
-      <span className={styles.identityText}>
-        {fullName && <span className={styles.name} title={fullName}>{fullName}</span>}
-        {email && <span className={styles.email} title={email}>{email}</span>}
-      </span>
-    </div>
+    } />
   );
 }
 
@@ -47,7 +49,6 @@ export function AppShell({ role, identity, children }: { role: AppRole; identity
         </nav>
         <div className={styles.account}>
           {identity}
-          <AccountMenu />
         </div>
         <NavDrawer role={role} />
       </header>

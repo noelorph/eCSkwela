@@ -86,7 +86,7 @@ test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after sig
         .toMatchObject({ error: null, data: [] });
 
       const revised = await reviseStudentCourse(owner.client, course, `${course.title} revised`);
-      await button("Account menu").click();
+      await page.getByRole("button", { name: /Account menu/ }).click();
       await button("Sign out").click();
       await expect(page).toHaveURL(/\/sign-in$/);
       await signIn(page, student.email, password);
