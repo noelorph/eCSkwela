@@ -58,10 +58,14 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expect(page.getByLabel("Authenticator code")).toBeVisible();
 
       await withProviderCondition("access-loading", async () => {
-        await page.goto("/mfa/lost", { waitUntil: "commit" });
+        await page.goto("/mfa/challenge", { waitUntil: "commit" });
         await expect(page.getByRole("status")).toHaveText("Checking administrator access…");
+        await expect(page.getByRole("main").locator(".action-spinner")).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Administrator verification" })).toHaveCount(0);
         await expect(page.getByLabel("Authenticator code")).toHaveCount(0);
       });
+      await expect(page.getByLabel("Authenticator code")).toBeVisible();
+      await page.goto("/mfa/lost");
       await expect(page.getByRole("heading", { name: "Authenticator recovery" })).toBeFocused();
       const back = page.getByRole("link", { name: "Back to verification" });
       await expectControlAtDoubleZoom(page, back);

@@ -32,9 +32,10 @@ export function MfaView({ view, children }: {
   children?: (factorId: string) => ReactNode;
 }) {
   return <Suspense fallback={
-    <MfaPanel title={view === "lost" ? "Authenticator recovery" : "Administrator verification"}>
-      <Notice role="status">Checking administrator access…</Notice>
-    </MfaPanel>
+    <main className="grid place-items-center">
+      <span className="action-spinner motion-reduce:animate-none!" aria-hidden="true" />
+      <p className="sr-only" role="status">Checking administrator access…</p>
+    </main>
   }>
     <MfaContent view={view}>{children}</MfaContent>
   </Suspense>;
