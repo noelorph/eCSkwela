@@ -30,7 +30,7 @@ test("E04 keeps the pending application and its actions readable during refresh"
     const refresh = main.getByRole("button", { name: "Refresh status" });
     await expectAccessiblePage(page);
     await expectControlAtDoubleZoom(page, refresh);
-    await submitAndCheckPending(page, refresh, "Refreshing status…", async () => {
+    await submitAndCheckPending(page, refresh, "Refreshing status", async () => {
       await expect(pending).toBeVisible();
     });
     await expect(pending).toBeVisible();

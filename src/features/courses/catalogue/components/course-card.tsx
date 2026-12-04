@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import type { ReactNode } from "react";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./course-card.module.css";

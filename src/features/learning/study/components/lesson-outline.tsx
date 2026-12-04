@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { Icon } from "@/src/components/ui/icon";
 import styles from "./lesson-study.module.css";

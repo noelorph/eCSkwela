@@ -28,29 +28,26 @@ export function CourseFailureReference({ reference }: { reference: string }) {
 }
 
 export function CourseActionForm({
-  action, fields = {}, children, label, pendingLabel, labelContext, variant = "primary", disabled = false, showSpinner = false,
+  action, fields = {}, children, label, pendingMessage, labelContext, variant = "primary", disabled = false,
 }: {
   action: FormAction;
   fields?: Record<string, string | number>;
   children?: ReactNode;
   label: string;
-  pendingLabel: string;
+  pendingMessage: string;
   labelContext?: string;
   variant?: "primary" | "secondary";
   disabled?: boolean;
-  /** Shows a spinner before the pending label. */
-  showSpinner?: boolean;
 }) {
   const [state, runAction, pending] = useActionState(action, { status: "idle" });
-  const buttonLabel = pending ? pendingLabel : label;
 
   return (
-    <form action={runAction} aria-busy={pending} className="grid items-start justify-items-start gap-3">
+    <form action={runAction} className="grid items-start justify-items-start gap-3">
       {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       {children}
-      <Button type="submit" variant={variant} disabled={pending || disabled} pending={pending && showSpinner}
-        aria-label={labelContext ? `${buttonLabel} (${labelContext})` : undefined}>
-        {buttonLabel}
+      <Button type="submit" variant={variant} disabled={disabled} pending={pending} pendingMessage={pendingMessage}
+        aria-label={labelContext ? `${label} (${labelContext})` : undefined}>
+        {label}
       </Button>
       <CourseActionFeedback state={state} />
     </form>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import styles from "./assessment-history.module.css";

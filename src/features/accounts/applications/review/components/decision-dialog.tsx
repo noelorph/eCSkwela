@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useId, useRef, useState } from "react";
+import { Button } from "@/src/components/ui/button";
 import { flushSync } from "react-dom";
 import { reviewApplication } from "../actions/review-application";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
@@ -36,7 +37,7 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
   );
   const isRejection = decision === "rejected";
   const actionLabel = isRejection ? "Reject application" : "Approve application";
-  const pendingLabel = isRejection ? "Rejecting application…" : "Approving application…";
+  const pendingMessage = isRejection ? "Rejecting application" : "Approving application";
   const showError = showFeedback && !pending;
   const invalid = showError && result.status === "invalid";
   const reasonId = `${dialogId}-reason`;
@@ -108,11 +109,11 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
           <div className={dialogStyles.actions}>
             <button type="button" data-phase-one-action="secondary" disabled={pending}
               onClick={() => dialog.current?.close()}>Cancel</button>
-            <button type="submit" data-phase-one-action={isRejection ? "destructive" : "primary"} disabled={pending}>
-              {pending ? pendingLabel : actionLabel}
-            </button>
+            <Button unstyled type="submit" data-phase-one-action={isRejection ? "destructive" : "primary"}
+              pending={pending} pendingMessage={pendingMessage}>
+              {actionLabel}
+            </Button>
           </div>
-          <p className="sr-only" role="status">{pending ? pendingLabel : ""}</p>
         </form>
       </dialog>
     </>

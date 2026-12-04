@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { PATHS, ROLE_HOME } from "@/src/config/paths";
 import { SignOutForm } from "@/src/features/accounts/authentication/sessions/components/sign-out-form";
+import { LoadingSpinner } from "@/src/components/ui/loading-spinner";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { RefreshStatusButton } from "@/src/features/accounts/applications/status/components/refresh-status-button";
 import { readApplicationStatus } from "@/src/features/accounts/applications/status/queries/read-application-status.server";
@@ -31,7 +32,7 @@ export default function ApplicationStatusPage() {
   return (
     <AuthPanel title="Application status">
       <div className={styles.panel}>
-        <Suspense fallback={<p className={styles.copy} role="status">Checking your application…</p>}>
+        <Suspense fallback={<LoadingSpinner status="Checking your application" />}>
           <ApplicationStatus />
         </Suspense>
       </div>

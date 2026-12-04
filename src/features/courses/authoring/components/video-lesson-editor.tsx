@@ -3,6 +3,7 @@ import { API_PATHS } from "@/src/config/api-paths";
 import { Field } from "@/src/components/ui/field";
 import { VideoLesson } from "@/src/features/learning/study/components/video-lesson";
 import { formClasses } from "@/src/components/ui/field";
+import { useDelayedPending } from "@/src/components/ui/pending-status";
 
 const mediaTypes = { video: "video/mp4", caption: "text/vtt" } as const;
 export type LessonMedia = keyof typeof mediaTypes;
@@ -74,6 +75,7 @@ export function VideoLessonEditor({
   onTranscriptChange: (transcript: string) => void;
   onSelect: (kind: LessonMedia, file: File) => void;
 }) {
+  const showUploadProgress = useDelayedPending(saving);
   return (
     <fieldset className="grid min-w-0 gap-4 rounded-xl border border-border-strong p-4">
       <legend className="px-1 text-lg font-semibold">Video lesson</legend>
@@ -99,7 +101,7 @@ export function VideoLessonEditor({
                 }} />
               <p id={`${id}-status`} className="text-sm text-muted-foreground [overflow-wrap:anywhere]" role="status">
                 {file
-                  ? `${file.file.name} · ${file.uploadedId ? "Uploaded. Save draft to attach." : saving ? "Saving…" : "Selected. Save draft to upload and attach."}`
+                  ? `${file.file.name} · ${file.uploadedId ? "Uploaded. Save draft to attach." : showUploadProgress ? "Uploading with this draft" : "Selected. Save draft to upload and attach."}`
                   : saved ? "Saved to this lesson." : "No file saved."}
               </p>
             </div>

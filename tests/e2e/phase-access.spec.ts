@@ -163,7 +163,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
     await expectAccessiblePage(page);
     await page.getByLabel("New password").fill(recoveredPassword);
     await page.getByLabel("Confirm password").fill(recoveredPassword);
-    await submitAndCheckPending(page, page.getByRole("button", { name: "Update password", exact: true }), "Updating password…");
+    await submitAndCheckPending(page, page.getByRole("button", { name: "Update password", exact: true }), "Updating password");
     await expect(page).toHaveURL(/\/sign-in(?:\?password=changed)?$/);
     await expect(page.getByRole("main").getByRole("status"))
       .toHaveText("Password updated. Sign in with your new password.");
@@ -182,7 +182,8 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
     await test.step("E04 shows initial loading and handles unavailable, missing, or inconsistent status", async () => {
       await withProviderCondition("application-loading", async () => {
         await page.goto("/application-status", { waitUntil: "commit" });
-        await expect(page.getByRole("status")).toHaveText("Checking your application…");
+        await expect(page.getByRole("status")).toHaveText("Checking your application");
+        await expect(page.getByRole("main").locator(".action-spinner")).toBeVisible();
         await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
       });
       await expect(pendingGuidance).toBeVisible();
@@ -235,7 +236,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
     await expect(admin.getByRole("button", { name: "Account menu" })).toHaveCount(0);
     await expectAccessiblePage(admin);
     await withProviderCondition("sign-out", async () => {
-      await submitAndCheckPending(admin, admin.getByRole("button", { name: "Sign out", exact: true }), "Signing out…", async () => {
+      await submitAndCheckPending(admin, admin.getByRole("button", { name: "Sign out", exact: true }), "Signing out", async () => {
         await expect(admin.getByRole("heading", { name: "This account cannot access approved features" })).toBeVisible();
       });
       await expect(admin.getByRole("main").getByRole("alert"))
@@ -316,7 +317,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
 
     await expect(pendingGuidance).toBeVisible();
     await submitAndCheckPending(page, page.getByRole("button", { name: "Refresh status", exact: true }),
-      "Refreshing status…", async () => {
+      "Refreshing status", async () => {
         await expect(pendingGuidance).toBeVisible();
         await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
       });
@@ -341,7 +342,7 @@ test("FR-AUTH-01–05 and FR-ROLE-04 approve a confirmed applicant and persist a
       .toBe(true);
     await zoom.evaluate((style) => style.parentNode?.removeChild(style));
     await page.getByLabel("Full name").fill(`${studentName} Updated`);
-    await submitAndCheckPending(page, page.getByRole("button", { name: "Save changes", exact: true }), "Saving changes…");
+    await submitAndCheckPending(page, page.getByRole("button", { name: "Save changes", exact: true }), "Saving changes");
     await expect(page.getByRole("status").filter({ hasText: "Profile saved." })).toBeVisible();
     expect(await student.from("profiles").select("full_name").eq("id", studentId).single())
       .toMatchObject({ data: { full_name: `${studentName} Updated` }, error: null });

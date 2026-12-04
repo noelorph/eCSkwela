@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { submitAndCheckPending } from "../support/pending-request";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestReadiness, assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hosted-project";
 import { removeFixtureCourses } from "../support/phase-02-course-cleanup";
@@ -155,7 +156,15 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         await page.keyboard.press("Escape");
         await expect(create).toBeFocused();
         await create.press("Enter");
-        await format.getByRole("button", { name: "Video", exact: true }).click();
+        const video = format.getByRole("button", { name: "Video", exact: true });
+        await submitAndCheckPending(page, video, "Creating video course", async () => {
+          const text = format.getByRole("button", { name: "Text", exact: true });
+          await expect(format).toBeVisible();
+          await expect(text).toBeDisabled();
+          await expect(text.locator(".action-spinner")).toHaveCount(0);
+          await expect(page.getByRole("button", { name: "Create course", exact: true, includeHidden: true })
+            .locator(".action-spinner")).toHaveCount(0);
+        });
         await expect(page).toHaveURL(editorPath);
 
         await page.getByLabel("Course title", { exact: true }).fill(title);

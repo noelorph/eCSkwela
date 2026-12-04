@@ -1,13 +1,14 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type SubmitEvent } from "react";
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { navigateAssessment } from "../actions/navigate-attempt";
 import { submitAssessment } from "../actions/submit-attempt";
 import { CourseActionFeedback } from "@/src/features/courses/shared/components/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { Button } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import actions from "@/src/components/ui/actions.module.css";
 import text from "@/src/components/ui/text.module.css";
@@ -61,6 +62,7 @@ export function AttemptForm({ attemptId, answerRevision, question, number, total
   overview: { href: string; label: string };
 }) {
   const [editedSelection, setEditedSelection] = useState<string | null>(null);
+  const [submittedButton, setSubmittedButton] = useState<string | null>(null);
   const [state, move, pending] = useActionState(moveAttempt, {});
   const blocked = pending || state.failure?.code === "STALE_REVISION";
   const selection = editedSelection ?? question.selected_option_id;
@@ -71,13 +73,14 @@ export function AttemptForm({ attemptId, answerRevision, question, number, total
     event.preventDefault();
     if (blocked) return;
     const form = new FormData(event.currentTarget, event.submitter);
+    setSubmittedButton(event.submitter?.getAttribute("data-attempt-action") ?? null);
     startTransition(() => move(form));
   }
 
   return (
     <>
       <StepHeading title={`Question ${number} of ${total}`} />
-      <form onSubmit={handleMove} method="post" className={styles.form} aria-busy={pending}>
+      <form onSubmit={handleMove} method="post" className={styles.form}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
         {hasUnsavedAnswer && (
@@ -98,24 +101,23 @@ export function AttemptForm({ attemptId, answerRevision, question, number, total
         </fieldset>
         <div className={actions.actions}>
           {previous && (
-            <Button type="submit" name="destination" value={previous} disabled={blocked}>Previous</Button>
+            <Button type="submit" name="destination" value={previous} data-attempt-action="previous" disabled={blocked}
+              pending={pending && submittedButton === "previous"} pendingMessage="Saving progress">Previous</Button>
           )}
           {next && (
-            <Button type="submit" name="destination" value={next} disabled={blocked} variant="primary">Next</Button>
+            <Button type="submit" name="destination" value={next} data-attempt-action="next" disabled={blocked} variant="primary"
+              pending={pending && submittedButton === "next"} pendingMessage="Saving progress">Next</Button>
           )}
-          <Button type="submit" name="destination" value="review" disabled={blocked}
+          <Button type="submit" name="destination" value="review" data-attempt-action="review" disabled={blocked}
+            pending={pending && submittedButton === "review"} pendingMessage="Saving progress"
             variant={next ? "secondary" : "primary"}>Review answers</Button>
         </div>
-        {!pending && (
-          <>
-            <NavigationFeedback state={state} />
-            {state.destination && (
-              <Button type="submit" name="destination" value={state.destination} className={styles.start}>Retry saving</Button>
-            )}
-          </>
+        {!pending && <NavigationFeedback state={state} />}
+        {state.destination && (!pending || submittedButton === "retry") && (
+          <Button type="submit" name="destination" value={state.destination} data-attempt-action="retry" className={styles.start}
+            pending={pending} pendingMessage="Saving progress">Retry saving</Button>
         )}
       </form>
-      {pending && <p role="status" className={text.meta}>Saving progress…</p>}
       {hasUnsavedAnswer ? (
         <p className={text.meta}>Move to another question or review your answers to save this selection.</p>
       ) : (
@@ -141,7 +143,7 @@ export function AttemptReview({ attemptId, answerRevision, questions }: {
     <>
       <StepHeading title="Review answers" />
       <p className={text.meta}>{questions.length - unanswered} of {questions.length} questions answered.</p>
-      <form action={move} aria-busy={moving} className={styles.form}>
+      <form action={move} className={styles.form}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
         <ol className={styles.review}>
@@ -151,20 +153,19 @@ export function AttemptReview({ attemptId, answerRevision, questions }: {
                 <p>Question {index + 1}</p>
                 <StatusChip tone={question.answered ? "success" : "warning"}>{question.answered ? "Answered" : "Unanswered"}</StatusChip>
               </div>
-              <Button type="submit" name="destination" value={question.id} disabled={blocked}>Edit question {index + 1}</Button>
+              <SubmitButton name="destination" value={question.id} disabled={blocked}
+                pendingMessage={`Opening question ${index + 1}`}>Edit question {index + 1}</SubmitButton>
             </li>
           ))}
         </ol>
         {!pending && <NavigationFeedback state={state} />}
       </form>
-      {pending && <p role="status" className={text.meta}>
-        {submitting ? "Submitting answers…" : "Opening question…"}
-      </p>}
       {unanswered > 0 && <p className={text.meta}>Answer every question before submitting.</p>}
-      <form action={submit} aria-busy={submitting} className={styles.submit}>
+      <form action={submit} className={styles.submit}>
         <input name="attempt_id" type="hidden" value={attemptId} />
         <input name="answer_revision" type="hidden" value={answerRevision} />
-        <Button type="submit" variant="primary" pending={submitting} disabled={blocked || unanswered > 0}>Submit answers</Button>
+        <Button type="submit" variant="primary" pending={submitting} pendingMessage="Submitting answers"
+          disabled={blocked || unanswered > 0}>Submit answers</Button>
         {!submitting && <CourseActionFeedback state={submission} />}
       </form>
     </>

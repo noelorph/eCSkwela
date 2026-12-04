@@ -8,6 +8,7 @@ import "../styles/transitional.css";
 export const metadata: Metadata = {
   title: { default: "eCSkwela", template: "%s | eCSkwela" },
   description: "Personalised computer science learning paths",
+  icons: { icon: "/favicon.ico" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

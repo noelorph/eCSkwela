@@ -1,6 +1,6 @@
 import { PATHS } from "@/src/config/paths";
 import { RetryButton } from "@/src/components/ui/retry-button";
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
@@ -20,7 +20,7 @@ const STATUS = {
 export function ApplicationLoading() {
   return (
     <div className={styles.stack}>
-      <p role="status" className={styles.muted}>Loading application…</p>
+      <p className="sr-only" role="status">Loading application</p>
       <div className={`${panel.panel} ${styles.record}`} aria-hidden="true">
         <span className={table.placeholder} />
         <dl className={`${table.facts} ${styles.recordFacts}`}>

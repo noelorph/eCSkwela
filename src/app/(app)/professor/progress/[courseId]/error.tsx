@@ -18,9 +18,9 @@ export default function CourseProgressError({ retry }: { retry: () => void }) {
         <div className={panel.panelBody}>
           <EmptyState icon="info" tone="danger">
             <p role="alert">Course progress could not be loaded. Try again in a moment.</p>
-            {pending && <p role="status">Loading course progress…</p>}
             <div className={actions.actions}>
-              <Button variant="primary" pending={pending} onClick={() => startTransition(retry)}>Try again</Button>
+              <Button variant="primary" pending={pending} pendingMessage="Loading course progress"
+                onClick={() => startTransition(retry)}>Try again</Button>
               <ButtonLink href={PATHS.PROFESSOR.HOME}>Your courses</ButtonLink>
             </div>
           </EmptyState>

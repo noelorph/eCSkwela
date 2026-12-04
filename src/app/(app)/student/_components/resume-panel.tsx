@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import type { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
 import { Icon } from "@/src/components/ui/icon";

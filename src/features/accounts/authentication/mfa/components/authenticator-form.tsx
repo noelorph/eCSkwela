@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { useActionState } from "react";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
@@ -20,9 +21,9 @@ export function AuthenticatorForm({ factorId }: { factorId: string }) {
       <Field id="auth-code" label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code"
         pattern="[0-9]{6}" maxLength={6} required
         error={verification.status === "error" ? verification.message : undefined} />
-      <button data-phase-one-action="primary" className={form.submit} type="submit" disabled={verifying}>
-        {verifying ? "Verifying code…" : "Verify code"}
-      </button>
+      <Button unstyled data-phase-one-action="primary" className={form.submit} type="submit" pending={verifying} pendingMessage="Verifying code">
+        Verify code
+      </Button>
     </form>
   );
 }

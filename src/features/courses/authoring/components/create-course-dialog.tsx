@@ -8,6 +8,7 @@ import { createCourseDraft } from "../actions/create-course-draft";
 import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import { Feedback } from "@/src/components/ui/feedback";
 import { buttonClass } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
 import { Icon } from "@/src/components/ui/icon";
 
@@ -81,6 +82,7 @@ export function CreateCourseDialog({ professorId }: { professorId: string }) {
       delete pendingKeys.current[format];
     }
     if (result.status === "success") {
+      dialog.current?.close();
       startNavigation(() => router.push(PATHS.PROFESSOR.COURSE(result.version_id)));
     }
     return result;
@@ -91,34 +93,32 @@ export function CreateCourseDialog({ professorId }: { professorId: string }) {
 
   useEffect(() => {
     const chooser = dialog.current;
-    if (state.status !== "error" || !chooser || chooser.open) return;
-    chooser.showModal();
+    if (pending || state.status !== "error" || !chooser?.open) return;
     chooser.querySelector<HTMLElement>("[role='alert']")?.focus();
-  }, [state]);
+  }, [pending, state]);
 
   return (
     <>
       <button ref={trigger} type="button" className={buttonClass} data-variant="primary"
-        aria-haspopup="dialog" disabled={pending} onClick={() => dialog.current?.showModal()}>
-        {pending ? <span className="action-spinner" aria-hidden="true" /> : <Icon name="plus" size={16} />}
-        {pending ? "Opening editor…" : "Create course"}
+        aria-haspopup="dialog" aria-disabled={pending} onClick={() => { if (!pending) dialog.current?.showModal(); }}>
+        <Icon name="plus" size={16} />
+        Create course
       </button>
-      {pending && <p role="status" className="sr-only">Opening editor…</p>}
       <Dialog ref={dialog} aria-labelledby="course-format-heading"
         onCancel={(event) => { if (pending) event.preventDefault(); }}
         onClose={() => trigger.current?.focus()}>
-        <form action={submit} onSubmit={() => dialog.current?.close()}>
+        <form action={submit}>
           <h2 id="course-format-heading">Choose course format</h2>
           <p className={dialogClasses.context}>Text courses use written lessons and document imports. Video courses use private video lessons with captions.</p>
-          {state.status === "error" && (
+          {!pending && state.status === "error" && (
             <div className="phase-one-error-summary">
               <Feedback kind="error" focus>{state.message}</Feedback>
               <CourseFailureReference reference={state.request_id} />
             </div>
           )}
           <DialogActions>
-            <button type="submit" name="format" value="text" disabled={pending} className={buttonClass} data-variant="primary">Text</button>
-            <button type="submit" name="format" value="video" disabled={pending} className={buttonClass} data-variant="primary">Video</button>
+            <SubmitButton name="format" value="text" disabled={pending} variant="primary" pendingMessage="Creating text course">Text</SubmitButton>
+            <SubmitButton name="format" value="video" disabled={pending} variant="primary" pendingMessage="Creating video course">Video</SubmitButton>
             <button type="button" disabled={pending} className={buttonClass} data-variant="secondary"
               onClick={() => dialog.current?.close()}>Cancel</button>
           </DialogActions>

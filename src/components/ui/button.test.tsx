@@ -17,10 +17,12 @@ describe("NFR-UX-01 button", () => {
     expect(html).toContain('data-variant="destructive"');
   });
 
-  test("disables a pending button and shows a hidden spinner before its label", () => {
-    const html = renderToStaticMarkup(<Button variant="primary" pending>Saving draft…</Button>);
+  test("disables the action immediately and preserves its label while feedback is scheduled", () => {
+    const html = renderToStaticMarkup(<Button variant="primary" pending pendingMessage="Saving draft">Save draft</Button>);
     expect(html).toMatch(/<button[^>]*disabled=""/);
-    expect(html).toMatch(/<span class="action-spinner" aria-hidden="true"><\/span>Saving draft…/);
+    expect(html).toMatch(/<button[^>]*aria-busy="true"/);
+    expect(html).toContain("Save draft</button>");
+    expect(html).toMatch(/<[^>]+aria-live="polite"[^>]*><\/[^>]+>/);
   });
 
   test("renders a link styled as a button without a disabled state", () => {

@@ -126,7 +126,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     });
     try {
       await page.getByRole("button", { name: "Refresh status" }).click();
-      await expect(page.getByRole("button", { name: "Refreshing status…" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Refresh status" })).toBeDisabled();
       await expect(page.getByText(/Your (student|professor) application is pending review\./)).toBeVisible();
       await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
     } finally {

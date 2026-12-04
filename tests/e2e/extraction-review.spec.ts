@@ -128,10 +128,10 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           return upload.id;
         }, { timeout: TRANSFER_TIMEOUT + STATUS_TIMEOUT });
         const job = await test.step("Observe queue admission and the browser status poll", async () => {
-          await expect(importStatus.getByText("Queued", { exact: true }).or(importAlert).first())
+          await expect(importStatus.getByText("Waiting for an extraction worker", { exact: true }).or(importAlert).first())
             .toBeVisible({ timeout: STATUS_TIMEOUT });
           await expect(importAlert, "Lessons surfaced an import error after uploading").toHaveCount(0);
-          await expect(importStatus, "Queue admission did not leave the busy state").toHaveText("Queued");
+          await expect(importStatus, "Queue admission did not leave the busy state").toHaveText("Waiting for an extraction worker");
           const status = await page.waitForResponse((candidate) =>
             /^\/api\/authoring\/jobs\/[a-f0-9-]{36}$/.test(new URL(candidate.url()).pathname),
           { timeout: STATUS_TIMEOUT });
@@ -173,7 +173,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           const [download] = await Promise.all([
             page.waitForEvent("download", { timeout: TRANSFER_TIMEOUT }).catch(async (error: unknown) => {
               const hasAlert = await importAlert.isVisible();
-              const isDownloading = await importPanel.getByRole("button", { name: "Downloading original…", exact: true }).isVisible();
+              const isDownloading = await button.locator(".action-spinner").isVisible();
               throw new Error(`No browser download event. Import alert visible: ${hasAlert}. Transfer still busy: ${isDownloading}.`, { cause: error });
             }),
             transfer,

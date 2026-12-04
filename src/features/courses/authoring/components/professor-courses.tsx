@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { useRef, useState } from "react";
 import { PATHS } from "@/src/config/paths";
 import { deleteCourseDraft } from "../actions/delete-course-draft";
@@ -58,7 +58,7 @@ export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<type
                       : published
                       ? "The published course will stay available and students will keep their progress."
                       : "This permanently removes the draft and its unpublished lessons and assessments."}
-                    actionLabel="Delete draft" pendingLabel="Deleting draft…" menuLabel={`Actions for ${title}`}
+                    actionLabel="Delete draft" pendingMessage="Deleting draft" menuLabel={`Actions for ${title}`}
                     onOpen={() => setNotice("")}
                     onDeleted={(message) => {
                       setNotice(message);

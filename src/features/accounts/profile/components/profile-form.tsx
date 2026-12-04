@@ -7,7 +7,7 @@ import { Field, formClasses } from "@/src/components/ui/field";
 import { UNSAVED_PROFILE_NAME } from "./profile-draft";
 import type { ProfileSaveResult } from "../mutations/save-profile-name.server";
 import styles from "./profile.module.css";
-import { buttonClass } from "@/src/components/ui/button";
+import { Button, buttonClass } from "@/src/components/ui/button";
 
 export function ProfileForm({ fullName }: { fullName: string }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -49,9 +49,7 @@ export function ProfileForm({ fullName }: { fullName: string }) {
         }} readOnly={pending} error={state.status === "invalid" ? state.message : undefined} required />
       {dirty && <p className={styles.unsaved}>You have unsaved name changes.</p>}
       <div className={styles.actions}>
-        <button className={buttonClass} data-variant="primary" type="submit" disabled={pending}>
-          {pending ? "Saving changes…" : "Save changes"}
-        </button>
+        <Button variant="primary" type="submit" pending={pending} pendingMessage="Saving changes">Save changes</Button>
         {dirty && (
           <button className={buttonClass} data-variant="secondary" type="button" disabled={pending} onClick={() => {
             if (window.confirm("Discard unsaved name changes?")) setDraft(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
@@ -51,9 +52,7 @@ export function RegistrationForm() {
           {roleError}
         </p>}
       </fieldset>
-      <button data-phase-one-action="primary" className={form.submit} type="submit" disabled={pending}>
-        {pending ? "Creating account…" : "Create account"}
-      </button>
+      <Button unstyled data-phase-one-action="primary" className={form.submit} type="submit" pending={pending} pendingMessage="Creating account">Create account</Button>
     </form>
   );
 }

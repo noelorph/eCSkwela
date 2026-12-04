@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { Suspense } from "react";
 import { PATHS } from "@/src/config/paths";
 import { ButtonLink } from "@/src/components/ui/button";
@@ -25,7 +25,7 @@ export const metadata = { title: "Course editor" };
 
 export default function Page({ params }: PageProps<"/professor/courses/[versionId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading professor workspace…" />}>
+    <Suspense fallback={<PageFallback status="Loading course editor" navigationLinks={1} />}>
       <CoursePage params={params} />
     </Suspense>
   );
@@ -83,7 +83,7 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
             <div className={actions.actions}>
               {isCurrentVersion ? (
                 <CourseActionForm action={reviseCourse} fields={{ course_id: draft.course.course_id, published_version_id: draft.course.id }}
-                  label="Edit as new draft" pendingLabel="Opening draft revision…" showSpinner />
+                  label="Edit as new draft" pendingMessage="Opening draft revision" />
               ) : draft.publishedVersion && (
                 <Link href={PATHS.PROFESSOR.COURSE(draft.publishedVersion.id)} className={text.textLink}>
                   {draft.availability === "published" ? "View live version" : "View published version"} {draft.publishedVersion.version_number}

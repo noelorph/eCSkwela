@@ -1,11 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { PATHS } from "@/src/config/paths";
 import { SignOutForm } from "../authentication/sessions/components/sign-out-form";
 
-export function AccountMenu({ triggerContent }: { triggerContent?: ReactNode }) {
+export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFILE }: {
+  triggerContent?: ReactNode;
+  profileHref?: string;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const actionsId = useId();
@@ -26,7 +29,7 @@ export function AccountMenu({ triggerContent }: { triggerContent?: ReactNode }) 
       </button>
       <div id={actionsId} hidden={!open}
         className="account-menu-actions">
-        <Link href={PATHS.SETTINGS.PROFILE} className="account-menu-link"
+        <Link href={profileHref} className="account-menu-link"
           onClick={() => setOpen(false)}>Profile settings</Link>
         <SignOutForm />
       </div>

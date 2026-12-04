@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -25,7 +25,7 @@ const progressStatus = {
 
 export default function Page({ params }: PageProps<"/professor/progress/[courseId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading professor workspace…" />}>
+    <Suspense fallback={<PageFallback status="Loading course progress" navigationLinks={2} />}>
       <ProfessorProgress params={params} />
     </Suspense>
   );

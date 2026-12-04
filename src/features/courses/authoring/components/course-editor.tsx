@@ -26,6 +26,7 @@ import { CourseReview, type EditorDestination } from "./course-review";
 import { EditorChoices, moveItem } from "./editor-fields";
 import { LessonEditor, LessonOutline } from "./lesson-editor";
 import { buttonClass } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { formClasses } from "@/src/components/ui/field";
 import { Notice } from "@/src/components/ui/notice";
 import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
@@ -376,7 +377,7 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
         ))}
       </div>
       <div className="p-4 sm:p-6">
-        {pending ? <Notice role="status">Saving changes…</Notice> : assessmentDeletion
+        {!pending && (assessmentDeletion
           ? <Notice tone="success" role="status">{assessmentDeletion}</Notice>
           : sourceConflictId ? hasSourceConflict && (
             <div className="phase-one-error-summary" key={sourceConflictId}>
@@ -385,9 +386,9 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
               </Feedback>
               <CourseFailureReference reference={sourceConflictId} />
             </div>
-          ) : <CourseActionFeedback state={state} />}
+          ) : <CourseActionFeedback state={state} />)}
         <div role="tabpanel" id="editor-panel-Lessons" aria-labelledby="editor-tab-Lessons" hidden={tab !== "Lessons"}>
-          {tab === "Lessons" && <form action={act} className={formClasses.form} aria-busy={pending}>
+          {tab === "Lessons" && <form action={act} className={formClasses.form}>
             <fieldset disabled={pending} className="grid min-w-0 gap-4">
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                 <Field id="course-title" label="Course title" value={title} onChange={(event) => changeCourse({ title: event.target.value })} />
@@ -446,7 +447,8 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
                 onChange={(specialisationIds) => changeCourse({ specialisationIds })} />}
             </fieldset>
             <div>
-              <button className={buttonClass} data-variant="primary" name="intent" value="save-course" disabled={pending || !courseEdits}>Save draft</button>
+              <SubmitButton variant="primary" name="intent" value="save-course" disabled={pending || !courseEdits}
+                pendingMessage="Saving draft">Save draft</SubmitButton>
             </div>
           </form>}
           {course.format === "text" && <SourceImport key={course.id} draftId={course.id}
@@ -466,7 +468,7 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
         </div>
         <div role="tabpanel" id="editor-panel-Assessments" aria-labelledby="editor-tab-Assessments" hidden={tab !== "Assessments"}>
           {tab === "Assessments" && <>
-            <form action={act} className={formClasses.form} aria-busy={pending}>
+            <form action={act} className={formClasses.form}>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 {assessments.length > 1 && assessment && (
                   <div className={`${formClasses.field} min-w-0`}>
@@ -480,8 +482,9 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
                     </select>
                   </div>
                 )}
-                <button id="add-assessment" className={buttonClass} data-variant={assessment ? "secondary" : "primary"}
-                  name="intent" value="create-assessment" disabled={pending || dirty}>Add assessment</button>
+                <SubmitButton id="add-assessment" variant={assessment ? "secondary" : "primary"}
+                  name="intent" value="create-assessment" disabled={pending || dirty}
+                  pendingMessage="Adding assessment">Add assessment</SubmitButton>
               </div>
               {assessmentFields && (
                 <>
@@ -497,9 +500,10 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
                       errors={errors} />
                   </fieldset>
                   <div className="flex flex-wrap gap-2">
-                    <button className={buttonClass} data-variant="primary" name="intent" value="save-assessment" disabled={pending || !assessmentEdits}>Save assessment</button>
-                    <button id="confirm-assessment-review" className={buttonClass} data-variant="secondary" name="intent" value="review-assessment"
-                      disabled={pending || dirty || assessmentReviewed || !assessmentComplete}>Confirm assessment review</button>
+                    <SubmitButton variant="primary" name="intent" value="save-assessment" disabled={pending || !assessmentEdits}
+                      pendingMessage="Saving assessment">Save assessment</SubmitButton>
+                    <SubmitButton id="confirm-assessment-review" name="intent" value="review-assessment" pendingMessage="Confirming assessment review"
+                      disabled={pending || dirty || assessmentReviewed || !assessmentComplete}>Confirm assessment review</SubmitButton>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {assessmentReviewed && !dirty ? "Reviewed at the current revision." : "Save the questions and each policy before confirming review."}
@@ -517,7 +521,7 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
                 warning={assessmentEdits
                   ? "This permanently removes the assessment draft, its unpublished questions and your unsaved changes."
                   : "This permanently removes the assessment draft and its unpublished questions."}
-                actionLabel="Delete assessment draft" pendingLabel="Deleting assessment draft…" disabled={pending}
+                actionLabel="Delete assessment draft" pendingMessage="Deleting assessment draft" disabled={pending}
                 onDeleted={(message) => {
                   focusAfterSwitch.current = "add-assessment";
                   setAssessmentEdits(null);
@@ -544,13 +548,13 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
       <Dialog ref={dialog} aria-labelledby="switch-tab-heading" aria-describedby="switch-tab-help"
         onCancel={(event) => { if (pending) event.preventDefault(); }}
         onClose={() => dialogOpener.current?.focus()}>
-        <form action={act} className="grid gap-4" aria-busy={pending}>
+        <form action={act} className="grid gap-4">
           <h2 id="switch-tab-heading">Unsaved changes</h2>
           <p id="switch-tab-help" className={dialogClasses.context}>Save your changes before switching to {destination?.assessmentId && destination.tab === tab
             ? "another assessment" : destination?.tab}?</p>
-          {pending && <p role="status">Saving changes…</p>}
           <DialogActions>
-            <button className={buttonClass} data-variant="primary" name="intent" value="save-and-switch" disabled={pending}>Save and switch</button>
+            <SubmitButton variant="primary" name="intent" value="save-and-switch" disabled={pending}
+              pendingMessage="Saving changes before switching">Save and switch</SubmitButton>
             <button className={buttonClass} data-variant="secondary" type="button" disabled={pending} onClick={() => {
               setCourseEdits(null);
               setPendingMedia({});

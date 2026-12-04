@@ -4,19 +4,19 @@ import { useActionState, useId, useRef, useState, type MouseEvent } from "react"
 import { flushSync } from "react-dom";
 import { CourseActionFeedback } from "@/src/features/courses/shared/components/course-action-form";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
-import { buttonClass } from "@/src/components/ui/button";
+import { Button, buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
 import { Dialog, DialogActions } from "@/src/components/ui/dialog";
 import { Icon } from "@/src/components/ui/icon";
 import styles from "./delete-draft-dialog.module.css";
 
-export function DeleteDraftDialog({ action, fields, heading, warning, actionLabel, pendingLabel, menuLabel, disabled, onOpen, onDeleted }: {
+export function DeleteDraftDialog({ action, fields, heading, warning, actionLabel, pendingMessage, menuLabel, disabled, onOpen, onDeleted }: {
   action: (previous: CourseActionState, form: FormData) => Promise<CourseActionState>;
   fields: Record<string, string | number>;
   heading: string;
   warning: string;
   actionLabel: string;
-  pendingLabel: string;
+  pendingMessage: string;
   menuLabel?: string;
   disabled?: boolean;
   onOpen?: () => void;
@@ -66,15 +66,15 @@ export function DeleteDraftDialog({ action, fields, heading, warning, actionLabe
       ) : trigger}
       <Dialog ref={dialog} aria-labelledby={`${id}-heading`} aria-describedby={`${id}-help`}
         onCancel={(event) => { if (pending) event.preventDefault(); }} onClose={() => opener.current?.focus()}>
-        <form action={submit} aria-busy={pending} className={styles.body}>
+        <form action={submit} className={styles.body}>
           <h2 id={`${id}-heading`}>{confirmation.heading}</h2>
           <p id={`${id}-help`}>{confirmation.warning}</p>
           {Object.entries(confirmation.fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-          {pending ? <p role="status">{pendingLabel}</p> : showError && <CourseActionFeedback state={state} />}
+          {!pending && showError && <CourseActionFeedback state={state} />}
           <DialogActions>
             <button ref={cancel} type="button" className={buttonClass} data-variant="secondary" disabled={pending}
               onClick={() => dialog.current?.close()}>Cancel</button>
-            <button type="submit" className={buttonClass} data-variant="destructive" disabled={pending}>{actionLabel}</button>
+            <Button type="submit" variant="destructive" pending={pending} pendingMessage={pendingMessage}>{actionLabel}</Button>
           </DialogActions>
         </form>
       </Dialog>

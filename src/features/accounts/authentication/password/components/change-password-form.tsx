@@ -5,7 +5,7 @@ import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-
 import { Field, formClasses } from "@/src/components/ui/field";
 import { Feedback } from "@/src/components/ui/feedback";
 import { changePassword } from "../actions/change-password";
-import { buttonClass } from "@/src/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import panel from "@/src/components/ui/panel.module.css";
 
 const fields = [
@@ -31,9 +31,9 @@ export function ChangePasswordForm() {
           <Field key={id} id={id} name={name} label={label} type="password" autoComplete={autoComplete} required
             error={result.status === "invalid" ? result.fields[key] : undefined} />
         ))}
-        <button className={buttonClass} data-variant="primary" type="submit" disabled={pending}>
-          {pending ? "Changing password…" : "Change password"}
-        </button>
+        <Button variant="primary" type="submit" pending={pending} pendingMessage="Changing password">
+          Change password
+        </Button>
         {result.status === "saved" && <p className="phase-one-notice" data-tone="success" role="status">Password changed.</p>}
         {result.status === "denied" && <Feedback kind="error">Sign in again before changing your password.</Feedback>}
         {result.status === "unavailable" && <Feedback kind="error">

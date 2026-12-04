@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -26,7 +26,7 @@ export const metadata = { title: "Course details" };
 
 export default function Page({ params }: PageProps<"/student/courses/[courseId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Checking account access…" />}>
+    <Suspense fallback={<PageFallback status="Loading course details" navigationLinks={1} />}>
       <CourseDetails params={params} />
     </Suspense>
   );
@@ -68,13 +68,13 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
           <ButtonLink href={PATHS.STUDENT.COURSE_PROGRESS(course.id)}>Course progress</ButtonLink>
         )}
         {canEnroll && (
-          <CourseActionForm action={enrollInCourse} label="Enroll" pendingLabel="Enrolling…" showSpinner
+          <CourseActionForm action={enrollInCourse} label="Enroll" pendingMessage="Enrolling"
             fields={{ course_id: course.id, version_id: course.version_id }} />
         )}
         {(course.availability === "published" || course.saved) && (
           <CourseActionForm action={setCourseBookmark} fields={{ course_id: course.id, saved: String(!course.saved) }}
-            label={course.saved ? "Remove from saved courses" : "Save course"} showSpinner
-            pendingLabel={course.saved ? "Removing bookmark…" : "Saving course…"} variant="secondary" />
+            label={course.saved ? "Remove from saved courses" : "Save course"}
+            pendingMessage={course.saved ? "Removing bookmark" : "Saving course"} variant="secondary" />
         )}
       </div>
       <div className={styles.columns}>

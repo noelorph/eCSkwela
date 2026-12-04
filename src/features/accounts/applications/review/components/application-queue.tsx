@@ -1,6 +1,6 @@
 import { PATHS } from "@/src/config/paths";
 import { RetryButton } from "@/src/components/ui/retry-button";
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Notice } from "@/src/components/ui/notice";
@@ -31,7 +31,7 @@ export function ApplicationsLoading() {
   const rows = Array.from({ length: 5 }, (_, index) => index);
   return (
     <div className={styles.stack}>
-      <p role="status" className={styles.muted}>Loading applications…</p>
+      <p className="sr-only" role="status">Loading applications</p>
       <ApplicationTable loading>
         {rows.map((row) => (
           <tr key={row}>

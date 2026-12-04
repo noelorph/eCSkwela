@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import styles from "./tabs.module.css";
 
 export function Tabs({ label, tabs }: {

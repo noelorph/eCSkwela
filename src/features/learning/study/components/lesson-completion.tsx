@@ -19,7 +19,7 @@ export function LessonCompletion({ courseId, enrollmentId, lessonId, confirmed }
 
   return (
     <div onSubmit={() => { submitted.current = true; }}>
-      {!confirmed && <CourseActionForm action={confirmLesson} label="Mark lesson complete" pendingLabel="Recording completion…"
+      {!confirmed && <CourseActionForm action={confirmLesson} label="Mark lesson complete" pendingMessage="Recording completion"
         fields={{ course_id: courseId, enrollment_id: enrollmentId, lesson_id: lessonId }} />}
       <p ref={status} role="status" tabIndex={-1} data-tone="success"
         className={confirmed ? "phase-one-notice" : "sr-only"}>{confirmed ? "Lesson complete." : ""}</p>

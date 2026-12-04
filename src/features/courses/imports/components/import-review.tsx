@@ -1,5 +1,7 @@
 import { useId, useState, type Dispatch, type Ref, type SetStateAction } from "react";
 import { buttonClass } from "@/src/components/ui/button";
+import { PendingSpinner } from "@/src/components/ui/pending-spinner";
+import { PendingStatus } from "@/src/components/ui/pending-status";
 import { formClasses } from "@/src/components/ui/field";
 import type { DraftLessonInput } from "@/src/features/courses/authoring/schemas/course-draft.schema";
 import type { ExtractionReview } from "@/src/infrastructure/processing/import-contract";
@@ -132,7 +134,10 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
       {!isFailed && <>
         <div className="flex flex-wrap gap-2">
           <button type="button" data-variant="secondary" aria-disabled={!canSave}
-            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("save"); }}>Save corrections</button>
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("save"); }}>
+            <PendingSpinner pending={pending === "save"} />
+            Save corrections
+          </button>
           <button type="button" data-variant="secondary" aria-disabled={!canDiscard}
             className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => {
               if (!canDiscard) return;
@@ -141,13 +146,16 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
               setNotice(isConfirmed ? "" : "Unsaved corrections discarded.");
             }}>Discard corrections</button>
           <button type="button" data-variant="primary" aria-disabled={!canConfirm}
-            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("confirm"); }}>Confirm extraction</button>
+            className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("confirm"); }}>
+            <PendingSpinner pending={pending === "confirm"} />
+            Confirm extraction
+          </button>
         </div>
         <p className="text-sm text-muted-foreground" role="status" aria-atomic="true">
-          {pending === "save" ? "Saving corrections…" : pending === "confirm" ? "Confirming extraction…" :
-            hasEdits ? "Unsaved corrections." : notice ||
+          {hasEdits ? "Unsaved corrections." : notice ||
             (isConfirmed ? `Confirmed revision ${review.confirmed_revision}.` : "Save any corrections before confirming.")}
         </p>
+        <PendingStatus message={pending === "save" ? "Saving corrections" : pending === "confirm" ? "Confirming extraction" : undefined} />
         {error && <ImportTrouble trouble={error} />}
       </>}
     </section>

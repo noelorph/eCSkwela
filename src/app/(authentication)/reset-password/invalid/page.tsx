@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { redirect } from "next/navigation";
 import { PATHS } from "@/src/config/paths";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";

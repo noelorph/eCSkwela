@@ -1,0 +1,21 @@
+.slot {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.reveal {
+  display: grid;
+  animation: reveal step-end both;
+}
+
+@keyframes reveal {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner:global(.action-spinner) { animation-name: none; }
+}

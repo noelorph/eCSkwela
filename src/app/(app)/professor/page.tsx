@@ -12,7 +12,7 @@ export const metadata = { title: "Professor home" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<PageFallback status="Loading professor workspace…" />}>
+    <Suspense fallback={<PageFallback status="Loading professor home" actionWidth="8rem" />}>
       <ProfessorHome />
     </Suspense>
   );

@@ -200,7 +200,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         ]);
         expect(receipt.status()).toBe(201);
         const { id: sourceFileId } = z.object({ id: z.uuid() }).parse(await receipt.json());
-        await expect(status).toHaveText("Queued");
+        await expect(status).toHaveText("Waiting for an extraction worker");
         const { job } = await nextPoll();
         expect(job).toMatchObject({ state: "queued", target_version_id: draftId, source_file_id: sourceFileId });
         return job;
@@ -285,7 +285,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
             button(page, "Discard corrections").press("Enter"),
           ]);
           expect(poll.job.id).toBe(job.id);
-          await expect(status).toHaveText("Queued");
+          await expect(status).toHaveText("Waiting for an extraction worker");
           await expect(status).toBeFocused();
           await expect(extraction).toHaveCount(0);
           await expect(lessonTitle).toHaveValue(initialLesson);
@@ -386,7 +386,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           await expect(section.getByRole("alert")).toContainText("Select Retry import again");
           await expect(retry).toBeFocused();
           await retry.press("Enter");
-          await expect(status).toHaveText("Queued");
+          await expect(status).toHaveText("Waiting for an extraction worker");
           await expect(status).toBeFocused();
           await expect(lessonTitle).toHaveValue(dirtyLesson);
         } finally {
@@ -415,7 +415,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         const beforeReload = statusRequests.length;
         await page.reload();
         await expect(lessons).toBeVisible();
-        await expect(status).toHaveText("Queued");
+        await expect(status).toHaveText("Waiting for an extraction worker");
         await expect(extraction).toHaveCount(0);
         await expect(lessonTitle).toHaveValue(revisedLesson);
         await nextPoll(accepted.fresh.id);

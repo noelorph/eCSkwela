@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -25,7 +25,7 @@ export const metadata = { title: "Course progress" };
 
 export default function Page({ params }: PageProps<"/student/courses/[courseId]/progress">) {
   return (
-    <Suspense fallback={<PageFallback status="Checking account access…" />}>
+    <Suspense fallback={<PageFallback status="Loading course progress" navigationLinks={2} description={false} />}>
       <CourseProgress params={params} />
     </Suspense>
   );

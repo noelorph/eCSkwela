@@ -6,6 +6,7 @@ import { readMfaState } from "../queries/read-mfa-state.server";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { createClient } from "@/src/infrastructure/supabase/server";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
+import { LoadingSpinner } from "@/src/components/ui/loading-spinner";
 import { Notice } from "@/src/components/ui/notice";
 import styles from "./mfa.module.css";
 
@@ -33,8 +34,7 @@ export function MfaView({ view, children }: {
 }) {
   return <Suspense fallback={
     <main className="grid place-items-center">
-      <span className="action-spinner motion-reduce:animate-none!" aria-hidden="true" />
-      <p className="sr-only" role="status">Checking administrator access…</p>
+      <LoadingSpinner status="Checking administrator access" />
     </main>
   }>
     <MfaContent view={view}>{children}</MfaContent>

@@ -1,12 +1,12 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 export function RetryButton() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  return <button type="button" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
-    {pending ? "Trying again…" : "Try again"}
-  </button>;
+  return <Button unstyled pending={pending} pendingMessage="Trying again"
+    onClick={() => startTransition(() => router.refresh())}>Try again</Button>;
 }

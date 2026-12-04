@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
@@ -25,7 +26,7 @@ export function SignInForm() {
         required
       />
       <Field id="sign-in-password" label="Password" name="password" type="password" autoComplete="current-password" required />
-      <button data-phase-one-action="primary" className={form.submit} type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+      <Button unstyled data-phase-one-action="primary" className={form.submit} type="submit" pending={pending} pendingMessage="Signing in">Sign in</Button>
     </form>
   );
 }

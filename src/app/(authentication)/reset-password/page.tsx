@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PATHS } from "@/src/config/paths";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";
+import { LoadingSpinner } from "@/src/components/ui/loading-spinner";
 import { Notice } from "@/src/components/ui/notice";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { readPasswordRecoveryForm, recoveryCookie } from "@/src/features/accounts/authentication/password/recovery/password-recovery.server";
@@ -14,7 +15,7 @@ export const metadata = { title: "Choose a new password" };
 export default function ResetPage() {
   return (
     <AuthPanel title="Choose a new password" description="Enter your new password, then enter it again to confirm.">
-      <Suspense fallback={<Notice role="status">Checking reset link…</Notice>}>
+      <Suspense fallback={<LoadingSpinner status="Checking reset link" />}>
         <RecoveryContent />
       </Suspense>
     </AuthPanel>

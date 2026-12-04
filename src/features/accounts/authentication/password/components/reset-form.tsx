@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
@@ -22,7 +23,7 @@ export function ResetForm({ formId }: { formId: string }) {
         hint={invalidPassword ? undefined : PASSWORD_LENGTH_MESSAGE} required />
       <Field id="confirm-password" label="Confirm password" name="confirmation" type="password" autoComplete="new-password"
         aria-invalid={Boolean(invalidPassword)} error={invalidPassword ? message : undefined} required />
-      <button data-phase-one-action="primary" className={form.submit} type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
+      <Button unstyled data-phase-one-action="primary" className={form.submit} type="submit" pending={pending} pendingMessage="Updating password">Update password</Button>
     </form>
   );
 }

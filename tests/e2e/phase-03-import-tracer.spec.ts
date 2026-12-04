@@ -154,7 +154,7 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         expect(uploadBody).toMatchObject({
           kind: "document", original_filename: filename, media_type: "application/pdf", byte_size: bytes.byteLength,
         });
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         const status = await firstPoll;
         if (!status) throw new Error("Lessons did not poll the accepted import.");
         expect(status.status()).toBe(200);
@@ -181,7 +181,7 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           .catch(() => null);
         await expect(lessons).toBeVisible();
         await expect(title).toHaveValue(savedTitle);
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         expect((await restoredPoll)?.status()).toBe(200);
         const statusUrl = new URL(jobPath, page.url()).href;
         await page.route(statusUrl, (route) => route.fulfill({
@@ -194,7 +194,7 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await expect(section.getByText("Reference tracer-status", { exact: true })).toBeVisible();
         await page.unroute(statusUrl);
         await section.getByRole("button", { name: "Recheck status", exact: true }).press("Enter");
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         expect(await authoringQueueCount()).toBe(1);
 
         worker = spawn(process.execPath, ["worker/authoring.ts"], {

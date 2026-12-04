@@ -58,7 +58,7 @@ test("FR-AUTH-02 keeps a stale review tab read-only after another tab commits", 
     await approve.click();
     const approveDialog = page.getByRole("dialog");
     await approveDialog.getByLabel("Review reason").fill("Run-owned browser approval.");
-    await submitAndCheckPending(page, approveDialog.getByRole("button", { name: "Approve application", exact: true }), "Approving application…");
+    await submitAndCheckPending(page, approveDialog.getByRole("button", { name: "Approve application", exact: true }), "Approving application");
     await expect(page.getByText("Application approved.", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: `Open application for ${runId}`, exact: true })).toHaveCount(0);
 

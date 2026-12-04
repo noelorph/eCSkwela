@@ -22,7 +22,7 @@ export const metadata = { title: "Diagnostic" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<PageFallback status="Checking account access…" />}>
+    <Suspense fallback={<PageFallback status="Loading diagnostic" />}>
       <Diagnostic />
     </Suspense>
   );
@@ -38,8 +38,8 @@ async function Diagnostic() {
   const nextAction = next && (next.kind === "resume" ? (
     <ButtonLink href={PATHS.STUDENT.ATTEMPT(next.attemptId)} variant={next.variant}>{next.label}</ButtonLink>
   ) : version && (
-    <CourseActionForm action={startDiagnostic} fields={{ version_id: version.id }} variant={next.variant} showSpinner
-      label={next.label} pendingLabel="Starting diagnostic…" />
+    <CourseActionForm action={startDiagnostic} fields={{ version_id: version.id }} variant={next.variant}
+      label={next.label} pendingMessage="Starting diagnostic" />
   ));
 
   return (

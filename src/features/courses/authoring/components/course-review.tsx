@@ -2,7 +2,7 @@ import type { readCourseDraft } from "../queries/get-course-draft.server";
 import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import { assessmentPolicyReady, questionMissingFields, savedAssessmentFields } from "@/src/features/assessments/components/assessment-editor";
 import { EditorChoices, EditorSelect } from "./editor-fields";
-import { buttonClass } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import text from "@/src/components/ui/text.module.css";
 import { formClasses } from "@/src/components/ui/field";
 
@@ -111,7 +111,7 @@ export function CourseReview({
   const canPublish = !dirty && publicationChecks.assessmentReviewComplete && checklist.every(({ complete }) => complete);
 
   return (
-    <form action={act} className={formClasses.form} aria-busy={pending}>
+    <form action={act} className={formClasses.form}>
       <h2 className="text-xl font-semibold">Publication checklist</h2>
       <ul className="grid gap-2">
         {checklist.map(({ id, label, complete, destination, context }) => (
@@ -156,11 +156,12 @@ export function CourseReview({
           empty="No other published courses are available." onChange={onPrerequisiteChange} />
       </fieldset>
       <div className="flex flex-wrap gap-2">
-        <button id="save-review-draft" className={buttonClass} data-variant="secondary" name="intent" value="save-course"
-          disabled={pending || !canSave}>Save draft</button>
-        <button className={buttonClass} data-variant="secondary" id="confirm-course-review" name="intent" value="review-course"
-          disabled={pending || !canReviewCourse}>Confirm course review</button>
-        <button className={buttonClass} data-variant="primary" name="intent" value="publish" disabled={pending || !canPublish}>Publish</button>
+        <SubmitButton id="save-review-draft" name="intent" value="save-course" pendingMessage="Saving draft"
+          disabled={pending || !canSave}>Save draft</SubmitButton>
+        <SubmitButton id="confirm-course-review" name="intent" value="review-course" pendingMessage="Confirming course review"
+          disabled={pending || !canReviewCourse}>Confirm course review</SubmitButton>
+        <SubmitButton variant="primary" name="intent" value="publish" pendingMessage="Publishing course"
+          disabled={pending || !canPublish}>Publish</SubmitButton>
       </div>
     </form>
   );

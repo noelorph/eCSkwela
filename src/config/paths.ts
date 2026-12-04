@@ -7,6 +7,7 @@ const PROFESSOR_HOME = "/professor";
 const PROFESSOR_COURSES = `${PROFESSOR_HOME}/courses` as const;
 const ADMIN_HOME = "/admin";
 const ADMIN_APPLICATIONS = `${ADMIN_HOME}/applications` as const;
+const PROFILE_SETTINGS = "/settings/profile";
 
 function studentCoursePath(courseId: string): string {
   return `${STUDENT_COURSES}/${encodeURIComponent(courseId)}`;
@@ -34,10 +35,11 @@ export const PATHS = {
     RESTRICTED: "/restricted",
   },
   SETTINGS: {
-    PROFILE: "/settings/profile",
+    PROFILE: PROFILE_SETTINGS,
   },
   STUDENT: {
     HOME: STUDENT_HOME,
+    PROFILE: `${STUDENT_HOME}${PROFILE_SETTINGS}`,
     COURSES: STUDENT_COURSES,
     COURSE: studentCoursePath,
     COURSE_LEARN: (courseId: string): string => `${studentCoursePath(courseId)}/learn`,
@@ -47,12 +49,14 @@ export const PATHS = {
   },
   PROFESSOR: {
     HOME: PROFESSOR_HOME,
+    PROFILE: `${PROFESSOR_HOME}${PROFILE_SETTINGS}`,
     COURSE: (versionId: string): string => `${PROFESSOR_COURSES}/${encodeURIComponent(versionId)}`,
     COURSE_NEW: `${PROFESSOR_COURSES}/new`,
     PROGRESS: (courseId: string): string => `${PROFESSOR_HOME}/progress/${encodeURIComponent(courseId)}`,
   },
   ADMIN: {
     HOME: ADMIN_HOME,
+    PROFILE: `${ADMIN_HOME}${PROFILE_SETTINGS}`,
     APPLICATIONS: ADMIN_APPLICATIONS,
     APPLICATION: (applicationId: string): string => `${ADMIN_APPLICATIONS}/${encodeURIComponent(applicationId)}`,
   },
@@ -62,4 +66,10 @@ export const ROLE_HOME = {
   student: PATHS.STUDENT.HOME,
   professor: PATHS.PROFESSOR.HOME,
   admin: PATHS.ADMIN.HOME,
+} as const;
+
+export const ROLE_PROFILE = {
+  student: PATHS.STUDENT.PROFILE,
+  professor: PATHS.PROFESSOR.PROFILE,
+  admin: PATHS.ADMIN.PROFILE,
 } as const;

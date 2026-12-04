@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/src/components/ui/icon";

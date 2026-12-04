@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
@@ -24,7 +24,7 @@ export const metadata = { title: "Assessment attempt" };
 
 export default function Page({ params }: PageProps<"/student/attempts/[attemptId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Checking account access…" />}>
+    <Suspense fallback={<PageFallback status="Loading assessment attempt" />}>
       <Attempt params={params} />
     </Suspense>
   );

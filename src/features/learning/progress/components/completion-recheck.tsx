@@ -23,7 +23,7 @@ export function CompletionRecheck({ courseId, enrollmentId, canRecheck, complete
       {canRecheck && (
         <div onSubmit={() => setSubmitted(true)}>
           <CourseActionForm action={recheckCourseCompletion} fields={{ course_id: courseId, enrollment_id: enrollmentId }}
-            label="Recheck completion" pendingLabel="Checking completion…" variant="secondary" />
+            label="Recheck completion" pendingMessage="Checking completion" variant="secondary" />
         </div>
       )}
       <p ref={status} role="status" tabIndex={-1} data-tone="success"

@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, type Route } from "@playwright/test";
 export async function submitAndCheckPending(
   page: Page,
   button: Locator,
-  pendingLabel: string,
+  pendingMessage: string,
   checkWhilePending?: () => Promise<void>,
 ): Promise<void> {
   const path = new URL(page.url()).pathname;
@@ -20,7 +20,9 @@ export async function submitAndCheckPending(
   );
   try {
     await button.click();
-    await expect(page.getByRole("button", { name: pendingLabel, exact: true })).toBeDisabled();
+    await expect(button).toBeDisabled();
+    await expect(button.locator(".action-spinner")).toBeVisible();
+    await expect(page.locator('[aria-live="polite"]').and(page.getByText(pendingMessage, { exact: true }))).toHaveCount(1);
     await checkWhilePending?.();
   } finally {
     releaseRequest();

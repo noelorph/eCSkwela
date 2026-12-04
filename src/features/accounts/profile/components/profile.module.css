@@ -1,7 +1,12 @@
 /* Profile settings, inside the role's app shell. */
 
 .workspace { display: grid; gap: var(--space-6); max-inline-size: 45rem; min-inline-size: 0; }
-.fallback { display: grid; gap: var(--space-6); max-inline-size: 45rem; margin-inline: auto; padding: var(--space-8) var(--space-4); }
+.fallback {
+  inline-size: 100%;
+  max-inline-size: calc(45rem + 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-4);
+}
 
 .notice,
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
@@ -32,6 +37,13 @@
 }
 
 .personalInformation dd { font: var(--text-meta); overflow-wrap: anywhere; }
+
+/* Reserve room for wrapped email addresses in both the loaded panel and its placeholder. */
+.emailValue { min-block-size: 2lh; }
+
+@container panel (max-width: 20rem) {
+  .emailValue { min-block-size: 3lh; }
+}
 
 @media (min-width: 40rem) {
   .personalInformation dl > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }

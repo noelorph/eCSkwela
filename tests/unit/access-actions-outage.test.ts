@@ -16,7 +16,7 @@ const { createClient, hasAuthSessionCookie, redirect } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient, hasAuthSessionCookie }));
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 
 const getUser = vi.fn();
 const rpc = vi.fn();

@@ -3,6 +3,8 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { buttonClass } from "@/src/components/ui/button";
+import { PendingSpinner } from "@/src/components/ui/pending-spinner";
+import { PendingStatus, useDelayedPending } from "@/src/components/ui/pending-status";
 import { Field, formClasses } from "@/src/components/ui/field";
 import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import type {
@@ -41,8 +43,8 @@ const failureMessages = {
 } satisfies Record<NonNullable<ExtractionJobStatus["failure_code"]>, string>;
 
 const statusMessages = {
-  queued: "Queued",
-  running: "Processing",
+  queued: "Waiting for an extraction worker",
+  running: "Extracting document text for review",
   succeeded: "Ready to review",
   failed: "Failed",
 } satisfies Record<ExtractionJobStatus["state"], string>;
@@ -88,6 +90,8 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   );
   const [deferredLatest, setDeferredLatest] = useState<DeferredLatest | null>(null);
   const [busy, setBusy] = useState<"uploading" | "queuing" | "cancelling" | "retrying" | null>(null);
+  const starting = busy === "uploading" || busy === "queuing";
+  const showStartProgress = useDelayedPending(starting);
   const [reviewPending, setReviewPending] = useState<ImportReviewIntent | null>(null);
   const [error, setError] = useState<ImportRequestError | null>(null);
   const [isRechecking, setIsRechecking] = useState(false);
@@ -363,7 +367,10 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
         <div className="grid justify-items-start gap-2">
           <button type="submit" data-variant="primary" aria-disabled={!canStart}
             aria-describedby={hasEdits ? `${fileId}-corrections` : undefined}
-            className={`${buttonClass} aria-disabled:opacity-60`}>Start import</button>
+            className={`${buttonClass} aria-disabled:opacity-60`}>
+            <PendingSpinner pending={starting} />
+            Start import
+          </button>
           {hasEdits && <p id={`${fileId}-corrections`} className="text-sm text-muted-foreground">
             Save or discard your extraction corrections to start another import.
           </p>}
@@ -371,8 +378,9 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       </form>
       {error && <ImportTrouble trouble={error} />}
       <div ref={statusRegion} tabIndex={-1} role="status" aria-atomic="true">
-        {busy === "uploading" ? "Uploading document…" : busy === "queuing" ? "Queueing import…" :
-          busy === "cancelling" ? "Cancelling import…" : busy === "retrying" ? "Retrying import…" : (state || requiresRecheck) && (
+        {starting ? showStartProgress && (busy === "uploading"
+          ? "Sending the document to the server"
+          : "Document saved. Adding it to the extraction queue.") : (state || requiresRecheck) && (
           <div className="grid gap-1 [overflow-wrap:anywhere]">
             <p className="font-semibold">{requiresRecheck ? "Import status unavailable" : state && statusMessages[state]}</p>
             {requiresRecheck && state && <p>Last seen as {statusMessages[state].toLowerCase()}.</p>}
@@ -392,19 +400,23 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       {requiresRecheck && <div>
         <button ref={recheckButton} type="button" aria-disabled={isRechecking} data-variant="secondary"
           className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => setIsRechecking(true)}>
-          {isRechecking ? "Checking status…" : "Recheck status"}
+          <PendingSpinner pending={isRechecking} />
+          Recheck status
         </button>
+        <PendingStatus message={isRechecking ? "Checking import status" : undefined} />
       </div>}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {isActive && !requiresRecheck && (
           <button ref={cancelButton} type="button" aria-disabled={Boolean(busy)} data-variant="secondary"
             className={`${buttonClass} aria-disabled:opacity-60`} onClick={(event) => { void cancelImport(event.currentTarget); }}>
+            <PendingSpinner pending={busy === "cancelling"} />
             Cancel import
           </button>
         )}
         {offersRetry && (
           <button type="button" aria-disabled={!canRetry} data-variant="primary"
             className={`${buttonClass} aria-disabled:opacity-60`} onClick={(event) => { void retryImport(event.currentTarget); }}>
+            <PendingSpinner pending={busy === "retrying"} />
             Retry import
           </button>
         )}
@@ -424,10 +436,13 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
         {originalId && !isActive && (
           <button type="button" aria-disabled={isDownloading || Boolean(busy)} data-variant="secondary"
             className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void downloadOriginal(); }}>
-            {isDownloading ? "Downloading original…" : "Download original"}
+            <PendingSpinner pending={isDownloading} />
+            Download original
           </button>
         )}
       </div>
+      <PendingStatus message={busy === "cancelling" ? "Cancelling import" : busy === "retrying" ? "Retrying import" :
+        isDownloading ? "Downloading original" : undefined} />
       {downloadError && <ImportTrouble trouble={downloadError} />}
       {review && (review.outcome === "succeeded" || failure === "unreadable") && (
         <ImportReview key={review.id} review={review} draftRevision={draftRevision} edits={edits} setEdits={setEdits}

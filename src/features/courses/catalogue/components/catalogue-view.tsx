@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseCard, CourseCardList } from "./course-card";
@@ -38,18 +38,18 @@ export function CatalogueView({ saved, courses }: { saved: boolean; courses: Rea
             <CourseCard key={course.id} title="Unavailable course"
               summary="This course is no longer published. You can remove the bookmark."
               action={
-                <CourseActionForm action={setCourseBookmark} fields={{ course_id: course.id, saved: "false" }} showSpinner
-                  label="Remove unavailable bookmark" pendingLabel="Removing bookmark…" variant="secondary" />
+                <CourseActionForm action={setCourseBookmark} fields={{ course_id: course.id, saved: "false" }}
+                  label="Remove unavailable bookmark" pendingMessage="Removing bookmark" variant="secondary" />
               } />
           ) : (
             <CourseCard key={course.id} title={course.title ?? ""} href={PATHS.STUDENT.COURSE(course.id)}
               version={course.version_number} summary={course.summary} enrolled={course.enrolled}
               action={
-                <CourseActionForm action={setCourseBookmark} showSpinner
+                <CourseActionForm action={setCourseBookmark}
                   fields={{ course_id: course.id, saved: String(!course.saved) }}
                   label={course.saved ? "Remove from saved courses" : "Save course"}
                   labelContext={course.title ?? undefined}
-                  pendingLabel={course.saved ? "Removing bookmark…" : "Saving course…"} variant="secondary" />
+                  pendingMessage={course.saved ? "Removing bookmark" : "Saving course"} variant="secondary" />
               } />
           ))}
         </CourseCardList>

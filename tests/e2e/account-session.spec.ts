@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { submitAndCheckPending } from "../support/pending-request";
 import { withProviderCondition } from "../support/provider-failure";
 import { authenticatorCode } from "../support/authenticator-code";
@@ -10,6 +10,16 @@ import {
 } from "../support/hosted-project";
 
 test.use({ trace: "off", screenshot: "off", video: "off" });
+
+function labelStart(control: Locator): Promise<number> {
+  return control.evaluate((element) => {
+    const text = Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE);
+    if (!text) throw new Error("Expected a text label");
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().left;
+  });
+}
 
 test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits after session expiry", async ({ page }) => {
   test.setTimeout(90_000);
@@ -55,9 +65,23 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await page.goto("/sign-in");
     await signIn(password);
     const menu = page.getByRole("button", { name: "Account menu" });
+    const profile = page.getByRole("link", { name: "Profile settings" });
+    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 740 });
+      await menu.press("Enter");
+      await expect(profile).toBeVisible();
+      if (width === 1280) {
+        const home = page.getByRole("navigation").getByRole("link", { name: "Home", exact: true });
+        expect(await labelStart(profile)).toBe(await labelStart(home));
+      }
+      expect(await labelStart(signOut)).toBe(await labelStart(profile));
+      await profile.press("Escape");
+      await expect(menu).toBeFocused();
+    }
     await withProviderCondition("access-loading", async () => {
       await page.goto("/student", { waitUntil: "commit" });
-      await expect(page.getByRole("status")).toHaveText("Checking account access…");
+      await expect(page.getByRole("status")).toHaveText("Loading student home");
       await expect(page.getByRole("heading", { name: "Student home" })).toHaveCount(0);
     });
     await expect(page.getByRole("heading", { name: "Student home" })).toBeFocused();
@@ -100,13 +124,36 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await page.goForward();
     await expect(newPassword).toHaveValue("");
 
-    await withProviderCondition("profile-loading", async () => {
-      await page.goto("/settings/profile", { waitUntil: "commit" });
-      await expect(page.getByRole("status")).toHaveText("Loading profile…");
-      await expect(facts).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
-    });
-    await expect(facts).toBeVisible();
+    const main = page.getByRole("main");
+    const profileHeading = main.getByRole("heading", { name: "Profile settings" });
+    const loadedPanels = main.getByRole("region", { name: /^(Personal information|Change password)$/ });
+    const placeholders = main.locator('section[aria-hidden="true"]');
+    for (const [width, condition] of [[1280, "access-loading"], [320, "profile-loading"]] as const) {
+      await page.setViewportSize({ width, height: 740 });
+      const headingBounds = await profileHeading.boundingBox();
+      const panelBounds = await Promise.all([loadedPanels.nth(0).boundingBox(), loadedPanels.nth(1).boundingBox()]);
+      await page.goto("/student");
+      await expect(menu).toBeVisible();
+      const nav = width === 1280
+        ? page.getByRole("navigation", { name: "Student" })
+        : page.getByRole("button", { name: "Open navigation" });
+      await withProviderCondition(condition, async () => {
+        if (condition === "access-loading") {
+          await menu.click();
+          await profile.click();
+        } else {
+          await page.goto("/student/settings/profile", { waitUntil: "commit" });
+        }
+        await expect(main.getByRole("status")).toHaveText("Loading profile");
+        await expect(nav).toBeVisible();
+        await expect(placeholders).toHaveCount(2);
+        expect(await profileHeading.boundingBox()).toEqual(headingBounds);
+        expect(await Promise.all([placeholders.nth(0).boundingBox(), placeholders.nth(1).boundingBox()])).toEqual(panelBounds);
+        await expect(facts).toHaveCount(0);
+      });
+      await expect(facts).toBeVisible();
+    }
+    await page.setViewportSize({ width: 320, height: 740 });
     for (const condition of ["access", "profile-read", "profile-missing"] as const) {
       await withProviderCondition(condition, async () => {
         await page.reload();
@@ -133,7 +180,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await expect(save).toBeEnabled();
     });
     await name.fill("   ");
-    await submitAndCheckPending(page, save, "Saving changes…", async () => {
+    await submitAndCheckPending(page, save, "Saving changes", async () => {
       await expect(name).toHaveAttribute("readonly", "");
       await expect(facts).toBeVisible();
     });
@@ -181,22 +228,24 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await current.fill(password);
     await next.fill(replacement);
     await confirmation.fill(replacement);
-    await submitAndCheckPending(page, change, "Changing password…");
+    await submitAndCheckPending(page, change, "Changing password");
     await expect(page.getByText("Password changed.", { exact: true })).toBeVisible();
     await expect(next).toHaveValue("");
     await expect(name).toHaveValue("Saved fixture name");
 
     await menu.click();
-    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
     const retry = page.getByRole("button", { name: "Retry sign-out", exact: true });
     if (process.env.ECSKWELA_TEST_FAILURE_DIR) {
       await withProviderCondition("sign-out", async () => {
-        await submitAndCheckPending(page, signOut, "Signing out…");
+        await submitAndCheckPending(page, signOut, "Signing out", async () => {
+          expect(await labelStart(signOut)).toBe(await labelStart(profile));
+        });
         await expect(page.getByRole("banner").getByRole("alert"))
           .toHaveText("We could not confirm sign-out. Try again.");
         await expect(page).toHaveURL(/\/settings\/profile$/);
         await expect(name).toHaveValue("Saved fixture name");
         await expect(retry).toBeEnabled();
+        expect(await labelStart(retry)).toBe(await labelStart(profile));
         await expectControlAtDoubleZoom(page, retry);
       });
       await retry.click();
