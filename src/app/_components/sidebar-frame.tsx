@@ -110,17 +110,19 @@ export function SidebarFrame({ role, identity, children }: { role: AppRole; iden
       <div className={styles.sidebarColumn}>
         <header className={styles.sidebar} onPointerEnter={handlePointerEnter}
           onPointerLeave={handlePointerLeave} onFocus={handleFocus} onBlur={handleBlur}>
-          <div className={styles.sidebarHeading}>
-            <AppBrand role={role} />
-            <button ref={desktopToggle} type="button" className={styles.sidebarToggle}
-              aria-label="Pin sidebar open" aria-pressed={!collapsed} aria-controls={navigationId}
-              title={collapsed ? "Pin sidebar open" : "Collapse sidebar"} onClick={toggleSidebar}>
-              <Icon name="chevron" />
-            </button>
+          <div className={styles.sidebarNavigation}>
+            <div className={styles.sidebarHeading}>
+              <AppBrand role={role} />
+              <button ref={desktopToggle} type="button" className={styles.sidebarToggle}
+                aria-label="Pin sidebar open" aria-pressed={!collapsed} aria-controls={navigationId}
+                title={collapsed ? "Pin sidebar open" : "Collapse sidebar"} onClick={toggleSidebar}>
+                <Icon name="chevron" />
+              </button>
+            </div>
+            <nav id={navigationId} aria-label={NAVIGATION[role].label}>
+              <NavLinks role={role} />
+            </nav>
           </div>
-          <nav id={navigationId} aria-label={NAVIGATION[role].label}>
-            <NavLinks role={role} />
-          </nav>
           <div className={styles.account} data-sidebar-account="" onClick={() => {
             if (!collapsed || !window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches) return;
             cancelDwell();

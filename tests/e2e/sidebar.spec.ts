@@ -229,12 +229,18 @@ test("NFR-UX-01 NFR-UX-02 the shared sidebar reflows, peeks, and preserves its e
       await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
       const profile = page.getByRole("link", { name: "Profile settings", exact: true });
       const banner = page.getByRole("banner").filter({ has: pin });
+      const scrollSidebar = () => banner.evaluate((sidebar) => {
+        sidebar.scrollTop = sidebar.scrollHeight;
+        return sidebar.scrollTop;
+      });
+      expect(await scrollSidebar()).toBe(0);
       await page.keyboard.press("Tab");
       await expect(profile).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(account).toBeFocused();
       await expect(account).toHaveAttribute("aria-expanded", "false");
       await expect.poll(async () => (await banner.boundingBox())?.width).toBe(68);
+      expect(await scrollSidebar()).toBe(0);
       await account.click();
       await profile.click();
       await expect(page).toHaveURL(/\/student\/settings\/profile$/);

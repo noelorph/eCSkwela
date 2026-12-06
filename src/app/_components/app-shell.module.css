@@ -23,7 +23,6 @@
   flex-direction: column;
   block-size: 100dvh;
   padding: var(--space-4) var(--space-3);
-  overflow-y: auto;
   background: var(--sidebar);
 }
 
@@ -333,10 +332,17 @@
 
   .sidebar {
     inline-size: var(--sidebar-column);
-    overflow-x: hidden;
+    overflow: clip;
     /* Keep the divider on the moving edge without narrowing the rail controls. */
     background: linear-gradient(to left, var(--sidebar-border) 1px, var(--sidebar) 1px);
     transition: inline-size var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+  }
+
+  .sidebarNavigation {
+    min-block-size: 0;
+    overflow-y: auto;
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-3));
+    padding: var(--space-1) var(--space-3);
   }
 
   .navLabel,
@@ -347,9 +353,12 @@
     text-overflow: ellipsis;
   }
 
+  .account { flex: none; }
+
   .account :global(.account-menu-panel) {
     display: grid;
     grid-template-rows: 1fr;
+    overflow: hidden;
     transition: grid-template-rows var(--duration-base) var(--ease-out), visibility var(--duration-base);
   }
 
@@ -360,7 +369,6 @@
 
   .account :global(.account-menu-actions) {
     min-block-size: 0;
-    overflow: clip;
     margin: 0;
   }
 
@@ -442,9 +450,10 @@
   }
 
   .sidebarHeading .brand { padding: 0; }
+  .sidebarNavigation { display: contents; }
   .sidebarHeading .brandRole,
   .sidebarToggle,
-  .sidebar > nav { display: none; }
+  .sidebarNavigation > nav { display: none; }
   .sidebarPlaceholder > div + div { display: none; }
 
   .account {
