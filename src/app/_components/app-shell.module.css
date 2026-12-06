@@ -7,11 +7,7 @@
   display: grid;
   grid-template-columns: var(--sidebar-column) minmax(0, 1fr);
   min-block-size: 100dvh;
-  /* Paint the sidebar column to the page bottom; the sticky header only covers the viewport. */
-  background: linear-gradient(to right,
-    var(--sidebar) calc(var(--sidebar-column) - 1px),
-    var(--sidebar-border) calc(var(--sidebar-column) - 1px) var(--sidebar-column),
-    var(--background) var(--sidebar-column));
+  background: var(--background);
 }
 
 .sidebarColumn {
@@ -333,6 +329,26 @@
 
 /* The grid keeps the rail width while a temporary panel extends over the page. */
 @media (min-width: 48rem) {
+  .shell {
+    transition: grid-template-columns var(--duration-base) var(--ease-out);
+  }
+
+  .sidebar {
+    inline-size: var(--sidebar-column);
+    overflow-x: hidden;
+    /* Keep the divider on the moving edge without narrowing the rail controls. */
+    background: linear-gradient(to left, var(--sidebar-border) 1px, var(--sidebar) 1px);
+    transition: inline-size var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+  }
+
+  .navLabel,
+  .navLinkLabel {
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   :global(html[data-sidebar-collapsed]) .shell { --sidebar-column: var(--sidebar-rail-width); }
 
   :global(html[data-sidebar-collapsed]) .shell .sidebarHeading {
@@ -352,7 +368,6 @@
 
   :global(html[data-sidebar-collapsed]) .shell[data-sidebar-peek] .sidebar {
     inline-size: var(--sidebar-width);
-    border-inline-end: 1px solid var(--sidebar-border);
     box-shadow: 0.75rem 0 1.5rem rgb(0 0 0 / 12%);
   }
 
@@ -384,7 +399,6 @@
   .shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    background: var(--background);
   }
 
   .sidebar {
