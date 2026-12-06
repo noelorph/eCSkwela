@@ -28,12 +28,24 @@
 
 .sidebarHeading,
 .drawerHeading {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--target);
   align-items: start;
   gap: var(--space-1);
   flex: none;
   margin-block-end: var(--space-6);
+}
+
+.sidebarHeading::after,
+.drawerHeading::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--space-1));
+  block-size: 1px;
+  background: var(--border-strong);
+  pointer-events: none;
+  content: "";
 }
 
 .brand {
@@ -451,6 +463,7 @@
 
   .sidebarHeading .brand { padding: 0; }
   .sidebarNavigation { display: contents; }
+  .sidebarHeading::after,
   .sidebarHeading .brandRole,
   .sidebarToggle,
   .sidebarNavigation > nav { display: none; }
