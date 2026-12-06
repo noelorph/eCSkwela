@@ -7,6 +7,7 @@ import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-c
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { cancelCourseImport } from "../actions/cancel-course-import";
 import { retryCourseImport } from "../actions/retry-course-import";
+import { startCourseImport } from "../actions/start-course-import";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: vi.fn() }));
@@ -58,6 +59,16 @@ test("NFR-MAINT-03 an exact retry forwards the same request key and prior job", 
   }];
   expect(databaseRequests().map(({ url, method, body }) => [url.pathname, method, body]))
     .toEqual([startRequest, startRequest]);
+});
+
+test("NFR-PERF-03 a full extraction queue returns a retryable admission message", async () => {
+  fetchDatabase.mockImplementation(async () => Response.json({ code: "PT429", message: "Extraction queue is full" },
+    { status: 429 }));
+  const input = { draftId, draftRevision: 4, fileId, requestKey };
+  const expected = { status: "error", code: "QUEUE_FULL", message: expect.stringContaining("Try again") };
+
+  expect(await startCourseImport(input)).toMatchObject(expected);
+  expect(await retryCourseImport({ ...input, jobId })).toMatchObject(expected);
 });
 
 test("NFR-MAINT-03 cancellation and polling return the saved review when extraction already finished", async () => {

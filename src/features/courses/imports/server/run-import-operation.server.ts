@@ -14,6 +14,8 @@ export function importFailure(code: string | undefined): ImportError {
   switch (code) {
     case "42501":
       return actionFailure("PERMISSION_DENIED", "This import is unavailable to this account.");
+    case "PT429":
+      return actionFailure("QUEUE_FULL", "The extraction queue is full. Try again after a current import finishes.");
     case "PT409":
     case "55000":
       return actionFailure("STALE_REVISION", "Reload the draft and import review before trying again.");

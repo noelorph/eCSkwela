@@ -100,6 +100,72 @@ test("FR-COURSE-02–04 and NFR-PERF-03 install logged delivery, RLS and scoped 
   });
 }, 45_000);
 
+test("NFR-PERF-03 extraction admission caps concurrent professors and yields to waiting work on retry", async () => {
+  await withCourseAuthoringFixtures(async ({ runId, owner, createAccount }) => {
+    const professors = [owner, await createAccount("second", "professor"), await createAccount("third", "professor")];
+    const ownerIds = professors.map((professor) => z.uuid().parse(professor.id));
+    const ownerScope = ownerIds.map((id) => `'${id}'`).join(", ");
+    const sources = professors.map(() => randomUUID());
+    const drafts = await Promise.all(professors.map(async ({ client }, index) => fixtureRow(
+      await client.rpc("create_course_draft", { p_title: `${runId}-admission-${index}` }),
+      z.object({ id: z.uuid(), draft_revision: z.number().int() }),
+    )));
+    const requests = drafts.map((draft, index) => ({
+      p_version_id: draft.id, p_expected_revision: draft.draft_revision,
+      p_source_file_id: sources[index], p_request_key: randomUUID(),
+    }));
+
+    try {
+      // Only metadata is needed to exercise admission and worker claims.
+      await runTestSql(`insert into public.source_files (id, owner_id, kind, object_key, original_filename, media_type, byte_size)
+        values ${sources.map((id, index) =>
+          `('${id}', '${ownerIds[index]}', 'document', '${ownerIds[index]}/${id}', 'fixture.pdf', 'application/pdf', 1)`
+        ).join(", ")};`, "--yes");
+
+      const results = await Promise.all(professors.map(({ client }, index) => client.rpc("start_extraction", requests[index])));
+      const accepted = results.flatMap((result, index) => result.error ? [] : [{ index, id: z.uuid().parse(result.data) }]);
+      expect(accepted).toHaveLength(2);
+      const blocked = results.findIndex((result) => result.error !== null);
+      expect(results[blocked]).toMatchObject({ data: null, error: { code: "PT429" } });
+      for (const { index, id } of accepted) {
+        expect(await professors[index].client.rpc("start_extraction", requests[index])).toMatchObject({ data: id, error: null });
+      }
+
+      await runTestSql(`do $fairness$
+        declare first_job public.processing_jobs; waiting_job public.processing_jobs;
+        begin
+          if not pg_try_advisory_xact_lock(5250301) then raise exception 'Quiesce other authoring workers'; end if;
+          if exists (select from public.processing_jobs where state = 'running') or exists (
+            select from pgmq.q_authoring q where not exists (
+              select from public.processing_jobs j where j.owner_id in (${ownerScope}) and j.queue_message_id = q.msg_id
+            )
+          ) then raise exception 'Expected only queued jobs from this test run'; end if;
+          first_job := public.claim_extraction_job();
+          if first_job.id is null or not public.transition_extraction_job(
+            first_job.id, first_job.execution_token, 'retry', 'temporary_failure'
+          ) then raise exception 'Expected the first fixture job to retry'; end if;
+          waiting_job := public.claim_extraction_job();
+          if waiting_job.id is null or waiting_job.owner_id = first_job.owner_id then
+            raise exception 'Waiting professor must run before the automatic retry';
+          end if;
+          if not public.transition_extraction_job(waiting_job.id, waiting_job.execution_token, 'failed', 'unreadable') then
+            raise exception 'Expected the waiting job to release capacity';
+          end if;
+        end $fairness$;`, "--yes");
+
+      expect(await professors[blocked].client.rpc("start_extraction", requests[blocked]))
+        .toMatchObject({ data: expect.any(String), error: null });
+    } finally {
+      await runTestSql(`do $cleanup$ begin
+        perform pg_advisory_xact_lock(5250301);
+        perform pgmq.delete('authoring', queue_message_id) from public.processing_jobs where owner_id in (${ownerScope});
+        delete from public.processing_jobs where owner_id in (${ownerScope});
+        delete from public.source_files where owner_id in (${ownerScope});
+      end $cleanup$;`, "--yes");
+    }
+  });
+}, 120_000);
+
 test("FR-COURSE-03/04 scope original upload, import and status to current ordinary identities", async () => {
   await withCourseAuthoringFixtures(async ({ runId, owner, createAccount }) => {
     const { origin, publishableKey } = assertHostedTestConfiguration();
@@ -214,6 +280,8 @@ test("FR-COURSE-03/04 scope original upload, import and status to current ordina
         ) as canonical_delivery;
       `);
       expect(delivery).toEqual({ canonical_delivery: true });
+      expect(await professor.rpc("start_extraction", { ...admission, p_request_key: randomUUID() }))
+        .toMatchObject({ data: null, error: { code: "PT429" } });
       expect((await professor.rpc("start_extraction", { ...admission, p_expected_revision: draft.draft_revision + 1 }))
         .error?.code).toBe("PT409");
       expect(await professor.rpc("extraction_job_status", { p_version_id: draft.id })).toMatchObject({
