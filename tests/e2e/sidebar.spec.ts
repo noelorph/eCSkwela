@@ -178,6 +178,7 @@ test("NFR-UX-01 NFR-UX-02 the shared sidebar reflows, peeks, and preserves its e
         await page.clock.runFor(1);
         await expect.poll(async () => (await banner.boundingBox())?.width).toBe(240);
         expect(await main.boundingBox()).toEqual(collapsed);
+        expect(await pin.boundingBox()).toEqual(pinBounds);
         expect((await courses.boundingBox())?.y).toBe(linkTop);
         await page.mouse.move(100, 170);
         await page.clock.runFor(300);

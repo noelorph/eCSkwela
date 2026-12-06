@@ -391,13 +391,22 @@
   :global(html[data-sidebar-collapsed]) .shell { --sidebar-column: var(--sidebar-rail-width); }
 
   :global(html[data-sidebar-collapsed]) .shell .sidebarHeading {
-    grid-template-rows: repeat(2, var(--target));
-    row-gap: 0;
+    grid-template-columns: var(--target) minmax(0, 1fr);
     margin-block-end: var(--space-2);
   }
 
   :global(html[data-sidebar-collapsed]) .shell .sidebarToggle {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell .sidebarHeading > .brand {
+    grid-area: 1 / 2;
+    padding-inline-start: 0;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell .sidebarHeading .brandMark,
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .sidebarHeading > .brand {
+    display: none;
   }
 
   :global(html[data-sidebar-collapsed]) .shell .sidebarToggle svg { transform: rotate(-90deg); }
@@ -414,7 +423,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) :is(.brandText, .navLinkLabel, .identityText) {
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) :is(.navLinkLabel, .identityText) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -433,8 +442,6 @@
     grid-template-rows: 0fr;
     visibility: hidden;
   }
-
-  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .sidebarHeading .brandLabel { display: none; }
 }
 
 /* Phone: the sidebar becomes a top bar; navigation moves into the drawer. */
