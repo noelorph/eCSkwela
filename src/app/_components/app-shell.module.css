@@ -267,8 +267,6 @@
   background: none;
 }
 
-.account :global(.account-menu-actions)[hidden] { display: none; }
-
 .account :global(.account-menu-actions) :is(a, button) {
   display: flex;
   align-items: center;
@@ -349,6 +347,27 @@
     text-overflow: ellipsis;
   }
 
+  .account :global(.account-menu-panel) {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--duration-base) var(--ease-out), visibility var(--duration-base);
+  }
+
+  .account :global(.account-menu-panel)[inert] {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+  }
+
+  .account :global(.account-menu-actions) {
+    min-block-size: 0;
+    overflow: clip;
+    margin: 0;
+  }
+
+  .account :global(.account-menu-actions) :is(a, button):focus-visible {
+    outline-offset: -2px;
+  }
+
   :global(html[data-sidebar-collapsed]) .shell { --sidebar-column: var(--sidebar-rail-width); }
 
   :global(html[data-sidebar-collapsed]) .shell .sidebarHeading {
@@ -386,9 +405,13 @@
 
   :global(html[data-sidebar-collapsed]) .shell .account :global(.account-menu-trigger) { padding-inline-start: 0.375rem; }
 
-  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-trigger)::after,
-  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-actions) {
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-trigger)::after {
     display: none;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-panel):not([inert]) {
+    grid-template-rows: 0fr;
+    visibility: hidden;
   }
 
   :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .sidebarHeading .brandLabel { display: none; }

@@ -96,6 +96,7 @@ body {
   background: var(--account-card);
   font: inherit;
 }
+.account-menu-panel:where([inert]) { display: none; }
 .account-menu-actions {
   position: absolute;
   inset-inline-end: 0;

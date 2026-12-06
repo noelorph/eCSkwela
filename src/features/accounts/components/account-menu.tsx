@@ -30,11 +30,12 @@ export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFI
         {triggerContent}
         <span className={triggerContent ? "sr-only" : undefined}>Account menu</span>
       </button>
-      <div id={actionsId} hidden={!open}
-        className="account-menu-actions">
-        <Link href={profileHref} className="account-menu-link"
-          onClick={() => setOpen(false)}>Profile settings</Link>
-        <SignOutForm />
+      <div id={actionsId} className="account-menu-panel" inert={!open}>
+        <div className="account-menu-actions">
+          <Link href={profileHref} className="account-menu-link"
+            onClick={() => setOpen(false)}>Profile settings</Link>
+          <SignOutForm />
+        </div>
       </div>
     </div>
   );
