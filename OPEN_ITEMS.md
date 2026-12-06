@@ -45,7 +45,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Decision/evidence:** The 2026-11-19 `eCSkwela-test` run received signup, resend, and recovery emails at one authorised Gmail mailbox from the verified Resend domain on the approved free arrangement. Signup and resend arrived in Spam and recovery arrived in the Inbox. The delivered links were exercised against the test callbacks in Chromium. See the [live email evidence](.planning/phases/01-foundation-and-access/01-09-SUMMARY.md) and [approved email arrangement](docs/TECH_STACK.md#authentication-email-arrangement).
-- **Demo evidence:** The Phase 1 release gate ran on 2026-11-21 UTC. It passed its Auth and callback configuration checks and packaged commit `eb1f2bd197de143a1ba173b486f7130aacf0a0a9`. Actual receipt and use of links sent by the demo project remain unverified. See the [release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
+- **Demo evidence:** The Phase 1 release gate passed its Auth and callback configuration checks on 2026-11-21 UTC and packaged `eb1f2bd197de143a1ba173b486f7130aacf0a0a9`. The 2026-11-27 UTC run also passed the hosted Auth and schema gate at `0fa1cfe`. Actual receipt and use of links sent by the demo project remain unverified. See the [Phase 1 run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658) and the [November 27 run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
 - **Must precede:** Before completing email-dependent authentication workflows and their live acceptance checks.
 
@@ -170,6 +170,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Evidence:** On 2026-11-26, the 32 source migration IDs at `c995af6` matched the `eCSkwela-test` ledger through `20261124184104`. The demo ledger contained the 13 Phase 1 IDs through `20261121041442`. The 2026-11-25 handoff records the generated public types matching the isolated test target at `5840a1b`. See the [source migrations](supabase/migrations), [repair verification](.planning/phases/03-files-and-processing/.continue-here.md#verification-at-the-pause), and [Phase 1 demo release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
+- **Later evidence at `17f8908`:** A read-only comparison matched all 32 source migration IDs on both `eCSkwela-test` and demo `eCSkwela` through `20261124184104`. Read-only catalog checks confirmed `course_versions`, `enrollments`, `processing_jobs`, `extraction_runs`, and the private `private-course-files` bucket on both targets. Effective access and runtime compatibility for the intended release remain subject to verification. See the [source ledger](supabase/migrations) and [November 27 release run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
 - **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#migrations-and-version-history)
 - **Must precede:** Before persistent-data workflows and hosted migration/permission integration tests.
 
@@ -263,7 +264,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Stage a compatible application, worker, and schema for the intended demo release. Verify their effective project configuration and callbacks, and prepare reproducible demonstration seeds. Keep credentials outside Git.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Evidence:** The repository documents app and worker startup, and Phase 3 exercised both against the isolated target. The Phase 1 release workflow checked the demo Auth configuration and packaged the source for `eb1f2bd`. See the [local setup](README.md#local-application), [Phase 3 recorded runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs), and [release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
+- **Evidence:** Phase 3 exercised the app and worker against the isolated target. The Phase 1 release workflow packaged `eb1f2bd` on 2026-11-21 UTC. On 2026-11-27 UTC, the hosted Auth and schema gate passed and the archive for `0fa1cfe0f8bec82060c1b439f657eb696a61555b` uploaded successfully. Deployment of the audited `17f8908` checkout and integrated app and worker rehearsal remain unverified. See the [local setup](README.md#local-application), [Phase 3 recorded runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs), [Phase 1 run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658), and [November 27 run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted end-to-end testing and demonstration rehearsal.
 
@@ -288,6 +289,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Evidence:** On 2026-11-26 at `c995af6` with Node.js `24.22.1` and npm `11.19.1`, `npm run lint`, `npm run typecheck`, and `npm run build` passed. `npm run test:unit` passed 229 tests. `npm exec --no -- vitest run --project document-integration` passed 13 local parser cases. The hosted workflow and Chromium runs used earlier snapshots and labelled fixtures. See the [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md), [Phase 2 runs](.planning/phases/02-authoring-and-learning/02-07-SUMMARY.md#verification-runs), and [Phase 3 runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs). The integrated release still needs cumulative verification and the [release and test fixes](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
+- **Later evidence at `17f8908`:** Lint and typecheck passed. With loopback access, all 385 unit tests and 13 local document extraction tests passed. The Turbopack production build passed on a clean snapshot and in the working checkout after moving aside the compiler cache from the earlier sandbox port errors. All five Chromium smoke tests passed against the clean build with CI's placeholder Supabase settings. Full authenticated workflows and cumulative release verification remain open. See the [smoke setup](docs/standards/TESTING.md#chromium-smoke-tests).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#maintainability-and-code-readability)
 - **Must precede:** Before technical acceptance and demonstration readiness claims.
 

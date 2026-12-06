@@ -6,8 +6,8 @@ current_phase: 03
 current_phase_name: Files and processing
 status: paused
 stopped_at: Phase 03 implementation review paused before the extraction admission decision.
-last_updated: "2026-11-26T06:00:17Z"
-last_activity: 2026-11-26 -- Reconciled planning status with implementation and verification evidence
+last_updated: "2026-12-06T01:54:00Z"
+last_activity: 2026-12-06 -- Recorded the checkout audit and clarified the Phase 3 resume baseline
 progress:
   total_phases: 5
   completed_phases: 1
@@ -30,7 +30,7 @@ Current Phase: 03
 Current Phase Name: Files and processing
 Current Plan: 03-07
 Status: Paused at the decision on per-professor and project-wide extraction admission limits. The Phase 3 implementation is in the checkout. [Phase 3 verification](phases/03-files-and-processing/03-07-SUMMARY.md) · [Implementation review handoff](HANDOFF.json)
-Last activity: 2026-11-26 -- Reconciled planning status with implementation and verification evidence
+Last activity: 2026-12-06 -- Recorded the checkout audit and clarified the Phase 3 resume baseline
 
 Progress: [█████████░] 93% across defined plans (27 of 29)
 
@@ -38,7 +38,7 @@ Progress: [█████████░] 93% across defined plans (27 of 29)
 
 One of five phases is closed. All 29 defined plans have summaries. Plans 02-07 and 03-07 still await human verification. The installed GSD progress query counts summary files, which includes both open plans. See the [closeout statuses](ROADMAP.md#progress), [Phase 2 worksheet](phases/02-authoring-and-learning/02-HUMAN-UAT.md), and [Phase 3 human verification](phases/03-files-and-processing/03-07-SUMMARY.md#human-and-reference-acceptance).
 
-The November 26 checkout checks and target-specific evidence are recorded in [OI-014](../OPEN_ITEMS.md#oi-014), [OI-023](../OPEN_ITEMS.md#oi-023), and [OI-024](../OPEN_ITEMS.md#oi-024).
+The documentation audit used `refactor/centralize-app-env` at `17f8908`, which contains the historical repair branch. The local checks, hosted ledger comparison, and November 27 source package are recorded in [OI-014](../OPEN_ITEMS.md#oi-014), [OI-022](../OPEN_ITEMS.md#oi-022), and [OI-024](../OPEN_ITEMS.md#oi-024). The machine-readable state uses `pending` for phases awaiting closeout. Phase 2 implementation has owner approval, and Phase 3 implementation review is paused.
 
 ## Accumulated Context
 
@@ -55,7 +55,7 @@ No separate session todos captured. [OPEN_ITEMS.md](../OPEN_ITEMS.md) remains th
 - Start early readiness, rubric, faculty and student arrangements under [OI-001](../OPEN_ITEMS.md#oi-001), [OI-002](../OPEN_ITEMS.md#oi-002), [OI-007](../OPEN_ITEMS.md#oi-007), and [OI-008](../OPEN_ITEMS.md#oi-008). Independent Phase 4 planning and fixture work can proceed.
 - The paused Phase 3 work covers [aggregate uploads](../OPEN_ITEMS.md#oi-016), [extraction queue admission and fair dispatch](../OPEN_ITEMS.md#oi-019), and [correction retry](../OPEN_ITEMS.md#oi-020).
 - Authentication completion depends on [OI-003](../OPEN_ITEMS.md#oi-003) and [OI-004](../OPEN_ITEMS.md#oi-004). Publication/content, measurement, and live AI depend on their own [roadmap gates](ROADMAP.md#cross-phase-obligations-and-gates), including OI-021 before any paid generation.
-- The November 27 demo and provisional November 26 finish remain at risk. Release and formal acceptance depend on the applicable open items.
+- The original finish and demo targets were November 26 and 27. The November 27 run produced a source package. Integrated rehearsal and formal acceptance remain open. See [release setup](../OPEN_ITEMS.md#oi-022).
 
 ## Deferred Items
 

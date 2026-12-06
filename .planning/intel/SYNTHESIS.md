@@ -2,6 +2,8 @@
 
 Mode: new (resumed unfinished bootstrap). The user explicitly selected routing choice 1, Create planning setup, on 2026-11-17 after reviewing the completed synthesis and conflict report. The four approved planning files now exist; the original staging-only directory was not treated as an existing scaffold to merge.
 
+This synthesis and its source hashes record the November 17 ingestion. By the `17f8908` checkout audit, 11 of the 22 source files had changed. The staged November 26 demonstration target is an example. The owning requirements record the later November 27 target. Use the owning documents for current scope and constraints, and consult the current project state and open-items register for delivery evidence. [Owning requirements](../../docs/REQUIREMENTS.md) · [Project state](../STATE.md) · [Open items](../../OPEN_ITEMS.md)
+
 ## Inputs and freshness
 
 - Approved set: 22 documents; ADR 10, SPEC 3, PRD 2, DOC 7, UNKNOWN 0.

@@ -5,7 +5,7 @@
 
 ## Acceptance authority
 
-This planning index preserves the 56 original formal IDs and verbatim requirement descriptions, including the NFR verification methods. All remain unchecked/Pending. A checkbox represents the full owning source requirement, every GIVEN/WHEN/THEN condition, and its verification obligations, not just the description printed here. All THEN conditions must hold; unavailable fixtures, participants, or evidence remain unverified. [Source terms](../docs/REQUIREMENTS.md#terms-and-verification) and [staged acceptance clauses](intel/requirements.md) remain authoritative.
+This planning index preserves the 56 original formal IDs and verbatim requirement descriptions, including the NFR verification methods. All remain unchecked/Pending. A checkbox represents the full owning requirement, including each GIVEN/WHEN/THEN condition and its verification obligations. All THEN conditions must hold. Unavailable fixtures, participants, or evidence remain unverified. Use the [owning requirements](../docs/REQUIREMENTS.md#terms-and-verification) for current acceptance and the [staged clauses](intel/requirements.md) for the original ingestion record.
 
 Each formal requirement has exactly one completion-owning phase in Traceability. Related rules must be enforced from the first affected workflow and rechecked as later callers/views appear; late ownership of cross-cutting acceptance never permits delayed security, input validation, recovery, history preservation, accessibility, or spending controls. Phase success criteria summarize the full criteria and do not narrow them.
 

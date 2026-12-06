@@ -2,6 +2,8 @@
 
 Mode: new. Source FR/NFR IDs are retained in the REQ identifier; all original acceptance criteria and verification methods are preserved. Supplemental product-context entries preserve goals, scope, roles, user stories, evidence duties, and exclusions without inventing acceptance criteria. No requirement is marked implemented or passed. Quoted source blocks are data; relative links inside them resolve from their stated source document.
 
+These excerpts record the November 17 ingestion. For current scope, dates, and acceptance criteria, use the owning documents. [Goals](../../GOALS.md) · [Requirements](../../docs/REQUIREMENTS.md)
+
 ## REQ-goals-project-purpose
 
 - source: GOALS.md#project-purpose

@@ -1,8 +1,8 @@
 # eCSkwela roadmap
 
-**Updated:** November 26, 2026 · **Finish target:** November 26 · **Demonstration:** November 27
+**Updated:** December 6, 2026 · **Original finish target:** November 26 · **Original demonstration target:** November 27
 
-Phase 1 is closed. The owner approved the Phase 2 implementation, and Phase 3 files and processing are in the development checkout. Manual verification, Phase 3 review fixes, and integrated release work remain open. The dates below are the original milestone windows. The finish and demonstration targets are provisional and at risk. See the [planning progress](.planning/ROADMAP.md#progress) and [open items](OPEN_ITEMS.md).
+Phase 1 is closed. The owner approved the Phase 2 implementation, and Phase 3 files and processing are in the development checkout. Manual verification, Phase 3 review fixes, and integrated release work remain open. The dates below are the original milestone windows. See the [planning progress](.planning/ROADMAP.md#progress) and [open items](OPEN_ITEMS.md).
 
 Foundation → Learning → Files and processing → AI and paths → Evaluation and demonstration
 
@@ -53,7 +53,7 @@ Planning, fixture-based path validation, and spending control work can begin whe
 
 **Milestone:** The integrated prototype is checked, evaluated, and rehearsed.
 
-Integrated release verification, reference measurements, and evaluation remain pending. See the [release setup](OPEN_ITEMS.md#oi-022), [technical evidence](OPEN_ITEMS.md#oi-024), and [evaluation criteria](docs/REQUIREMENTS.md#acceptance-evidence).
+On November 27, the hosted Auth and schema gate passed and GitHub Actions uploaded the demo source archive for `0fa1cfe`. The later `17f8908` checkout audit found all 32 source migration IDs on both hosted targets. Deployment verification, integrated app and worker rehearsal, reference measurements, and evaluation remain pending. See the [release run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384), [release setup](OPEN_ITEMS.md#oi-022), and [technical evidence](OPEN_ITEMS.md#oi-024).
 
 - [ ] All role journeys and critical security, grading, history, and recovery checks pass. ([Technical evidence](OPEN_ITEMS.md#oi-024))
 - [ ] Performance, accessibility, and mobile checks are recorded. ([Performance](OPEN_ITEMS.md#oi-028), [accessibility](OPEN_ITEMS.md#oi-029))

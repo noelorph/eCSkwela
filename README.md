@@ -14,33 +14,28 @@ Use Node.js `24.22.1` and npm `11.19.1`, the versions pinned in CI. Application 
 npm ci
 ```
 
-For a new setup, create `.env.local` from `.env.example` and supply the intended environment values.
+For a new setup, copy `.env.example` to the file for your target and supply that project's values. The target-specific launcher checks the configured Supabase URLs and binds the app to the matching loopback address. See the [launcher](scripts/start-dev.mjs).
 
 - Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the intended hosted project's URL and publishable key.
 - Set `PASSWORD_RECOVERY_ENCRYPTION_KEY` to a server-only base64url value generated from 32 random bytes. Use the same value across application instances for that environment. See [.env.example](.env.example).
 - For public email callbacks, set `APP_ORIGIN` to the exact HTTPS origin without a path or trailing slash. Align the hosted Auth Site URL and templates with `/auth/confirm` and `/auth/recovery`. Loopback development can omit `APP_ORIGIN`. See the [identity workflow](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery).
 - Keep keys and other credentials in the local or hosted environment. Trusted administrator provisioning uses a separate owner-operated command. See [administrator MFA](docs/SYSTEM_DESIGN.md#administrator-mfa).
 
-```sh
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to sign in or apply for a student or professor account.
+| Target | Environment file | App command | Open in your browser | Extraction worker command |
+| --- | --- | --- | --- | --- |
+| Isolated `eCSkwela-test` | `.env.local` | `npm run dev:test` | `http://127.0.0.1:3101` | `node --env-file=.env.local worker/authoring.ts` |
+| Demo `eCSkwela` | `.env` | `npm run dev:demo` | `http://127.0.0.1:3000` | `node --env-file=.env worker/authoring.ts` |
 
 ### Private files and the extraction worker
 
 File and extraction workflows need the approved file and queue migrations and the private `private-course-files` bucket on the selected project. For the app, set `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` to the same project origin and supply its server-only `SUPABASE_SECRET_KEY`. The worker uses `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` for that project. Verify the effective project settings for both processes before starting them. See the [file and queue setup evidence](.planning/phases/03-files-and-processing/03-01-SUMMARY.md).
 
-With the app running, start the worker in a second terminal. This command loads `.env.local` explicitly.
-
-```sh
-node --env-file=.env.local worker/authoring.ts
-```
+For extraction, run the app and worker commands from the same row in separate terminals. Start the worker from a shell without Supabase environment overrides so Node loads the values from the selected file.
 
 An owning professor can then import a supported document in the Lessons tab of an editable text course and follow its extraction status there. See the [import tracer](.planning/phases/03-files-and-processing/03-03-SUMMARY.md).
 
 ## Verification and demonstration
 
-Run lint, typecheck, unit tests, and build from the repository root. The testing standards cover local parser checks, the hosted app and worker settings, Chromium, and live email. See the [test commands](docs/standards/TESTING.md#test-setup) and [hosted file and worker setup](docs/standards/TESTING.md#hosted-file-and-worker-tests).
+Run lint, typecheck, unit tests, and build from the repository root. The testing standards cover local parser checks, the Chromium smoke suite, hosted workflows, and live email. See the [test commands](docs/standards/TESTING.md#test-setup) and [hosted file and worker setup](docs/standards/TESTING.md#hosted-file-and-worker-tests).
 
-The manual demo release workflow checks hosted Auth, callbacks, and the release schema before it packages the verified source commit. The latest recorded package covers Phase 1. Rehearsal of the integrated app and worker requires a compatible release schema and the applicable acceptance evidence. See the [demo release workflow](.github/workflows/demo-release.yml), [release setup status](OPEN_ITEMS.md#oi-022), and [acceptance evidence](docs/REQUIREMENTS.md#acceptance-evidence).
+The manual demo release workflow checks hosted Auth, callbacks, and the release schema before it packages the source commit. The November 27, 2026 run passed the gate and uploaded the source archive for `0fa1cfe0f8bec82060c1b439f657eb696a61555b`. At the `17f8908` checkout audit, both hosted targets matched all 32 source migration IDs. Integrated app and worker rehearsal and actual demo mail receipt remain open. See the [release run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384), [migration evidence](OPEN_ITEMS.md#oi-014), and [release setup status](OPEN_ITEMS.md#oi-022).
