@@ -2,18 +2,47 @@
 
 import { Link } from "@/src/components/ui/navigation-link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Icon } from "@/src/components/ui/icon";
 import { currentSection } from "./current-section";
 import { NAVIGATION, type AppRole } from "./navigation";
 import styles from "./app-shell.module.css";
 
-export function AppBrand({ role }: { role: AppRole }) {
+export function AppBrand({ role, onNavigate }: { role: AppRole; onNavigate?: () => void }) {
+  const [truncated, setTruncated] = useState(false);
+  const [labelDismissed, setLabelDismissed] = useState(false);
+  const text = useRef<HTMLSpanElement>(null);
+  const roleLabel = NAVIGATION[role].label;
+
+  useEffect(() => {
+    const lines = Array.from(text.current?.children ?? []);
+    const observer = new ResizeObserver(() => {
+      setTruncated(lines.some((line) => line.clientWidth > 1 && line.scrollWidth > line.clientWidth));
+    });
+    for (const line of lines) observer.observe(line);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!truncated) return;
+
+    function dismissLabel(event: KeyboardEvent) {
+      if (event.key === "Escape") setLabelDismissed(true);
+    }
+    window.addEventListener("keydown", dismissLabel);
+    return () => window.removeEventListener("keydown", dismissLabel);
+  }, [truncated]);
+
   return (
-    <Link href={NAVIGATION[role].home} className={styles.brand}>
+    <Link href={NAVIGATION[role].home} className={styles.brand} onClick={onNavigate}
+      data-truncated={truncated && !labelDismissed ? "" : undefined}
+      onFocus={() => setLabelDismissed(false)} onPointerEnter={() => setLabelDismissed(false)}>
       <span className={styles.brandMark} aria-hidden="true">&lt;/&gt;</span>
-      <span className={styles.brandText}>eCSkwela</span>
-      <span className={styles.brandRole}>{role}</span>
+      <span ref={text} className={styles.brandText}>
+        <span>eCSkwela</span>
+        <span className={styles.brandRole}>{roleLabel}</span>
+      </span>
+      <span className={styles.brandLabel} aria-hidden="true">eCSkwela {roleLabel}</span>
     </Link>
   );
 }
@@ -25,7 +54,8 @@ function LinkList({ role, current, onNavigate }: { role: AppRole; current: strin
         <li key={link.section}>
           <Link href={link.href} className={styles.navLink} onClick={onNavigate}
             aria-current={link.section === current ? "page" : undefined}>
-            <Icon name={link.icon} />{link.label}
+            <Icon name={link.icon} />
+            <span className={styles.navLinkLabel}>{link.label}</span>
           </Link>
         </li>
       ))}

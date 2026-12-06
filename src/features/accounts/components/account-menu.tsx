@@ -5,16 +5,19 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { PATHS } from "@/src/config/paths";
 import { SignOutForm } from "../authentication/sessions/components/sign-out-form";
 
-export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFILE }: {
+export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFILE, closeOnBlur = false }: {
   triggerContent?: ReactNode;
   profileHref?: string;
+  closeOnBlur?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const actionsId = useId();
 
   return (
-    <div className="account-menu" onKeyDown={(event) => {
+    <div className="account-menu" onBlur={closeOnBlur ? (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    } : undefined} onKeyDown={(event) => {
       if (event.key === "Escape" && open) {
         event.stopPropagation();
         setOpen(false);

@@ -1,20 +1,28 @@
-/* Student frame: sidebar on wide screens, top bar and <dialog> drawer on phones.
+/* Application frame: sidebar on wide screens, top bar and <dialog> drawer on phones.
    Spec: design-system/ecskwela/MASTER.md ("Frame: sidebar and drawer"). */
 
 .shell {
+  --sidebar-rail-width: 4.25rem;
+  --sidebar-column: var(--sidebar-width);
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-column) minmax(0, 1fr);
   min-block-size: 100dvh;
   /* Paint the sidebar column to the page bottom; the sticky header only covers the viewport. */
   background: linear-gradient(to right,
-    var(--sidebar) calc(var(--sidebar-width) - 1px),
-    var(--sidebar-border) calc(var(--sidebar-width) - 1px) var(--sidebar-width),
-    var(--background) var(--sidebar-width));
+    var(--sidebar) calc(var(--sidebar-column) - 1px),
+    var(--sidebar-border) calc(var(--sidebar-column) - 1px) var(--sidebar-column),
+    var(--background) var(--sidebar-column));
+}
+
+.sidebarColumn {
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  z-index: 5;
+  min-inline-size: 0;
 }
 
 .sidebar {
-  position: sticky;
-  inset-block-start: 0;
   display: flex;
   flex-direction: column;
   block-size: 100dvh;
@@ -23,18 +31,41 @@
   background: var(--sidebar);
 }
 
+.sidebarHeading,
+.drawerHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--target);
+  align-items: start;
+  gap: var(--space-1);
+  flex: none;
+  margin-block-end: var(--space-6);
+}
+
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-inline-size: 0;
   min-block-size: var(--target);
-  padding-inline: var(--space-2);
-  margin-block-end: var(--space-6);
+  padding-inline-start: 0.375rem;
   border-radius: var(--radius-control);
   color: var(--foreground);
   font-weight: 600;
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+.brandText {
+  display: grid;
+  min-inline-size: 0;
+  line-height: 1.25rem;
+}
+
+.brandText > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brandMark {
@@ -51,13 +82,46 @@
 }
 
 .brandRole {
-  margin-inline-start: auto;
-  padding: 0.125rem var(--space-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
   color: var(--subtle-foreground);
   font: var(--text-label);
 }
+
+.brandLabel { display: none; }
+
+.brand[data-truncated]:is(:hover, :focus-visible) .brandLabel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: block;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--sidebar-border);
+  border-radius: var(--radius-control);
+  background: var(--popover);
+  color: var(--foreground);
+  font: var(--text-meta);
+}
+
+.sidebarToggle,
+.drawerClose {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target);
+  block-size: var(--target);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.sidebarToggle:hover,
+.drawerClose:hover,
+.menuButton:hover { background: var(--sidebar-accent); }
+
+.sidebarToggle svg { transform: rotate(90deg); }
 
 .navLabel {
   padding-inline: var(--space-3);
@@ -83,6 +147,8 @@
   text-decoration: none;
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
+
+.navLink svg { flex: none; }
 
 .navLink:hover,
 .navLink[aria-current="page"] {
@@ -252,6 +318,7 @@
   padding: var(--space-3) var(--space-2);
 }
 
+.sidebarPlaceholder > div { max-inline-size: 100%; }
 .sidebarPlaceholder > div + div { margin-block-start: var(--space-6); }
 
 .contentInner {
@@ -264,8 +331,56 @@
   margin-inline: auto;
 }
 
+/* The grid keeps the rail width while a temporary panel extends over the page. */
+@media (min-width: 48rem) {
+  :global(html[data-sidebar-collapsed]) .shell { --sidebar-column: var(--sidebar-rail-width); }
+
+  :global(html[data-sidebar-collapsed]) .shell .sidebarHeading {
+    grid-template-rows: repeat(2, var(--target));
+    row-gap: 0;
+    margin-block-end: var(--space-2);
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell .sidebarToggle {
+    grid-area: 2 / 1;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell .sidebarToggle svg { transform: rotate(-90deg); }
+
+  /* Keep the first link close to the toggle and at the same height while peeking. */
+  :global(html[data-sidebar-collapsed]) .shell .navLabel { display: none; }
+
+  :global(html[data-sidebar-collapsed]) .shell[data-sidebar-peek] .sidebar {
+    inline-size: var(--sidebar-width);
+    border-inline-end: 1px solid var(--sidebar-border);
+    box-shadow: 0.75rem 0 1.5rem rgb(0 0 0 / 12%);
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .sidebarHeading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) :is(.brandText, .navLinkLabel, .identityText) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell .account :global(.account-menu-trigger) { padding-inline-start: 0.375rem; }
+
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-trigger)::after,
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .account :global(.account-menu-actions) {
+    display: none;
+  }
+
+  :global(html[data-sidebar-collapsed]) .shell:not([data-sidebar-peek]) .sidebarHeading .brandLabel { display: none; }
+}
+
 /* Phone: the sidebar becomes a top bar; navigation moves into the drawer. */
-@media (max-width: 47.99rem) {
+@media (width < 48rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -273,7 +388,6 @@
   }
 
   .sidebar {
-    z-index: 5;
     flex-direction: row;
     align-items: center;
     gap: var(--space-1);
@@ -283,8 +397,16 @@
     border-block-end: 1px solid var(--sidebar-border);
   }
 
-  .sidebar > .brand { margin: 0 auto 0 0; padding: 0; }
-  .sidebar > .brand .brandRole { display: none; }
+  .sidebarHeading {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  .sidebarHeading .brand { padding: 0; }
+  .sidebarHeading .brandRole,
+  .sidebarToggle,
   .sidebar > nav { display: none; }
   .sidebarPlaceholder > div + div { display: none; }
 
@@ -343,7 +465,7 @@
 }
 
 @media (max-width: 22.5rem) {
-  .sidebar > .brand .brandText {
+  .sidebarHeading .brandText {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -370,19 +492,3 @@
 }
 
 .drawer::backdrop { background: rgb(5 6 9 / 70%); }
-.drawer .brand { padding-inline-end: 3rem; }
-
-.drawerClose {
-  position: absolute;
-  inset-block-start: var(--space-4);
-  inset-inline-end: var(--space-2);
-  display: grid;
-  place-items: center;
-  inline-size: var(--target);
-  block-size: var(--target);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--foreground);
-  cursor: pointer;
-}
