@@ -4,13 +4,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAppOrigin } from "@/src/config/env.server";
 import { PATHS } from "@/src/config/paths";
+import { themeScript, themeToggleStyles } from "@/src/components/ui/theme";
 import { emailLinkStyles } from "./email-link-styles";
 
 const tokenHashSchema = z.string().regex(/^(pkce_)?[0-9a-f]{56}$/i);
 const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const MAX_FORM_BYTES = 256;
 const privacyHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
-const styleHash = createHash("sha256").update(emailLinkStyles).digest("base64");
+const promptStyles = emailLinkStyles + themeToggleStyles;
+const scriptHash = createHash("sha256").update(themeScript).digest("base64");
+const styleHash = createHash("sha256").update(promptStyles).digest("base64");
 
 type Flow = "signup" | "recovery";
 
@@ -40,10 +43,13 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} | eCSkwela</title>
-  <style>${emailLinkStyles}</style>
+  <script>${themeScript}</script>
+  <style>${promptStyles}</style>
 </head>
 <body>
-  <header><span aria-hidden="true">&lt;/&gt;</span>eCSkwela</header>
+  <header><span aria-hidden="true">&lt;/&gt;</span>eCSkwela
+    <button type="button" data-theme-toggle><span data-theme-label="light">Theme: Light</span><span data-theme-label="dark">Theme: Dark</span></button>
+  </header>
   <main>
     <div class="panel">
       <h1>${title}</h1>
@@ -62,7 +68,7 @@ export function emailLinkPrompt(request: Request, flow: Flow): NextResponse {
       // A native form POST needs its Origin header, while the Referer must omit the query.
       "Referrer-Policy": "strict-origin",
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": `default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; style-src 'sha256-${styleHash}'`,
+      "Content-Security-Policy": `default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'sha256-${scriptHash}'; style-src 'sha256-${styleHash}'`,
     },
   });
 }

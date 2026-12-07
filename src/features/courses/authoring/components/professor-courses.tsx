@@ -1,14 +1,13 @@
 "use client";
 
 import { Link } from "@/src/components/ui/navigation-link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { PATHS } from "@/src/config/paths";
 import { deleteCourseDraft } from "../actions/delete-course-draft";
 import type { listProfessorCourses } from "../queries/list-professor-courses.server";
 import { DeleteDraftDialog } from "./delete-draft-dialog";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
-import { Notice } from "@/src/components/ui/notice";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import panel from "@/src/components/ui/panel.module.css";
 import styles from "./professor-courses.module.css";
@@ -16,7 +15,6 @@ import { buttonClass } from "@/src/components/ui/button";
 
 export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<typeof listProfessorCourses>> }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const [notice, setNotice] = useState("");
 
   return (
     <section aria-labelledby="course-workspace-heading" className={panel.panel}>
@@ -25,9 +23,6 @@ export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<type
         <span className={styles.count}>{courses.length}</span>
       </div>
       <div className={panel.panelBody}>
-      <div role="status" className={notice ? undefined : "sr-only"}>
-        {notice && <Notice tone="success">{notice}</Notice>}
-      </div>
       {courses.length === 0 ? (
         <EmptyState icon="courses"><p>You have no courses yet.</p><p className={styles.meta}>Create a course to write its first lesson.</p></EmptyState>
       ) : (
@@ -59,11 +54,7 @@ export function ProfessorCourses({ courses }: { courses: Awaited<ReturnType<type
                       ? "The published course will stay available and students will keep their progress."
                       : "This permanently removes the draft and its unpublished lessons and assessments."}
                     actionLabel="Delete draft" pendingMessage="Deleting draft" menuLabel={`Actions for ${title}`}
-                    onOpen={() => setNotice("")}
-                    onDeleted={(message) => {
-                      setNotice(message);
-                      heading.current?.focus();
-                    }} />}
+                    onDeleted={() => heading.current?.focus()} />}
                 </div>
               </li>
             );

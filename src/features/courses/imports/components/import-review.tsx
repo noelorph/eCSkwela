@@ -1,4 +1,5 @@
 import { useId, useState, type Dispatch, type Ref, type SetStateAction } from "react";
+import { useActionToast, useToast } from "@/src/components/ui/toast";
 import { buttonClass } from "@/src/components/ui/button";
 import { PendingSpinner } from "@/src/components/ui/pending-spinner";
 import { PendingStatus } from "@/src/components/ui/pending-status";
@@ -8,7 +9,7 @@ import type { ExtractionReview } from "@/src/infrastructure/processing/import-co
 import { confirmCourseImport } from "../actions/confirm-course-import";
 import { saveCourseImportCorrections } from "../actions/save-course-import-corrections";
 import type { ImportRequestError } from "../api/read-import-request-error";
-import { ImportTrouble, ImportWarnings } from "./import-feedback";
+import { ImportRecovery, ImportWarnings } from "./import-feedback";
 import { SOURCE_METHOD_LABELS, sourceLocation } from "./lesson-source-details";
 
 export type ImportCorrections = Record<string, string>;
@@ -33,8 +34,9 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
   onSaved: (review: ExtractionReview) => void;
 }) {
   const headingId = useId();
-  const [error, setError] = useState<ImportRequestError | null>(null);
-  const [notice, setNotice] = useState("");
+  const [error, setError] = useState<(ImportRequestError & { guidance?: string }) | null>(null);
+  const showToast = useToast();
+  useActionToast(error, error?.message, "error");
   const hasEdits = Object.keys(edits).length > 0;
   const hasUsableText = review.segments.some((segment) => segment.method !== "unreadable" &&
     (review.corrected_text[segment.id] ?? segment.text).trim() !== "");
@@ -53,7 +55,6 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
   async function reviewImport(intent: ImportReviewIntent) {
     if (intent === "save" ? !canSave : !canConfirm) return;
     setError(null);
-    setNotice("");
     setPending(intent);
     const request = { runId: review.id, draftRevision, reviewRevision: review.review_revision };
     try {
@@ -61,17 +62,26 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
         ? await saveCourseImportCorrections({ ...request, corrections: { ...review.corrected_text, ...edits } })
         : await confirmCourseImport(request);
       if (result.status === "error") {
-        if (result.code === "STALE_REVISION") onStale();
-        setError(result.code === "STALE_REVISION" && hasEdits
-          ? { ...result, message: `Copy your unsaved corrections first. ${result.message}` }
-          : result);
+        if (result.code === "STALE_REVISION" || result.code === "UNAVAILABLE") onStale();
+        setError(result.code === "STALE_REVISION" && hasEdits ? {
+          ...result,
+          message: `Copy your unsaved corrections first. ${result.message}`,
+          guidance: "Copy the corrections you want to keep before loading the saved review.",
+        } : result.code === "UNAVAILABLE" ? {
+          ...result,
+          guidance: "Check the saved extraction revision before submitting the change again.",
+        } : result);
         return;
       }
       onSaved(result.review);
       setEdits({});
-      if (intent === "save") setNotice("Corrections saved.");
+      showToast(intent === "save" ? "Corrections saved." : "Extraction confirmed.", "success");
     } catch {
-      setError({ message: "This change could not be confirmed. Check the saved extraction before trying again." });
+      onStale();
+      setError({
+        message: "This change could not be confirmed. Check the saved extraction before trying again.",
+        guidance: "Check the saved extraction revision before submitting the change again.",
+      });
     } finally {
       setPending(null);
     }
@@ -143,7 +153,7 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
               if (!canDiscard) return;
               setEdits({});
               setError(null);
-              setNotice(isConfirmed ? "" : "Unsaved corrections discarded.");
+              showToast("Unsaved corrections discarded.", "neutral");
             }}>Discard corrections</button>
           <button type="button" data-variant="primary" aria-disabled={!canConfirm}
             className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => { void reviewImport("confirm"); }}>
@@ -152,11 +162,11 @@ export function ImportReview({ review, draftRevision, edits, setEdits, regionRef
           </button>
         </div>
         <p className="text-sm text-muted-foreground" role="status" aria-atomic="true">
-          {hasEdits ? "Unsaved corrections." : notice ||
+          {hasEdits ? "Unsaved corrections." :
             (isConfirmed ? `Confirmed revision ${review.confirmed_revision}.` : "Save any corrections before confirming.")}
         </p>
         <PendingStatus message={pending === "save" ? "Saving corrections" : pending === "confirm" ? "Confirming extraction" : undefined} />
-        {error && <ImportTrouble trouble={error} />}
+        {error && <ImportRecovery trouble={error} guidance={error.guidance} />}
       </>}
     </section>
   );

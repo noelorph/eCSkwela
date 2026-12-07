@@ -33,7 +33,7 @@
 
 .button[data-variant="destructive"] {
   --button-background: var(--destructive);
-  --button-hover: #fa8f8f;
+  --button-hover: var(--destructive-hover);
   --button-color: var(--primary-foreground);
   --button-border: transparent;
 }

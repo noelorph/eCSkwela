@@ -10,7 +10,7 @@ IDs are stable and must not be renumbered when status or classification changes.
 
 Each item's milestone is its affected dependency, not a blanket stop on development. Arrange readiness/evaluation decisions and faculty/student participation early. Approved implementation and clearly labelled fixture-based work can proceed where independent; publication, live use, and acceptance claims wait for their own required inputs and evidence.
 
-Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditional work applies only if its triggering proposal occurs. Deferred work is outside the prototype commitment. Milestones are planned boundaries, not claims that testing, review, or acceptance has succeeded. The demonstration target remains November 27, 2026; the total OpenAI allocation remains $5, with controls defined in SYSTEM_DESIGN.md.
+Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditional work applies only if its triggering proposal occurs. Deferred work is outside the prototype commitment. Milestones are planned boundaries, not claims that testing, review, or acceptance has succeeded. The original demonstration target was November 27, 2026. The total OpenAI allocation remains $5, with controls defined in SYSTEM_DESIGN.md.
 
 ## Register
 
@@ -170,7 +170,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Evidence:** On 2026-11-26, the 32 source migration IDs at `c995af6` matched the `eCSkwela-test` ledger through `20261124184104`. The demo ledger contained the 13 Phase 1 IDs through `20261121041442`. The 2026-11-25 handoff records the generated public types matching the isolated test target at `5840a1b`. See the [source migrations](supabase/migrations), [repair verification](.planning/phases/03-files-and-processing/.continue-here.md#verification-at-the-pause), and [Phase 1 demo release run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658).
-- **Later evidence at `17f8908`:** A read-only comparison matched all 32 source migration IDs on both `eCSkwela-test` and demo `eCSkwela` through `20261124184104`. Read-only catalog checks confirmed `course_versions`, `enrollments`, `processing_jobs`, `extraction_runs`, and the private `private-course-files` bucket on both targets. Effective access and runtime compatibility for the intended release remain subject to verification. See the [source ledger](supabase/migrations) and [November 27 release run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
+- **Later evidence at `17f8908`:** A read-only comparison matched all 32 source migration IDs on both `eCSkwela-test` and demo `eCSkwela` through `20261124184104`. Read-only catalog checks confirmed `course_versions`, `enrollments`, `processing_jobs`, `extraction_runs`, and the private `private-course-files` bucket on both targets. A newer release commit needs its own migration comparison. Effective access and runtime compatibility for the intended release remain subject to verification. See the [source migrations](supabase/migrations) and [November 27 release run for `0fa1cfe`](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
 - **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#migrations-and-version-history)
 - **Must precede:** Before persistent-data workflows and hosted migration/permission integration tests.
 
@@ -203,10 +203,12 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **Authoring, assessment, and learning workflows**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Complete the four Phase 2 manual verification checks and verify the workflows on the intended release. Real publication and grading acceptance depend on the reviewed content and policies in OI-009 through OI-012. Integrated moderation and saved-path progress follow the Phase 4 roadmap.
+- **Outstanding item:** Complete the four Phase 2 manual verification checks and verify the workflows on the intended release. Real publication and grading acceptance depend on the reviewed content and policies in OI-009 through OI-012. In Phase 4, implement an authorised administrator action to archive or unpublish a course, require a reason, and record an audit event. Verify the action directly for permitted and denied callers, inspect its audit record, and check availability in the catalogue and saved paths while preserving learning history. Saved-path progress remains part of Phase 4 integration. See [FR-COURSE-07](docs/REQUIREMENTS.md#fr-course-07-revisions-and-moderation) and [NFR-SEC-05](docs/REQUIREMENTS.md#nfr-sec-05-administrative-audit-records).
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Evidence:** The owner approved the Phase 2 implementation on 2026-11-22. The recorded fixture runs cover draft and version guards, grading and attempts, enrollment, progress and derived badges. The 2026-11-25 handoff records later targeted fixes and checks. See [Phase 2 verification](.planning/phases/02-authoring-and-learning/02-VERIFICATION.md), [human verification](.planning/phases/02-authoring-and-learning/02-HUMAN-UAT.md), and [Phase 4 scope](.planning/ROADMAP.md#phase-4-ai-and-learning-paths).
+- **Course availability evidence:** The administrator routes support application review. The `setCourseAvailability` fixture uses privileged SQL to set a course to `archived` or `unpublished`. The learner tests exercise access and history after those fixture changes. Verification of the administrator action and audit trail remains pending. See the [administrator routes](src/app/admin), [course authoring fixture](tests/support/course-authoring-fixtures.ts), and [student learning integration tests](tests/integration/student-learning.test.ts).
+- **Pending verification:** Verify the course editor's working copy, save, and preview behaviour on the hosted test target and intended release. See the [course editor working-tree notes](docs/SYSTEM_DESIGN.md#course-editor-working-copy-and-preview).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#course-authoring-and-review)
 - **Must precede:** Before the relevant role workflows, publication, and learning acceptance tests.
 
@@ -225,11 +227,11 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 
 **Queue and worker configuration**
 
-- **Class:** Implementation pending
-- **Outstanding item:** Decide the per-professor and project-wide limits for queued and running extraction jobs, then implement and verify admission and fair dispatch. Verify recovery on the intended release and under the reference workloads in OI-028. Phase 4 owns recommendation scheduling and AI authoring within the approved worker design.
+- **Class:** Verification pending
+- **Outstanding item:** Verify extraction admission, dispatch and recovery on the intended hosted release and under the reference workloads in OI-028. Phase 4 owns recommendation scheduling and AI authoring within the approved worker design.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Evidence:** The extraction worker uses persisted jobs, renewable claims, deadlines, bounded retries, and stale-result guards. The isolated recovery runs exercised worker restart, cancellation, and status recovery. See the [recovery summary](.planning/phases/03-files-and-processing/03-04-SUMMARY.md) and [paused queue decision](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
+- **Evidence:** Commit [`cdf94ba`](https://github.com/noelorph/eCSkwela/commit/cdf94bae2cc54f45e459bcd4e3a80cf21259b6c6) implements one non-expired queued or running extraction job per professor and two project-wide. Automatic transient retries rejoin at the queue tail under the original job and timing budgets. See the [admission and dispatch migration](supabase/migrations/20261206022535_limit_extraction_admission_and_dispatch.sql) and the [integration case for shared admission and retry ordering](tests/integration/phase-03-schema.test.ts#L103). Earlier isolated runs exercised worker restart, cancellation, and status recovery. See the [recovery summary](.planning/phases/03-files-and-processing/03-04-SUMMARY.md).
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits)
 - **Must precede:** Before queued-processing and recovery acceptance tests.
 
@@ -250,7 +252,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 **AI integration and spending enforcement**
 
 - **Class:** Implementation pending
-- **Outstanding item:** Implement the selected Responses integration, complete-request token counting, output bounds, disabled automatic paid retries, exact reservations/rounding, phase ceilings, actual/unresolved usage reconciliation, and clearly labelled mocks/replays.
+- **Outstanding item:** Implement the selected Responses integration, complete-request token counting, output bounds, disabled automatic paid retries, exact reservations/rounding, phase ceilings, actual/unresolved usage reconciliation, and clearly labelled mocks/replays. Decide which approved conversation follow-ups require a paid call and apply the same limits and one paid attempt per job to any such call. [Phase 4 scope](https://github.com/noelorph/eCSkwela/issues/8) · [Spending controls](https://github.com/noelorph/eCSkwela/issues/20)
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement)
@@ -264,7 +266,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Outstanding item:** Stage a compatible application, worker, and schema for the intended demo release. Verify their effective project configuration and callbacks, and prepare reproducible demonstration seeds. Keep credentials outside Git.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Evidence:** Phase 3 exercised the app and worker against the isolated target. The Phase 1 release workflow packaged `eb1f2bd` on 2026-11-21 UTC. On 2026-11-27 UTC, the hosted Auth and schema gate passed and the archive for `0fa1cfe0f8bec82060c1b439f657eb696a61555b` uploaded successfully. Deployment of the audited `17f8908` checkout and integrated app and worker rehearsal remain unverified. See the [local setup](README.md#local-application), [Phase 3 recorded runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs), [Phase 1 run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658), and [November 27 run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
+- **Evidence:** Phase 3 exercised the app and worker against the isolated target. The Phase 1 release workflow packaged `eb1f2bd` on 2026-11-21 UTC. On 2026-11-27 UTC, the gate passed its hosted Auth, migration ID, and targeted Auth and recovery schema checks and uploaded the source archive for `0fa1cfe0f8bec82060c1b439f657eb696a61555b`. Deployment of the audited `17f8908` checkout and integrated app and worker rehearsal remain unverified. See the [local setup](README.md#local-application), [Phase 3 recorded runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs), [Phase 1 run](https://github.com/noelorph/eCSkwela/actions/runs/44923017658), and [November 27 run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384).
 - **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted end-to-end testing and demonstration rehearsal.
 
@@ -289,6 +291,7 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Pending
 - **Responsible:** Unassigned
 - **Evidence:** On 2026-11-26 at `c995af6` with Node.js `24.22.1` and npm `11.19.1`, `npm run lint`, `npm run typecheck`, and `npm run build` passed. `npm run test:unit` passed 229 tests. `npm exec --no -- vitest run --project document-integration` passed 13 local parser cases. The hosted workflow and Chromium runs used earlier snapshots and labelled fixtures. See the [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md), [Phase 2 runs](.planning/phases/02-authoring-and-learning/02-07-SUMMARY.md#verification-runs), and [Phase 3 runs](.planning/phases/03-files-and-processing/03-07-SUMMARY.md#recorded-runs). The integrated release still needs cumulative verification and the [release and test fixes](.planning/phases/03-files-and-processing/.continue-here.md#resume-point).
+- **Earlier Phase 1 evidence:** The planning state recorded 41 unit, 10 hosted integration, and 24 Chromium tests passing across the full and targeted runs, with a production build through Playwright. That run covered fixes to request-time headers, role retention after rejected registration, and axe isolation for the rejected applicant. A separate Chromium journey checked the restricted screen before administrator MFA and the profile Save action at 200% CSS content zoom. See the [Phase 1 handoff](.planning/phases/01-foundation-and-access/.continue-here.md) and [UI evidence](.planning/phases/01-foundation-and-access/01-12-UI-EVIDENCE.md).
 - **Later evidence at `17f8908`:** Lint and typecheck passed. With loopback access, all 385 unit tests and 13 local document extraction tests passed. The Turbopack production build passed on a clean snapshot and in the working checkout after moving aside the compiler cache from the earlier sandbox port errors. All five Chromium smoke tests passed against the clean build with CI's placeholder Supabase settings. Full authenticated workflows and cumulative release verification remain open. See the [smoke setup](docs/standards/TESTING.md#chromium-smoke-tests).
 - **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#maintainability-and-code-readability)
 - **Must precede:** Before technical acceptance and demonstration readiness claims.
@@ -394,4 +397,4 @@ Statuses are Open, Awaiting input, Pending, Conditional, or Deferred. Conditiona
 - **Status:** Deferred
 - **Responsible:** Unassigned
 - **Owning document:** [GOALS.md](GOALS.md#non-goals)
-- **Must precede:** Before a separately authorised production/service commitment; not required for the November 27, 2026 prototype.
+- **Must precede:** Before a separately authorised production/service commitment. Deferred beyond the prototype originally targeted for November 27, 2026.

@@ -6,7 +6,8 @@ import { flushSync } from "react-dom";
 import { reviewApplication } from "../actions/review-application";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
 import { formClasses as form } from "@/src/components/ui/field";
-import dialogStyles from "@/src/components/ui/dialog.module.css";
+import { Dialog, dialogClasses as dialogStyles } from "@/src/components/ui/dialog";
+import { ActionToast } from "@/src/components/ui/toast";
 import styles from "./application-review.module.css";
 
 export function DecisionDialog({ id, applicant, role }: { id: string; applicant: string; role: string }) {
@@ -64,8 +65,7 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
         <button type="button" data-phase-one-action="secondary" aria-haspopup="dialog" disabled={pending}
           onClick={(event) => open("rejected", event.currentTarget)}>Reject application</button>
       </div>
-      <dialog
-        className={dialogStyles.dialog}
+      <Dialog
         ref={attachDialog}
         aria-labelledby={`${dialogId}-heading`}
         aria-describedby={`${dialogId}-context`}
@@ -91,10 +91,16 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
           ? `Reject ${applicant}’s ${role} application? The applicant will see the reason you provide.`
           : `Approve ${applicant}’s ${role} application?`}</p>
         <form className={form.form} action={action}>
-          {showError && (
-            <ErrorSummary focus fields={invalid ? [{ id: reasonId, label: "Review reason" }] : undefined}>
-              {invalid ? "There is a problem with your submission. Review the highlighted fields." : result.message}
+          {invalid && (
+            <ErrorSummary focus fields={[{ id: reasonId, label: "Review reason" }]}>
+              There is a problem with your submission. Review the highlighted fields.
             </ErrorSummary>
+          )}
+          {showError && !invalid && result.message && <ActionToast result={result} message={result.message} tone="error" />}
+          {showError && result.status === "unconfirmed" && (
+            <Button unstyled data-phase-one-action="secondary" onClick={() => window.location.reload()}>
+              Refresh application status
+            </Button>
           )}
           <input type="hidden" name="application_id" value={id} />
           <input type="hidden" name="decision" value={decision} />
@@ -115,7 +121,7 @@ export function DecisionDialog({ id, applicant, role }: { id: string; applicant:
             </Button>
           </div>
         </form>
-      </dialog>
+      </Dialog>
     </>
   );
 }

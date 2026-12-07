@@ -1,14 +1,11 @@
-import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
 import { CourseCard, CourseCardList } from "./course-card";
 import { CourseActionForm } from "../../shared/components/course-action-form";
 import { EmptyState } from "@/src/components/ui/empty-state";
-import { Icon } from "@/src/components/ui/icon";
 import { PageHeader } from "@/src/components/ui/page-header";
 import panel from "@/src/components/ui/panel.module.css";
 import { Tabs } from "@/src/components/ui/tabs";
-import text from "@/src/components/ui/text.module.css";
 import type { listStudentCourses } from "../queries/list-student-courses.server";
 import type { listStudentSavedCourses } from "@/src/features/learning/enrollment/queries/list-student-saved-courses.server";
 
@@ -20,9 +17,6 @@ export type CatalogueCourse =
 export function CatalogueView({ saved, courses }: { saved: boolean; courses: ReadonlyArray<CatalogueCourse> }) {
   return (
     <>
-      <Link href={PATHS.STUDENT.HOME} className={text.textLink} style={{ justifySelf: "start", minBlockSize: "auto" }}>
-        <Icon name="arrow-left" size={16} />Student home
-      </Link>
       <PageHeader key={saved ? courses.length : "catalogue"} title={saved ? "Saved courses" : "Browse courses"}
         description={saved
           ? "Courses you bookmarked. Saving a course does not enrol you."

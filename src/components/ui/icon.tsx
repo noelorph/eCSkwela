@@ -17,6 +17,8 @@ const paths = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>,
+  warning: <><path d="M12 4 21 20H3z" /><path d="M12 10v4m0 3h.01" /></>,
+  error: <><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6m0-6-6 6" /></>,
   chevron: <path d="m7 10 5 5 5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   inbox: <><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5H9l1 2h4l1-2h5.5" /></>,

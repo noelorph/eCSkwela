@@ -1,0 +1,224 @@
+.container {
+  container: draft-editor / inline-size;
+  min-inline-size: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.layout[data-companion="true"] {
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  reading-flow: grid-rows;
+}
+
+.workspace,
+.companion {
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.workspace {
+  grid-area: 1 / 1;
+  padding: clamp(16px, 3cqi, 26px);
+}
+
+.companion { grid-area: 1 / 2; }
+
+.disclosure { display: none; }
+
+.heading {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.summary,
+.position {
+  color: var(--muted-foreground);
+  font: 500 0.75rem / 1.5 var(--font-mono, monospace);
+}
+
+.position { flex: none; }
+
+.rows {
+  margin-block-start: 12px;
+  list-style: none;
+}
+
+.row {
+  min-inline-size: 0;
+  padding: 4px 8px;
+}
+
+.row + .row { border-block-start: 1px solid var(--border); }
+
+.selected {
+  border-radius: 6px;
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.rowControl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-block-size: 44px;
+  inline-size: 100%;
+  padding-block: 8px;
+  text-align: start;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.selected .rowControl {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 10px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+
+@container draft-editor (width <= 580px) {
+  .layout[data-companion="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .layout[data-companion="true"] .workspace,
+  .companion { grid-area: auto; }
+
+  .companion[data-open="false"] { display: none; }
+
+  .disclosure {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--card);
+    text-align: start;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.courseHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px 16px;
+}
+
+.courseHeader h1 {
+  margin-block-end: 4px;
+}
+
+.assessmentNavigator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.assessmentNavigator > div {
+  flex: 0 1 25rem;
+  max-inline-size: 100%;
+}
+
+.courseIdentity {
+  display: grid;
+  min-inline-size: 0;
+  gap: 4px;
+}
+
+.courseHeader h1 {
+  font: var(--text-page);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 0 14px;
+  border-block-end: 1px solid var(--border-strong);
+}
+
+.tab {
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border-block-end: 2px solid transparent;
+  color: var(--muted-foreground);
+  font: var(--text-label);
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.assessmentStack {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.choices {
+  min-inline-size: 0;
+}
+
+.choices > legend { font: var(--text-label); }
+
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  column-gap: 12px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  font: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+
+.choice input {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--primary);
+}

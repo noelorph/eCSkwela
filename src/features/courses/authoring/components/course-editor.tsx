@@ -1,56 +1,52 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import { z } from "zod";
-import { createAssessmentDraft } from "@/src/features/assessments/actions/create-assessment-draft";
-import { deleteAssessmentDraft } from "@/src/features/assessments/actions/delete-assessment-draft";
+import { useRouter } from "next/navigation";
 import { reviewAssessmentDraft } from "@/src/features/assessments/actions/review-assessment-draft";
-import { saveAssessmentDraft } from "@/src/features/assessments/actions/save-assessment-draft";
-import { publishCourse } from "../actions/publish-course";
-import { reviewCourseDraft } from "../actions/review-course-draft";
-import { saveCourseDraft } from "../actions/save-course-draft";
-import { CourseActionFeedback, CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
+import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "@/src/features/assessments/components/assessment-editor";
+import { PATHS } from "@/src/config/paths";
+import { Button, buttonClass } from "@/src/components/ui/button";
+import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
+import { Feedback } from "@/src/components/ui/feedback";
+import { formClasses } from "@/src/components/ui/field";
+import { Link } from "@/src/components/ui/navigation-link";
+import { PageFallback } from "@/src/components/ui/page-fallback";
+import { SubmitButton } from "@/src/components/ui/submit-button";
+import { StatusChip } from "@/src/components/ui/status-chip";
+import { useToast } from "@/src/components/ui/toast";
+import text from "@/src/components/ui/text.module.css";
+import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import { LessonSourceDetails } from "@/src/features/courses/imports/components/lesson-source-details";
 import { SourceImport } from "@/src/features/courses/imports/components/source-import";
-import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLessonMedia } from "./video-lesson-editor";
-import { Feedback } from "@/src/components/ui/feedback";
-import { Field } from "@/src/components/ui/field";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
-import type { readCourseDraft } from "../queries/get-course-draft.server";
-import type { DraftLessonInput } from "../schemas/course-draft.schema";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
-import { DeleteDraftDialog } from "./delete-draft-dialog";
-import { AssessmentEditor, assessmentPolicyReady, questionLabel, questionMissingFields, savedAssessmentFields, type AssessmentFields } from "@/src/features/assessments/components/assessment-editor";
-import { CourseReview, type EditorDestination } from "./course-review";
-import { EditorChoices, moveItem } from "./editor-fields";
-import { LessonEditor, LessonOutline } from "./lesson-editor";
-import { buttonClass } from "@/src/components/ui/button";
-import { SubmitButton } from "@/src/components/ui/submit-button";
-import { formClasses } from "@/src/components/ui/field";
-import { Notice } from "@/src/components/ui/notice";
-import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
+import { publishCourse } from "../actions/publish-course";
+import { reviewCourseDraft } from "../actions/review-course-draft";
+import { saveCourseWorkspace } from "../actions/save-course-workspace";
+import type { readCourseDraft, readCourseDraftChoices } from "../queries/get-course-draft.server";
+import type { DraftLessonInput } from "../schemas/course-draft.schema";
+import { COURSE_WORKSPACE_TOO_LARGE, courseWorkspaceFitsSave } from "../schemas/course-workspace-limit";
+import { CourseReview, type EditorDestination, type EditorTab, type ReviewAssessment } from "./course-review";
+import { CourseStudentPreview } from "./course-student-preview";
+import { CourseDetailsFields } from "./course-details-fields";
+import { EditorLayout } from "./editor-layout";
+import { LessonEditor } from "./lesson-editor";
+import { LessonOutline } from "./lesson-outline";
+import { courseWorkspaceSaveRequest, firstSaveReceipt, keepPendingSave, markWorkingCopyEntry, readWorkingCopy, workingCopyKey, writeWorkingCopy, type CourseDetails, type EditorLocation, type WorkingCopy, type WorkspaceCourseFields } from "./course-working-copy";
+import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLessonMedia } from "./video-lesson-editor";
+import layout from "./editor-layout.module.css";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof readCourseDraft>>>;
-type Tab = EditorDestination["tab"];
-type CourseEdits = {
-  revision: number;
-  title?: string;
-  summary?: string;
-  lessons?: DraftLessonInput[];
-  topicIds?: string[];
-  specialisationIds?: string[];
-  prerequisiteIds?: string[];
-};
-type AssessmentEdits = { id: string; revision: number; fields: AssessmentFields };
+type DraftChoices = NonNullable<Awaited<ReturnType<typeof readCourseDraftChoices>>>;
 type PendingMedia = Record<string, Partial<Record<LessonMedia, PendingLessonMedia>>>;
 
-const tabs: readonly Tab[] = ["Lessons", "Assessments", "Review"];
-const assessmentCreationRequest = z.object({
-  versionId: z.uuid(),
-  revision: z.number().int().min(1).max(2_147_483_647),
-  requestKey: z.uuid(),
-});
+const tabs: readonly EditorTab[] = ["Lessons", "Assessments", "Review"];
+const idle = { status: "idle" } as const;
+const subscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+const savedCourseLocations = new Map<string, EditorLocation>();
 
 function versionForm(id: string, revision: number) {
   const form = new FormData();
@@ -59,151 +55,308 @@ function versionForm(id: string, revision: number) {
   return form;
 }
 
+function lessonConfirmation(lessons: readonly DraftLessonInput[]): WorkspaceCourseFields["lesson_confirmation"] {
+  return lessons.length > 0 && lessons.every((lesson) => lesson.required_for_completion !== null) ? "student" : "";
+}
+
+export function NewCourseEditor({ localId, choices }: { localId: string; choices: DraftChoices }) {
+  const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+  if (!hydrated) return <PageFallback status="Loading course editor" />;
+  return <LocalCourseEditor localId={localId} choices={choices} />;
+}
+
+function LocalCourseEditor({ localId, choices }: { localId: string; choices: DraftChoices }) {
+  const router = useRouter();
+  const storageKey = workingCopyKey(choices.professorId, localId);
+  const [local] = useState(() => readWorkingCopy(storageKey));
+  const receipt = local && "savedVersionId" in local ? local : undefined;
+  useEffect(() => {
+    if (!receipt) return;
+    if (receipt.location) savedCourseLocations.set(workingCopyKey(choices.professorId, receipt.savedVersionId), receipt.location);
+    router.replace(PATHS.PROFESSOR.COURSE(receipt.savedVersionId));
+  }, [choices.professorId, receipt, router]);
+
+  if (receipt) return <PageFallback status="Opening saved draft" />;
+  if (!local || !("course" in local) || !local.course || local.version_id !== null) return (
+    <div className="grid gap-3">
+      <h1>Draft unavailable in this tab</h1>
+      <Link href={PATHS.PROFESSOR.HOME} className={text.textLink}>Your courses</Link>
+    </div>
+  );
+
+  const draft: Draft = {
+    ...choices,
+    course: {
+      id: localId, course_id: localId, format: local.format, title: local.course.title, summary: local.course.summary,
+      version_number: 1, draft_revision: 1, reviewed_revision: null, completion_policy: null, published_at: null,
+    },
+    availability: "unpublished", publishedVersion: null, lessons: [], assessments: [], lessonSources: {},
+    topicIds: [], specialisationIds: [], prerequisiteIds: [],
+    publicationChecks: { courseReviewed: false, lessonRequirementsSet: false, assessmentReviewComplete: false },
+  };
+  return <CourseWorkspace draft={draft} initialImport={null} storageKey={storageKey} initialWork={local} isNew />;
+}
+
 export function CourseEditor({ draft, initialImport }: { draft: Draft; initialImport: CourseImport | ImportError | null }) {
+  const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+  const storageKey = workingCopyKey(draft.professorId, draft.course.id);
+  const available = hydrated ? readWorkingCopy(storageKey) : null;
+  return <CourseWorkspace key={String(hydrated)} draft={draft} initialImport={initialImport} storageKey={storageKey}
+    initialWork={available && "format" in available ? available : null}
+    initialLocation={hydrated ? savedCourseLocations.get(storageKey) : undefined} />;
+}
+
+function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, isNew = false, storageKey }: {
+  draft: Draft;
+  initialImport: CourseImport | ImportError | null;
+  initialWork: WorkingCopy | null;
+  initialLocation?: EditorLocation;
+  isNew?: boolean;
+  storageKey: string;
+}) {
   const { course, lessons, assessments } = draft;
-  const [tab, setTab] = useState<Tab>("Lessons");
-  const [destination, setDestination] = useState<EditorDestination | null>(null);
-  const [selectedLessonId, setSelectedLessonId] = useState<string>();
-  const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>();
-  const [selectedQuestionId, setSelectedQuestionId] = useState<string>();
-  const [courseEdits, setCourseEdits] = useState<CourseEdits | null>(null);
+  const router = useRouter();
+  const showToast = useToast();
+  const [tab, setTab] = useState<EditorTab>(initialLocation?.tab ?? "Lessons");
+  const [companionOpen, setCompanionOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(Boolean(initialImport));
+  const [previewLessonId, setPreviewLessonId] = useState<string>();
+  const [selectedLessonId, setSelectedLessonId] = useState(initialLocation?.lessonId);
+  const [selectedAssessmentId, setSelectedAssessmentId] = useState(initialLocation?.assessmentId);
+  const [selectedQuestionId, setSelectedQuestionId] = useState(initialLocation?.questionId);
+  const [working, setWorking] = useState(initialWork);
+  const [hasSavedFirst, setHasSavedFirst] = useState(false);
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [pendingMedia, setPendingMedia] = useState<PendingMedia>({});
-  const [assessmentEdits, setAssessmentEdits] = useState<AssessmentEdits | null>(null);
-  const [assessmentDeletion, setAssessmentDeletion] = useState("");
   const [publicationPrerequisiteError, setPublicationPrerequisiteError] = useState<string>();
   const [resolvedSourceConflict, setResolvedSourceConflict] = useState<string>();
-  const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement>>>({});
-  const dialog = useRef<HTMLDialogElement>(null);
-  const stayHere = useRef<HTMLButtonElement>(null);
+  const [dialogDetails, setDialogDetails] = useState<CourseDetails>();
+  const [importAdmissionPending, setImportAdmissionPending] = useState(false);
+  const draftOperationPending = useRef(false);
+  const tabButtons = useRef<Partial<Record<EditorTab, HTMLButtonElement>>>({});
+  const detailsDialog = useRef<HTMLDialogElement>(null);
+  const deletionDialog = useRef<HTMLDialogElement>(null);
   const focusAfterSwitch = useRef<string>(undefined);
   const dialogOpener = useRef<HTMLElement>(null);
-  const pendingAssessmentCreation = useRef<z.infer<typeof assessmentCreationRequest>>(undefined);
+  const currentLocation = useRef<EditorLocation>({ tab: "Lessons" });
 
-  const editedLessons: readonly DraftLessonInput[] = courseEdits?.lessons ?? lessons;
+  const [restoredLocation] = useState(initialLocation);
+  useEffect(() => {
+    if (restoredLocation) savedCourseLocations.delete(storageKey);
+    markWorkingCopyEntry(storageKey);
+    document.getElementById("course-editor-title")?.focus();
+  }, [restoredLocation, storageKey]);
+
+  const dirty = Boolean(working && !hasSavedFirst);
+  const courseEdits = working?.course;
+  const savedLessons = lessons.map(({ id, title, body_markdown, required_for_completion, video_file_id,
+    caption_file_id, transcript_markdown }) => ({
+    id, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown,
+  }));
+  const editedLessons: DraftLessonInput[] = courseEdits?.lessons ?? savedLessons;
+  const format = course.format === "video" ? "video" : "text";
+  const courseFields: WorkspaceCourseFields = courseEdits ?? {
+    title: course.title ?? "", summary: course.summary ?? "", lessons: savedLessons,
+    lesson_confirmation: lessonConfirmation(lessons), topic_ids: draft.topicIds,
+    specialisation_ids: draft.specialisationIds, prerequisite_course_ids: draft.prerequisiteIds,
+  };
   const lesson = editedLessons.find(({ id }) => id === selectedLessonId) ?? editedLessons[0];
   const savedLesson = lessons.find(({ id }) => id === lesson?.id);
   const lessonSources = savedLesson && draft.lessonSources[savedLesson.id];
   const pendingSource = savedLesson ? undefined : lesson?.source_ref;
-  const assessment = assessmentEdits
-    ? assessments.find(({ id }) => id === assessmentEdits.id)
-    : assessments.find(({ id }) => id === selectedAssessmentId) ?? assessments.at(-1);
-  const assessmentFields = assessmentEdits?.fields ?? (assessment && savedAssessmentFields(assessment));
-  const dirty = Boolean(courseEdits || assessmentEdits);
-  const title = courseEdits?.title ?? course.title ?? "";
-  const summary = courseEdits?.summary ?? course.summary ?? "";
-  const blockers = assessments.flatMap(({ id: assessmentId, title: assessmentTitle, questions }) => questions.flatMap(
+  const changedLessonIds = new Set(courseEdits ? lessons.filter((saved) => {
+    const edit = editedLessons.find(({ id }) => id === saved.id);
+    const files = working?.files[saved.id];
+    return edit && ((edit.title === null ? null : edit.title.trim()) !== saved.title || edit.body_markdown !== saved.body_markdown ||
+      edit.transcript_markdown !== saved.transcript_markdown || files?.video || files?.caption);
+  }).map(({ id }) => id) : []);
+  const selectedMedia = Object.fromEntries(Object.entries(working?.files ?? {}).map(([id, selections]) => [id, {
+    video: selections.video?.uploadedId || pendingMedia[id]?.video ? selections.video : undefined,
+    caption: selections.caption?.uploadedId || pendingMedia[id]?.caption ? selections.caption : undefined,
+  }]));
+  const missingFiles = editedLessons.flatMap((item) => (["video", "caption"] as const).flatMap((kind) => {
+    const selection = working?.files[item.id]?.[kind];
+    return selection && !selection.uploadedId && !pendingMedia[item.id]?.[kind] ? [{ lesson: item, kind, selection }] : [];
+  }));
+  const currentAssessments: ReviewAssessment[] = [
+    ...assessments.filter(({ id }) => !working?.deleted_assessment_ids.includes(id)).map((saved) => {
+      const fields = working?.assessments.find(({ id }) => id === saved.id);
+      return { id: saved.id, fields: fields ?? savedAssessmentFields(saved),
+        reviewed: !fields && saved.reviewed_revision === saved.draft_revision &&
+          !saved.questions.some(({ lesson_ids }) => lesson_ids.some((id) => changedLessonIds.has(id))) };
+    }),
+    ...(working?.assessments ?? []).filter(({ id }) => !assessments.some((saved) => saved.id === id))
+      .map(({ id, ...fields }) => ({ id, fields, reviewed: false })),
+  ];
+  const assessment = currentAssessments.find(({ id }) => id === selectedAssessmentId) ?? currentAssessments.at(-1);
+  const assessmentFields = assessment?.fields;
+  const savedAssessment = assessments.find(({ id }) => id === assessment?.id);
+  useLayoutEffect(() => {
+    currentLocation.current = { tab, lessonId: lesson?.id, assessmentId: assessment?.id, questionId: selectedQuestionId || undefined };
+  }, [tab, lesson?.id, assessment?.id, selectedQuestionId]);
+  const blockers = currentAssessments.flatMap(({ id: assessmentId, fields }) => fields.questions.flatMap(
     (question, index) => question.lesson_ids.map((lessonId) => ({
       lessonId, assessmentId, questionId: question.id,
-      label: `${assessmentTitle || "Untitled assessment"} · ${questionLabel(question, index)}`,
+      label: `${fields.title || "Untitled assessment"} · ${questionLabel(question, index)}`,
     })),
   ));
 
-  function changeCourse(changes: Omit<Partial<CourseEdits>, "revision">) {
-    setCourseEdits((edits) => ({ revision: course.draft_revision, ...edits, ...changes }));
+  function initialWorkingCopy(): WorkingCopy {
+    return {
+      format, version_id: course.id, draft_revision: course.draft_revision,
+      assessment_revisions: Object.fromEntries(assessments.map(({ id, draft_revision }) => [id, draft_revision])),
+      course: null, assessments: [], deleted_assessment_ids: [], files: {},
+    };
+  }
+
+  function keepWorkingCopy(next: WorkingCopy | null) {
+    const persisted = writeWorkingCopy(storageKey, next);
+    setWorking(next);
+    setStorageUnavailable(!persisted);
+    return persisted;
+  }
+
+  function changeCourse(changes: Partial<WorkspaceCourseFields>, files?: WorkingCopy["files"]) {
+    const copy = working ?? initialWorkingCopy();
+    const fields = { ...courseFields, ...changes };
+    fields.lesson_confirmation = lessonConfirmation(fields.lessons);
+    keepWorkingCopy({ ...copy, course: fields, files: files ?? copy.files });
   }
 
   function changeAssessment(changes: Partial<AssessmentFields>) {
-    if (!assessment || !assessmentFields) return;
-    setSelectedAssessmentId(assessment.id);
-    setAssessmentEdits((edits) => ({
-      id: edits?.id ?? assessment.id,
-      revision: edits?.revision ?? assessment.draft_revision,
-      fields: { ...(edits?.fields ?? assessmentFields), ...changes },
-    }));
+    if (!assessment) return;
+    const copy = working ?? initialWorkingCopy();
+    const updated = { ...assessment.fields, ...changes, id: assessment.id };
+    const existing = copy.assessments.some(({ id }) => id === assessment.id);
+    keepWorkingCopy({
+      ...copy,
+      assessments: existing ? copy.assessments.map((item) => item.id === assessment.id ? updated : item) : [...copy.assessments, updated],
+    });
   }
 
-  function editLesson(change: Partial<Pick<DraftLessonInput, "title" | "body_markdown" | "transcript_markdown" | "source_ref">>): string {
+  function editLesson(change: Partial<Pick<DraftLessonInput, "title" | "body_markdown" | "transcript_markdown" | "source_ref">>) {
     if (!lesson) {
-      const added: DraftLessonInput = {
-        id: crypto.randomUUID(), title: "", body_markdown: course.format === "video" ? null : "",
-        required_for_completion: null, ...change,
-      };
-      changeCourse({ lessons: [added] });
-      setSelectedLessonId(added.id);
-      return added.id;
+      addLesson(change);
+      return;
     }
     changeCourse({ lessons: editedLessons.map((item) => item.id === lesson.id ? { ...item, ...change } : item) });
-    return lesson.id;
   }
 
-  function updateMedia(lessonId: string, kind: LessonMedia, file: PendingLessonMedia) {
-    setPendingMedia((previous) => ({ ...previous, [lessonId]: { ...previous[lessonId], [kind]: file } }));
+  function selectMedia(kind: LessonMedia, file: File) {
+    const added = lesson ?? {
+      id: crypto.randomUUID(), title: "", body_markdown: null, required_for_completion: null,
+    };
+    const files = working?.files ?? {};
+    setPendingMedia((previous) => ({ ...previous, [added.id]: { ...previous[added.id], [kind]: { file } } }));
+    changeCourse({ lessons: lesson ? editedLessons : [added] }, {
+      ...files, [added.id]: { ...files[added.id], [kind]: { name: file.name } },
+    });
+    if (!lesson) setSelectedLessonId(added.id);
   }
 
-  async function attachSelectedMedia(lessonsToSave: DraftLessonInput[]) {
+  async function attachSelectedMedia(copy: WorkingCopy): Promise<WorkingCopy | null> {
+    if (!copy.course || copy.version_id === null || !Object.keys(copy.files).length) return copy;
     const prepared: DraftLessonInput[] = [];
-    for (const item of lessonsToSave) {
+    let files = { ...copy.files };
+    for (const item of copy.course.lessons) {
       const updated = { ...item };
       for (const kind of ["video", "caption"] as const) {
-        const selected = pendingMedia[item.id]?.[kind];
-        if (!selected) continue;
-        let mediaId = selected.uploadedId;
+        const selection = files[item.id]?.[kind];
+        if (!selection) continue;
+        let mediaId = selection.uploadedId;
         if (!mediaId) {
-          const upload = await uploadLessonMedia(course.id, kind, selected.file);
+          const selected = pendingMedia[item.id]?.[kind];
+          if (!selected) {
+            setTab("Lessons");
+            setSelectedLessonId(item.id);
+            focusAfterSwitch.current = `lesson-${kind}`;
+            return null;
+          }
+          const upload = await uploadLessonMedia(copy.version_id, kind, selected.file);
           if ("error" in upload) {
-            updateMedia(item.id, kind, { file: selected.file, error: upload.error });
-            if (tab === "Lessons") {
-              setSelectedLessonId(item.id);
-              focusAfterSwitch.current = `lesson-${kind}`;
-            }
+            setPendingMedia((previous) => ({ ...previous, [item.id]: { ...previous[item.id], [kind]: { file: selected.file, error: upload.error } } }));
+            setTab("Lessons");
+            setSelectedLessonId(item.id);
+            focusAfterSwitch.current = `lesson-${kind}`;
             return null;
           }
           mediaId = upload.id;
-          updateMedia(item.id, kind, { file: selected.file, uploadedId: mediaId });
+          files = { ...files, [item.id]: { ...files[item.id], [kind]: { ...selection, uploadedId: mediaId } } };
+          keepWorkingCopy({ ...copy, files });
         }
         if (kind === "video") updated.video_file_id = mediaId;
         else updated.caption_file_id = mediaId;
       }
       prepared.push(updated);
     }
-    return prepared;
+    return { ...copy, course: { ...copy.course, lessons: prepared }, files };
   }
 
   function selectLesson(id: string) {
+    setCompanionOpen(false);
     setSelectedLessonId(id);
-    document.getElementById("lesson-title")?.focus();
+    if (id === lesson?.id) document.getElementById("lesson-title")?.focus();
+    else focusAfterSwitch.current = "lesson-title";
   }
 
-  function addLesson(source?: Pick<DraftLessonInput, "body_markdown" | "source_ref">) {
+  function toggleImport(open: boolean) {
+    setIsImportOpen(open);
+    if (open === isImportOpen) {
+      document.getElementById("course-material-import")?.focus();
+    } else if (open) {
+      focusAfterSwitch.current = "course-material-import";
+    } else {
+      const toggleVisible = document.getElementById("toggle-material-import")?.getClientRects().length;
+      focusAfterSwitch.current = toggleVisible ? "toggle-material-import" : "lesson-outline-toggle";
+    }
+  }
+
+  function addLesson(changes?: Partial<Pick<DraftLessonInput, "title" | "body_markdown" | "transcript_markdown" | "source_ref">>) {
     const added: DraftLessonInput = {
       id: crypto.randomUUID(), title: "", body_markdown: course.format === "video" ? null : "",
-      required_for_completion: null, ...source,
+      required_for_completion: null, ...changes,
     };
     changeCourse({ lessons: [...editedLessons, added] });
     selectLesson(added.id);
   }
 
-  function setTabDestination(target: EditorDestination) {
+  function selectQuestion(id: string) {
+    flushSync(() => setSelectedQuestionId(id));
+    document.getElementById("question-editor-heading")?.focus();
+  }
+
+  function openDetails(opener: HTMLElement, field = "course-title") {
+    dialogOpener.current = opener;
+    const { title, summary, topic_ids, specialisation_ids } = courseFields;
+    flushSync(() => setDialogDetails({ title, summary, topic_ids, specialisation_ids }));
+    detailsDialog.current?.showModal();
+    document.getElementById(field)?.focus();
+  }
+
+  function requestDestination(target: EditorDestination, opener?: HTMLElement) {
+    if ("detailsField" in target) {
+      if (opener && !editingDisabled) openDetails(opener, target.detailsField);
+      return;
+    }
+    setCompanionOpen(false);
     if (target.assessmentId) {
       setSelectedAssessmentId(target.assessmentId);
       setSelectedQuestionId(target.questionId);
     }
     if (target.lessonId) setSelectedLessonId(target.lessonId);
-    if (target.focusId && target.tab === tab && (!target.assessmentId || target.assessmentId === assessment?.id)) {
-      document.getElementById(target.focusId)?.focus();
-    } else {
-      focusAfterSwitch.current = target.focusId ?? `editor-tab-${target.tab}`;
-    }
+    const changesSelection = (target.lessonId && target.lessonId !== lesson?.id) ||
+      (target.assessmentId && target.assessmentId !== assessment?.id) ||
+      (target.questionId && target.questionId !== selectedQuestionId);
+    const focusId = target.focusId ?? `editor-tab-${target.tab}`;
+    if (target.tab === tab && !changesSelection) document.getElementById(focusId)?.focus();
+    else focusAfterSwitch.current = focusId;
     setTab(target.tab);
   }
 
-  function requestDestination(target: EditorDestination, opener?: HTMLElement) {
-    if (pending || (target.tab === tab && !target.assessmentId && !target.focusId)) return;
-    if (!dirty || (target.tab === tab && (!target.assessmentId || target.assessmentId === assessment?.id))) {
-      setTabDestination(target);
-      return;
-    }
-    dialogOpener.current = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    flushSync(() => setDestination(target));
-    dialog.current?.showModal();
-    stayHere.current?.focus();
-  }
-
-  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, current: EditorTab) {
     const index = tabs.indexOf(current);
-    const directions: Partial<Record<string, Tab>> = {
-      Home: "Lessons",
-      End: "Review",
+    const directions: Partial<Record<string, EditorTab>> = {
+      Home: "Lessons", End: "Review",
       ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length],
       ArrowRight: tabs[(index + 1) % tabs.length],
     };
@@ -213,131 +366,149 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
     tabButtons.current[target]?.focus();
   }
 
-  async function saveCourse(previous: CourseActionState): Promise<CourseActionState> {
-    if (!courseEdits) return previous;
-    const form = versionForm(course.id, courseEdits.revision);
-    if (courseEdits.title !== undefined) form.set("title", courseEdits.title);
-    if (courseEdits.summary !== undefined) form.set("summary", courseEdits.summary);
-    if (courseEdits.lessons) {
-      const prepared = course.format === "video" ? await attachSelectedMedia(courseEdits.lessons) : courseEdits.lessons;
-      if (!prepared) return { status: "idle" };
-      form.set("lessons", JSON.stringify(prepared));
-      const complete = prepared.length > 0 && prepared.every((item) => item.required_for_completion !== null);
-      form.set("lesson_confirmation", complete ? "student" : "");
+  async function saveWorkspace(): Promise<CourseActionState> {
+    if (!working || hasSavedFirst) return idle;
+    let copy = working;
+    if (!working.pending) {
+      const prepared = await attachSelectedMedia(working);
+      if (!prepared) return idle;
+      const prerequisiteIds = prepared.course?.prerequisite_course_ids;
+      const includePrerequisites = prepared.version_id === null || Boolean(prerequisiteIds &&
+        (prerequisiteIds.length !== draft.prerequisiteIds.length || prerequisiteIds.some((id) => !draft.prerequisiteIds.includes(id))));
+      copy = { ...prepared, pending: { requestKey: crypto.randomUUID(), includePrerequisites } };
     }
-    if (courseEdits.prerequisiteIds) form.set("prerequisite_course_ids", JSON.stringify(courseEdits.prerequisiteIds));
-    if (courseEdits.topicIds) form.set("topic_ids", JSON.stringify(courseEdits.topicIds));
-    if (courseEdits.specialisationIds) form.set("specialisation_ids", JSON.stringify(courseEdits.specialisationIds));
-    const result = await saveCourseDraft(previous, form);
-    if (result.status === "success") {
-      if (courseEdits.prerequisiteIds) setPublicationPrerequisiteError(undefined);
-      setCourseEdits(null);
-      setPendingMedia({});
-    } else if (result.status === "error" && result.code === "STALE_REVISION" && result.field_errors?.source_ref) {
-      if (!pendingSource) setSelectedLessonId(courseEdits.lessons?.find(({ source_ref }) => source_ref)?.id);
-      setTab("Lessons");
-    }
-    return result;
-  }
-
-  async function saveAssessment(previous: CourseActionState) {
-    if (!assessmentEdits) return previous;
-    const form = versionForm(assessmentEdits.id, assessmentEdits.revision);
-    form.set("course_version_id", course.id);
-    const { questions, ...fields } = assessmentEdits.fields;
-    for (const [name, value] of Object.entries(fields)) form.set(name, value);
-    form.set("questions", JSON.stringify(questions));
-    const result = await saveAssessmentDraft(previous, form);
-    if (result.status === "success") setAssessmentEdits(null);
-    return result;
-  }
-
-  async function addAssessment(previous: CourseActionState): Promise<CourseActionState> {
-    const storageKey = `ecskwela:assessment-creation:${course.id}`;
-    const cached = pendingAssessmentCreation.current;
-    let request = cached?.versionId === course.id ? cached : undefined;
-    if (!request) {
-      try {
-        const saved = assessmentCreationRequest.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
-        if (saved.success && saved.data.versionId === course.id) request = saved.data;
-      } catch {
-        // Keep the mounted editor usable when browser storage is unavailable.
-      }
-      request ??= { versionId: course.id, revision: course.draft_revision, requestKey: crypto.randomUUID() };
-      pendingAssessmentCreation.current = request;
-      try {
-        sessionStorage.setItem(storageKey, JSON.stringify(request));
-      } catch {
-        // The in-memory request is still available for retries in this editor.
-      }
-    }
-    const form = versionForm(request.versionId, request.revision);
-    form.set("request_key", request.requestKey);
-
-    let result: Awaited<ReturnType<typeof createAssessmentDraft>>;
-    try {
-      result = await createAssessmentDraft(previous, form);
-    } catch {
+    const request = courseWorkspaceSaveRequest(copy, draft.professorId);
+    if (!request) return idle;
+    if (!courseWorkspaceFitsSave(request)) {
+      if (working.pending) keepWorkingCopy({ ...working, pending: undefined });
       return {
-        status: "error", code: "UNAVAILABLE", request_id: request.requestKey,
-        message: "Assessment creation could not be confirmed. Try again to recover the draft.",
+        status: "error", code: "INVALID_INPUT", request_id: request.request_key,
+        message: COURSE_WORKSPACE_TOO_LARGE,
       };
     }
-    if (result.status === "success" || result.code === "STALE_REVISION") {
-      pendingAssessmentCreation.current = undefined;
-      try {
-        sessionStorage.removeItem(storageKey);
-      } catch {
-        // A confirmed response can be shown even when browser storage is unavailable.
+    // Persist the exact request before sending it. A disconnected response may have committed.
+    const persisted = keepWorkingCopy(copy);
+    if (!persisted) {
+      if (!working.pending) keepWorkingCopy({ ...copy, pending: undefined });
+      return {
+        status: "error", code: "INVALID_INPUT", request_id: request.request_key,
+        message: "Free up browser session storage or allow the site to store session data, then save again. Your edits are still open.",
+      };
+    }
+
+    let result: Awaited<ReturnType<typeof saveCourseWorkspace>>;
+    try {
+      result = await saveCourseWorkspace(request);
+    } catch {
+      return {
+        status: "error", code: "UNAVAILABLE", request_id: request.request_key,
+        message: "The draft save could not be confirmed. Select Save draft again to safely retry.",
+      };
+    }
+    if (result.status === "error") {
+      if (!keepPendingSave(result.code, Boolean(working.pending))) keepWorkingCopy({ ...copy, pending: undefined });
+      const fieldErrors = result.field_errors ?? {};
+      const assessmentError = Object.keys(fieldErrors).find((field) => field.startsWith("assessments."));
+      if (assessmentError) {
+        const [, id, field] = assessmentError.split(".");
+        setTab("Assessments");
+        setSelectedAssessmentId(id);
+        setSelectedQuestionId(undefined);
+        const targets: Record<string, string> = {
+          title: "assessment-title", questions: "question-editor-heading", passing_percentage: "passing-percentage",
+          attempt_limit: "attempt-limit", feedback: "feedback-timing", assessment_required: "assessment-required",
+        };
+        focusAfterSwitch.current = targets[field];
       }
+      if (result.code === "STALE_REVISION" && (fieldErrors.source_ref || fieldErrors["course.source_ref"])) {
+        setSelectedLessonId(copy.course?.lessons.find(({ source_ref }) => source_ref)?.id);
+        setTab("Lessons");
+        setIsImportOpen(true);
+      }
+      return result;
     }
-    if (result.status === "success") {
-      setSelectedAssessmentId(result.assessment_id);
-      setSelectedQuestionId(undefined);
-      focusAfterSwitch.current = "assessment-title";
+    setPublicationPrerequisiteError(undefined);
+    setPendingMedia({});
+    if (isNew) {
+      const receipt = firstSaveReceipt(result, currentLocation.current);
+      if (receipt.location) savedCourseLocations.set(workingCopyKey(draft.professorId, result.version_id), receipt.location);
+      const persisted = writeWorkingCopy(storageKey, receipt);
+      setStorageUnavailable(!persisted);
+      setHasSavedFirst(true);
+      router.replace(PATHS.PROFESSOR.COURSE(result.version_id));
+    } else {
+      if (assessment) setSelectedAssessmentId(result.assessment_ids[assessment.id] ?? assessment.id);
+      keepWorkingCopy(null);
     }
+    showToast(result.message, "success");
     return result;
   }
 
-  const [state, act, pending] = useActionState(async (previous: CourseActionState, form: FormData) => {
-    setAssessmentDeletion("");
-    const courseForm = versionForm(course.id, course.draft_revision);
+  function addAssessment() {
+    const id = crypto.randomUUID();
+    const copy = working ?? initialWorkingCopy();
+    keepWorkingCopy({ ...copy, assessments: [...copy.assessments, {
+      id, title: "", questions: [], passing_percentage: "", attempt_limit: "", feedback: "", assessment_required: "",
+    }] });
+    setSelectedAssessmentId(id);
+    setSelectedQuestionId(undefined);
+    focusAfterSwitch.current = "assessment-title";
+  }
+
+  function deleteAssessment() {
+    if (!assessment) return;
+    const copy = working ?? initialWorkingCopy();
+    const remaining = copy.assessments.filter(({ id }) => id !== assessment.id);
+    const removed = Object.hasOwn(copy.assessment_revisions, assessment.id)
+      ? [...copy.deleted_assessment_ids, assessment.id] : copy.deleted_assessment_ids;
+    keepWorkingCopy(!copy.course && remaining.length === 0 && removed.length === 0
+      ? null : { ...copy, assessments: remaining, deleted_assessment_ids: removed });
+    setSelectedAssessmentId(undefined);
+    setSelectedQuestionId(undefined);
+    dialogOpener.current = null;
+    deletionDialog.current?.close();
+    document.getElementById("add-assessment")?.focus();
+  }
+
+  const [state, act, pending] = useActionState(async (previous: CourseActionState, form: FormData): Promise<CourseActionState> => {
     switch (form.get("intent")) {
-      case "save-course":
-        return saveCourse(previous);
-      case "save-assessment":
-        return saveAssessment(previous);
-      case "save-and-switch": {
-        const result = await (assessmentEdits ? saveAssessment(previous) : saveCourse(previous));
-        dialogOpener.current = null;
-        dialog.current?.close();
-        if (result.status === "success" && destination) setTabDestination(destination);
+      case "save-workspace":
+        if (draftOperationPending.current) return previous;
+        draftOperationPending.current = true;
+        try {
+          return await saveWorkspace();
+        } finally {
+          draftOperationPending.current = false;
+        }
+      case "review-assessment": {
+        if (!savedAssessment || dirty || isNew) return previous;
+        const assessmentForm = versionForm(savedAssessment.id, savedAssessment.draft_revision);
+        assessmentForm.set("course_version_id", course.id);
+        const result = await reviewAssessmentDraft(previous, assessmentForm);
+        if (result.status === "success") showToast(result.message, "success");
         return result;
       }
-      case "create-assessment":
-        return addAssessment(previous);
-      case "review-assessment": {
-        if (!assessment) return previous;
-        const assessmentForm = versionForm(assessment.id, assessment.draft_revision);
-        assessmentForm.set("course_version_id", course.id);
-        return reviewAssessmentDraft(previous, assessmentForm);
+      case "review-course": {
+        if (dirty || isNew) return previous;
+        const result = await reviewCourseDraft(previous, versionForm(course.id, course.draft_revision));
+        if (result.status === "success") showToast(result.message, "success");
+        return result;
       }
-      case "review-course":
-        return reviewCourseDraft(previous, courseForm);
       case "publish": {
+        if (dirty || isNew) return previous;
+        const courseForm = versionForm(course.id, course.draft_revision);
         courseForm.set("assessment_revisions", JSON.stringify(
           Object.fromEntries(assessments.map((version) => [version.id, version.draft_revision])),
         ));
         const result = await publishCourse(previous, courseForm);
-        if (result.status === "error") {
-          setPublicationPrerequisiteError(result.field_errors?.prerequisite_course_ids);
-        }
+        if (result.status === "success") showToast(result.message, "success");
+        if (result.status === "error") setPublicationPrerequisiteError(result.field_errors?.prerequisite_course_ids);
         return result;
       }
       default:
         return previous;
     }
-  }, { status: "idle" });
+  }, idle);
 
   useEffect(() => {
     if (pending || !focusAfterSwitch.current) return;
@@ -345,229 +516,340 @@ export function CourseEditor({ draft, initialImport }: { draft: Draft; initialIm
     if (!target || target.matches(":disabled")) return;
     target.focus();
     focusAfterSwitch.current = undefined;
-  }, [pending, tab, dirty, selectedLessonId, selectedAssessmentId, selectedQuestionId, assessment?.id, assessmentDeletion]);
+  }, [pending, tab, dirty, isImportOpen, previewLessonId, selectedLessonId, selectedAssessmentId, selectedQuestionId, assessment?.id]);
 
-  const assessmentReviewed = assessment?.reviewed_revision != null && assessment.reviewed_revision === assessment.draft_revision;
+  if (hasSavedFirst) return <PageFallback status="Opening saved draft" />;
+
+  const editingDisabled = pending || Boolean(working?.pending);
+
+  function beginImportAdmission() {
+    if (editingDisabled || draftOperationPending.current) return false;
+    draftOperationPending.current = true;
+    setImportAdmissionPending(true);
+    return true;
+  }
+
+  function endImportAdmission() {
+    draftOperationPending.current = false;
+    setImportAdmissionPending(false);
+  }
+
   const assessmentComplete = assessmentFields && assessmentFields.title.trim() &&
     assessmentFields.questions.length > 0 && assessmentFields.questions.every((question) => !questionMissingFields(question).length) &&
     assessmentPolicyReady(assessmentFields);
   const prerequisites = draft.prerequisiteChoices.map(({ id, title }) => ({ id, name: title }));
-  const unavailablePrerequisites = draft.prerequisiteIds.filter((id) => !prerequisites.some((choice) => choice.id === id));
+  const unavailablePrerequisites = courseFields.prerequisite_course_ids.filter((id) => !prerequisites.some((choice) => choice.id === id));
   const errors = state.status === "error" ? state.field_errors : undefined;
-  const sourceConflictId = state.status === "error" && state.code === "STALE_REVISION" && errors?.source_ref
+  const sourceError = errors?.source_ref ?? errors?.["course.source_ref"];
+  const sourceConflictId = state.status === "error" && state.code === "STALE_REVISION" && sourceError
     ? state.request_id : undefined;
   const hasSourceConflict = Boolean(sourceConflictId && sourceConflictId !== resolvedSourceConflict
     && editedLessons.some(({ source_ref }) => source_ref));
-  const prerequisiteError = publicationPrerequisiteError ??
-    (courseEdits?.prerequisiteIds ? errors?.prerequisite_course_ids : undefined);
-  const assessmentTitle = assessment?.title?.trim() || "Untitled assessment";
+  const prerequisiteError = publicationPrerequisiteError ?? errors?.prerequisite_course_ids ?? errors?.["course.prerequisite_course_ids"];
+  const assessmentErrors = assessment && errors ? Object.fromEntries(Object.entries(errors)
+    .filter(([field]) => field.startsWith(`assessments.${assessment.id}.`))
+    .map(([field, message]) => [field.split(".")[2], message])) : undefined;
+  const lessonCount = editedLessons.length;
+  const toggleCompanion = () => setCompanionOpen((open) => !open);
+  const assessmentTitle = assessmentFields?.title.trim() || "Untitled assessment";
 
   return (
-    <div className="min-w-0 rounded-2xl border border-border-strong bg-card">
-      <div role="tablist" aria-label="Course editor" className="flex border-b border-border-strong px-2 sm:px-4">
-        {tabs.map((item) => (
-          <button key={item} id={`editor-tab-${item}`}
-            ref={(element) => { if (element) tabButtons.current[item] = element; }}
-            type="button" role="tab" aria-selected={item === tab} aria-controls={`editor-panel-${item}`}
-            tabIndex={item === tab ? 0 : -1} onClick={(event) => requestDestination({ tab: item }, event.currentTarget)}
-            onKeyDown={(event) => handleTabKey(event, item)}
-            className="min-h-11 border-b-2 border-transparent px-2.5 text-sm font-semibold aria-selected:border-primary aria-selected:text-primary sm:px-4">
-            {item}
-          </button>
-        ))}
-      </div>
-      <div className="p-4 sm:p-6">
-        {!pending && (assessmentDeletion
-          ? <Notice tone="success" role="status">{assessmentDeletion}</Notice>
-          : sourceConflictId ? hasSourceConflict && (
-            <div className="phase-one-error-summary" key={sourceConflictId}>
-              <Feedback id="lesson-source-conflict" kind="error" focus>
-                {errors?.source_ref}
-              </Feedback>
-              <CourseFailureReference reference={sourceConflictId} />
-            </div>
-          ) : <CourseActionFeedback state={state} />)}
-        <div role="tabpanel" id="editor-panel-Lessons" aria-labelledby="editor-tab-Lessons" hidden={tab !== "Lessons"}>
-          {tab === "Lessons" && <form action={act} className={formClasses.form}>
-            <fieldset disabled={pending} className="grid min-w-0 gap-4">
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                <Field id="course-title" label="Course title" value={title} onChange={(event) => changeCourse({ title: event.target.value })} />
-                <Field id="course-summary" label="Course summary" value={summary} onChange={(event) => changeCourse({ summary: event.target.value })} />
+    <>
+      <div className="min-w-0" hidden={Boolean(previewLessonId)}>
+        <Link href={PATHS.PROFESSOR.HOME} className={text.textLink}>← Your courses</Link>
+        <div className={layout.courseHeader}>
+          <div className={layout.courseIdentity}>
+            <h1 id="course-editor-title" tabIndex={-1}>{courseFields.title || "Untitled course"}</h1>
+            <p role="status" className={layout.summary}>
+              {pending && dirty ? "Saving draft" : dirty ? "Unsaved changes" : "Draft saved"}
+            </p>
+            {draft.publishedVersion && (
+              <div className={layout.headerActions}>
+                <StatusChip tone="neutral">Draft · Version {course.version_number}</StatusChip>
+                <Link href={PATHS.PROFESSOR.COURSE(draft.publishedVersion.id)} className={text.textLink}>
+                  {draft.availability === "published" ? "Live version" : "Published version"} {draft.publishedVersion.version_number}
+                </Link>
               </div>
-              <LessonOutline lessons={editedLessons} selectedId={lesson?.id} onSelect={selectLesson}
-                onAdd={() => addLesson()}
-                onMove={(index, offset) => {
-                  const id = editedLessons[index].id;
-                  flushSync(() => changeCourse({ lessons: moveItem(editedLessons, index, offset) }));
-                  document.getElementById(`lesson-outline-${id}`)?.focus();
-                }}
-                onRemove={(index) => {
-                  const removed = editedLessons[index];
-                  const remaining = editedLessons.filter((_, itemIndex) => itemIndex !== index);
-                  changeCourse({ lessons: remaining });
-                  if (pendingMedia[removed.id]) {
-                    const files = { ...pendingMedia };
-                    delete files[removed.id];
-                    setPendingMedia(files);
-                  }
-                  if (removed.id === lesson?.id) {
-                    setSelectedLessonId(remaining[Math.max(0, index - 1)]?.id);
-                  }
-                  document.getElementById("lesson-title")?.focus();
-                }}
-                blockers={blockers} onOpenQuestion={(assessmentId, questionId) =>
-                  requestDestination({ tab: "Assessments", assessmentId, questionId, focusId: "question-editor-heading" })} />
-              {course.format === "video" ? (
-                <VideoLessonEditor title={lesson?.title ?? ""} transcript={lesson?.transcript_markdown ?? ""}
-                  savedLesson={savedLesson} files={lesson && pendingMedia[lesson.id]} saving={pending}
-                  onTitleChange={(value) => editLesson({ title: value })}
-                  onTranscriptChange={(value) => editLesson({ transcript_markdown: value })}
-                  onSelect={(kind, file) => updateMedia(editLesson({}), kind, { file })} />
-              ) : (
-                <LessonEditor title={lesson?.title ?? ""} source={lesson?.body_markdown ?? ""}
-                  onTitleChange={(value) => editLesson({ title: value })}
-                  onSourceChange={(value) => editLesson({ body_markdown: value })} />
-              )}
-              {lessonSources && lessonSources.length > 0 &&
-                <LessonSourceDetails key={savedLesson?.id} sources={lessonSources} />}
-              {pendingSource && <div className="flex flex-wrap items-center gap-x-3">
-                <p className="text-sm text-muted-foreground">Source selected for this unsaved lesson.</p>
-                <button type="button" className={buttonClass} data-variant="secondary"
-                  aria-describedby={!pending && hasSourceConflict ? "lesson-source-conflict" : undefined}
-                  onClick={() => {
-                    editLesson({ source_ref: undefined });
-                    setResolvedSourceConflict(sourceConflictId);
-                    document.getElementById("lesson-title")?.focus();
-                  }}>Remove source</button>
-              </div>}
-              {draft.topicChoices.length > 0 && <EditorChoices label="Course topics" choices={draft.topicChoices}
-                selected={courseEdits?.topicIds ?? draft.topicIds} empty={null} onChange={(topicIds) => changeCourse({ topicIds })} />}
-              {draft.specialisationChoices.length > 0 && <EditorChoices label="Specialisations" choices={draft.specialisationChoices}
-                selected={courseEdits?.specialisationIds ?? draft.specialisationIds} empty={null}
-                onChange={(specialisationIds) => changeCourse({ specialisationIds })} />}
-            </fieldset>
-            <div>
-              <SubmitButton variant="primary" name="intent" value="save-course" disabled={pending || !courseEdits}
-                pendingMessage="Saving draft">Save draft</SubmitButton>
-            </div>
-          </form>}
-          {course.format === "text" && <SourceImport key={course.id} draftId={course.id}
-            draftRevision={course.draft_revision} initialImport={initialImport} isVisible={tab === "Lessons"}
-            sourceConflictId={sourceConflictId} sourceToUpdate={hasSourceConflict ? pendingSource : undefined}
-            isSavingDraft={pending} onUseSource={(text, segmentId, reviewRevision) => {
-              if (pending) return;
-              const source_ref = { segment_id: segmentId, review_revision: reviewRevision };
-              if (hasSourceConflict && pendingSource?.segment_id === segmentId && pendingSource.review_revision !== reviewRevision) {
-                editLesson({ source_ref });
-                setResolvedSourceConflict(sourceConflictId);
-                document.getElementById("lesson-title")?.focus();
-              } else {
-                addLesson({ body_markdown: text, source_ref });
-              }
-            }} />}
+            )}
+          </div>
+          <form action={act} className={layout.headerActions}>
+            <button type="button" className={buttonClass} data-variant="secondary" aria-haspopup="dialog"
+              disabled={editingDisabled} onClick={(event) => openDetails(event.currentTarget)}>Edit course details</button>
+            <Button id="save-course-workspace" type="submit" name="intent" value="save-workspace" variant="primary"
+              disabled={!dirty || pending || importAdmissionPending} pending={pending && dirty} pendingMessage="Saving draft">Save draft</Button>
+          </form>
         </div>
-        <div role="tabpanel" id="editor-panel-Assessments" aria-labelledby="editor-tab-Assessments" hidden={tab !== "Assessments"}>
-          {tab === "Assessments" && <>
-            <form action={act} className={formClasses.form}>
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                {assessments.length > 1 && assessment && (
-                  <div className={`${formClasses.field} min-w-0`}>
-                    <label htmlFor="selected-assessment">Assessment to edit</label>
-                    <select id="selected-assessment" value={assessment.id} disabled={pending}
-                      className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2"
-                      onChange={(event) => requestDestination(
-                        { tab: "Assessments", assessmentId: event.target.value, focusId: "assessment-title" }, event.currentTarget,
-                      )}>
-                      {assessments.map(({ id, title }, index) => <option key={id} value={id}>{title || `Untitled assessment ${index + 1}`}</option>)}
-                    </select>
-                  </div>
-                )}
-                <SubmitButton id="add-assessment" variant={assessment ? "secondary" : "primary"}
-                  name="intent" value="create-assessment" disabled={pending || dirty}
-                  pendingMessage="Adding assessment">Add assessment</SubmitButton>
+        <div role="tablist" aria-label="Course editor" className={layout.tabs}>
+          {tabs.map((item) => (
+            <button key={item} id={`editor-tab-${item}`}
+              ref={(element) => { if (element) tabButtons.current[item] = element; }}
+              type="button" role="tab" aria-selected={item === tab} aria-controls={`editor-panel-${item}`}
+              tabIndex={item === tab ? 0 : -1} onClick={(event) => requestDestination({ tab: item }, event.currentTarget)}
+              onKeyDown={(event) => handleTabKey(event, item)}
+              className={layout.tab}>
+              {item}
+            </button>
+          ))}
+        </div>
+        <div className="min-w-0">
+          {storageUnavailable && <p role="alert">This browser could not store your edits for refresh. Keep this tab open and free up session storage.</p>}
+          {missingFiles.length > 0 && <ul className="mb-3 text-sm text-warning" aria-label="Lesson files to select again">
+            {missingFiles.map(({ lesson: item, kind, selection }) => (
+              <li key={`${item.id}-${kind}`}>
+                <button type="button" className={text.textLink} onClick={(event) => requestDestination({
+                  tab: "Lessons", lessonId: item.id, focusId: `lesson-${kind}`,
+                }, event.currentTarget)}>
+                  Select {selection.name} again for {item.title?.trim() || `Lesson ${editedLessons.indexOf(item) + 1}`}
+                </button>
+              </li>
+            ))}
+          </ul>}
+          {!pending && working?.pending && <p className="mb-3 text-sm text-warning">Select Save draft again to confirm the previous save before making more edits.</p>}
+          {!pending && state.status === "error" && (sourceConflictId ? hasSourceConflict && (
+              <div className="phase-one-error-summary" key={sourceConflictId}>
+                <Feedback id="lesson-source-conflict" kind="error" focus>{sourceError}</Feedback>
+                <CourseFailureReference reference={sourceConflictId} />
               </div>
-              {assessmentFields && (
-                <>
-                  <fieldset disabled={pending} className="grid min-w-0 gap-4">
-                    <AssessmentEditor fields={assessmentFields} selectedQuestionId={selectedQuestionId}
-                      onSelect={(id) => {
-                        setSelectedQuestionId(id);
-                        if (id === selectedQuestionId) document.getElementById("question-editor-heading")?.focus();
-                        else focusAfterSwitch.current = "question-editor-heading";
+            ) : <div className="phase-one-error-summary" key={state.request_id}>
+              <Feedback kind="error" focus={!assessmentErrors || Object.keys(assessmentErrors).length === 0}>{state.message}</Feedback>
+              {errors && <ul>{[...new Set(Object.values(errors))].filter((message) => message !== state.message)
+                .map((message) => <li key={message}>{message}</li>)}</ul>}
+              {errors?.["course.title"] && <button type="button" className={text.textLink}
+                onClick={(event) => openDetails(event.currentTarget)}>Edit the course title</button>}
+              {state.code === "AUTHENTICATION_REQUIRED" && (
+                <Link href={PATHS.AUTH.SIGN_IN} target="_blank" rel="noopener" className={text.textLink}>Sign in to continue</Link>
+              )}
+              {state.code === "STALE_REVISION" && !isNew && (
+                <div className={layout.headerActions}>
+                  <Link href={PATHS.PROFESSOR.COURSE(course.id)} target="_blank" rel="noopener" className={text.textLink}>
+                    Open the latest saved draft in a new tab
+                  </Link>
+                  <Button onClick={() => {
+                    if (keepWorkingCopy(null)) window.location.reload();
+                  }}>Discard unsaved changes and reload</Button>
+                </div>
+              )}
+              <CourseFailureReference reference={state.request_id} />
+            </div>)}
+          <div role="tabpanel" id="editor-panel-Lessons" aria-labelledby="editor-tab-Lessons" hidden={tab !== "Lessons"}>
+            {tab === "Lessons" && (
+              <fieldset disabled={editingDisabled} className="min-w-0">
+                <EditorLayout companion={{
+                  id: "lesson-outline", title: "Lesson outline", summary: `${lessonCount} ${lessonCount === 1 ? "lesson" : "lessons"}`,
+                  open: companionOpen, onToggle: toggleCompanion,
+                  children: <>
+                    <LessonOutline lessons={editedLessons} selectedId={lesson?.id} onSelect={selectLesson} disabled={editingDisabled}
+                      onReorder={(id, position) => {
+                        const index = editedLessons.findIndex((item) => item.id === id);
+                        if (index < 0 || position < 0 || position >= editedLessons.length || position === index) return;
+                        const ordered = [...editedLessons];
+                        const [moved] = ordered.splice(index, 1);
+                        ordered.splice(position, 0, moved);
+                        flushSync(() => {
+                          changeCourse({ lessons: ordered });
+                          setSelectedLessonId(id);
+                        });
                       }}
-                      onChange={changeAssessment} topicalChoices={draft.topicChoices}
-                      lessonChoices={lessons.map(({ id, title }, index) => ({ id, name: title || `Untitled lesson ${index + 1}` }))}
-                      errors={errors} />
-                  </fieldset>
-                  <div className="flex flex-wrap gap-2">
-                    <SubmitButton variant="primary" name="intent" value="save-assessment" disabled={pending || !assessmentEdits}
-                      pendingMessage="Saving assessment">Save assessment</SubmitButton>
-                    <SubmitButton id="confirm-assessment-review" name="intent" value="review-assessment" pendingMessage="Confirming assessment review"
-                      disabled={pending || dirty || assessmentReviewed || !assessmentComplete}>Confirm assessment review</SubmitButton>
+                      onRemove={(index) => {
+                        const removed = editedLessons[index];
+                        const remaining = editedLessons.filter((_, itemIndex) => itemIndex !== index);
+                        flushSync(() => {
+                          const files = { ...working?.files };
+                          delete files[removed.id];
+                          changeCourse({ lessons: remaining }, files);
+                          setPendingMedia((previous) => {
+                            const next = { ...previous };
+                            delete next[removed.id];
+                            return next;
+                          });
+                          if (removed.id === lesson?.id) {
+                            setSelectedLessonId(remaining[Math.max(0, index - 1)]?.id);
+                          }
+                        });
+                        setCompanionOpen(false);
+                        document.getElementById(remaining.length || course.format === "video" ? "lesson-title" : "write-first-lesson")?.focus();
+                      }}
+                      blockers={blockers} onOpenQuestion={(assessmentId, questionId, opener) =>
+                        requestDestination({ tab: "Assessments", assessmentId, questionId, focusId: "question-editor-heading" }, opener)} />
+                    <div className={layout.actions}>
+                      <button type="button" className={buttonClass} data-variant="secondary" onClick={() => addLesson()}>Add lesson</button>
+                      {course.format === "text" && (
+                        <button type="button" id="toggle-material-import" className={buttonClass} data-variant="secondary"
+                          aria-controls="course-material-import" aria-expanded={isImportOpen}
+                          onClick={() => toggleImport(!isImportOpen)}>Import materials</button>
+                      )}
+                    </div>
+                  </>,
+                }}>
+                  <div className="grid min-w-0 gap-4">
+                    {lesson && <p className={layout.summary}>Lesson {editedLessons.indexOf(lesson) + 1} of {lessonCount}</p>}
+                    {course.format === "video" ? (
+                      <VideoLessonEditor title={lesson?.title ?? ""} transcript={lesson?.transcript_markdown ?? ""}
+                        savedLesson={savedLesson} files={lesson && pendingMedia[lesson.id]} selections={lesson && working?.files[lesson.id]}
+                        saving={pending} needsFirstSave={isNew}
+                        onTitleChange={(value) => editLesson({ title: value })}
+                        onTranscriptChange={(value) => editLesson({ transcript_markdown: value })}
+                        onSelect={selectMedia} />
+                    ) : lesson ? (
+                      <LessonEditor key={lesson.id} title={lesson.title ?? ""} source={lesson.body_markdown ?? ""} disabled={editingDisabled}
+                        onTitleChange={(value) => editLesson({ title: value })}
+                        onSourceChange={(value) => editLesson({ body_markdown: value })}
+                        onBodyReady={(body) => {
+                          if (!editingDisabled && focusAfterSwitch.current === "lesson-body") {
+                            body.focus();
+                            focusAfterSwitch.current = undefined;
+                          }
+                        }} />
+                    ) : (
+                      <div className="grid min-h-56 content-center justify-items-center gap-4 text-center">
+                        <h2 className="text-xl font-semibold">Create your first lesson</h2>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <button type="button" id="write-first-lesson" className={buttonClass} data-variant="primary"
+                            onClick={() => addLesson()}>Write a lesson</button>
+                          <button type="button" className={buttonClass} data-variant="secondary"
+                            aria-controls="course-material-import" aria-expanded={isImportOpen}
+                            onClick={() => toggleImport(true)}>Import teaching materials</button>
+                        </div>
+                      </div>
+                    )}
+                    {lessonSources && lessonSources.length > 0 &&
+                        <LessonSourceDetails key={`source-${savedLesson?.id}`} sources={lessonSources} />}
+                    {pendingSource && <div className="flex flex-wrap items-center gap-x-3">
+                      <p className="text-sm text-muted-foreground">Source selected for this unsaved lesson.</p>
+                      <button type="button" className={buttonClass} data-variant="secondary"
+                        aria-describedby={!pending && hasSourceConflict ? "lesson-source-conflict" : undefined}
+                        onClick={() => {
+                          editLesson({ source_ref: undefined });
+                          setResolvedSourceConflict(sourceConflictId);
+                          document.getElementById("lesson-title")?.focus();
+                        }}>Remove source</button>
+                    </div>}
+                    {course.format === "text" && lesson && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border-strong pt-4">
+                        <button type="button" id="preview-as-student" className={buttonClass} data-variant="secondary"
+                          disabled={pending || dirty} onClick={() => setPreviewLessonId(lesson.id)}>Preview as student</button>
+                        {dirty && <p className="text-sm text-muted-foreground">Save draft to preview your latest changes.</p>}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {assessmentReviewed && !dirty ? "Reviewed at the current revision." : "Save the questions and each policy before confirming review."}
-                  </p>
-                </>
-              )}
-            </form>
-            {assessment && <div className="mt-4">
-              <DeleteDraftDialog action={deleteAssessmentDraft}
-                fields={{
-                  version_id: assessment.id, course_version_id: course.id,
-                  draft_revision: assessmentEdits?.revision ?? assessment.draft_revision,
-                }}
-                heading={`Delete assessment draft “${assessmentTitle}”?`}
-                warning={assessmentEdits
-                  ? "This permanently removes the assessment draft, its unpublished questions and your unsaved changes."
-                  : "This permanently removes the assessment draft and its unpublished questions."}
-                actionLabel="Delete assessment draft" pendingMessage="Deleting assessment draft" disabled={pending}
-                onDeleted={(message) => {
-                  focusAfterSwitch.current = "add-assessment";
-                  setAssessmentEdits(null);
-                  setSelectedAssessmentId(undefined);
-                  setSelectedQuestionId(undefined);
-                  setAssessmentDeletion(message);
-                }} />
-            </div>}
-          </>}
+                </EditorLayout>
+              </fieldset>
+            )}
+            {course.format === "text" && (
+              <div id="course-material-import" hidden={!isImportOpen} tabIndex={-1} role="group" aria-label="Import materials">
+                <button type="button" className={buttonClass} data-variant="secondary"
+                  onClick={() => toggleImport(false)}>Close import materials</button>
+                {isNew ? <p className="mt-3 text-sm">Save draft to import teaching materials.</p>
+                  : <SourceImport key={course.id} draftId={course.id}
+                  draftRevision={course.draft_revision} initialImport={initialImport}
+                  isVisible={tab === "Lessons" && isImportOpen && !previewLessonId}
+                  sourceConflictId={sourceConflictId} sourceToUpdate={hasSourceConflict ? pendingSource : undefined}
+                  isSavingDraft={editingDisabled} beginAdmission={beginImportAdmission} endAdmission={endImportAdmission}
+                  onUseSource={(text, segmentId, reviewRevision) => {
+                    if (editingDisabled) return;
+                    const source_ref = { segment_id: segmentId, review_revision: reviewRevision };
+                    if (hasSourceConflict && pendingSource?.segment_id === segmentId && pendingSource.review_revision !== reviewRevision) {
+                      editLesson({ source_ref });
+                      setResolvedSourceConflict(sourceConflictId);
+                      document.getElementById("lesson-title")?.focus();
+                    } else {
+                      addLesson({ body_markdown: text, source_ref });
+                    }
+                  }} />}
+              </div>
+            )}
+          </div>
+          <div role="tabpanel" id="editor-panel-Assessments" aria-labelledby="editor-tab-Assessments" hidden={tab !== "Assessments"}>
+            {tab === "Assessments" && (
+              <form action={act} className={layout.assessmentStack}>
+                <fieldset disabled={editingDisabled} className={layout.assessmentStack}>
+                  <div className={layout.assessmentNavigator}>
+                    <div className={formClasses.field}>
+                      <label htmlFor="selected-assessment">Assessment to edit</label>
+                      <select id="selected-assessment" value={assessment?.id ?? ""} disabled={!assessment}
+                        className={formClasses.input}
+                        onChange={(event) => {
+                          setSelectedAssessmentId(event.target.value);
+                          setSelectedQuestionId(undefined);
+                        }}>
+                        {!assessment && <option value="">No assessments yet</option>}
+                        {currentAssessments.map(({ id, fields }, index) => (
+                          <option key={id} value={id}>{fields.title || `Untitled assessment ${index + 1}`}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button type="button" id="add-assessment" className={buttonClass}
+                      data-variant={assessment ? "secondary" : "primary"} onClick={addAssessment}>Add assessment</button>
+                  </div>
+                  {assessmentFields && (
+                    <AssessmentEditor fields={assessmentFields} selectedQuestionId={selectedQuestionId}
+                      onSelect={selectQuestion} onReorder={setSelectedQuestionId} onChange={changeAssessment} disabled={editingDisabled}
+                      topicalChoices={draft.topicChoices}
+                      lessonChoices={editedLessons.map(({ id, title }, index) => ({ id, name: title || `Untitled lesson ${index + 1}` }))}
+                      errors={assessmentErrors} />
+                  )}
+                </fieldset>
+                {assessment && <div className={layout.headerActions}>
+                  <SubmitButton id="confirm-assessment-review" name="intent" value="review-assessment" pendingMessage="Confirming assessment review"
+                    disabled={pending || dirty || assessment.reviewed || !assessmentComplete}>Confirm assessment review</SubmitButton>
+                  <button type="button" className={text.textLink} aria-haspopup="dialog" disabled={editingDisabled}
+                    onClick={(event) => {
+                      dialogOpener.current = event.currentTarget;
+                      deletionDialog.current?.showModal();
+                      document.getElementById("cancel-assessment-deletion")?.focus();
+                    }}>Delete assessment draft</button>
+                  {assessment.reviewed && <p className="text-sm text-muted-foreground">Reviewed at the current revision.</p>}
+                </div>}
+              </form>
+            )}
+          </div>
+          <div role="tabpanel" id="editor-panel-Review" aria-labelledby="editor-tab-Review" hidden={tab !== "Review"}>
+            {tab === "Review" && <CourseReview course={courseFields} format={format} assessments={currentAssessments}
+              courseReviewed={!courseEdits && draft.publicationChecks.courseReviewed} canEdit={!editingDisabled}
+              lessonRequirementsSet={courseEdits ? courseFields.lesson_confirmation === "student" : draft.publicationChecks.lessonRequirementsSet}
+              selectedMedia={selectedMedia}
+              prerequisites={[...prerequisites, ...unavailablePrerequisites.map((id) => ({ id, name: "Unavailable prerequisite" }))]}
+              hasUnavailablePrerequisites={unavailablePrerequisites.length > 0}
+              prerequisiteError={prerequisiteError}
+              onPrerequisiteChange={(prerequisite_course_ids) => changeCourse({ prerequisite_course_ids })}
+              onLessonRequirementChange={(id, value) => changeCourse({
+                lessons: editedLessons.map((item) => item.id === id ? { ...item, required_for_completion: value } : item),
+              })}
+              onResolve={requestDestination} checklistOpen={companionOpen} onToggleChecklist={toggleCompanion} act={act} pending={pending} dirty={dirty} />}
+          </div>
         </div>
-        <div role="tabpanel" id="editor-panel-Review" aria-labelledby="editor-tab-Review" hidden={tab !== "Review"}>
-          {tab === "Review" && <CourseReview draft={draft} editedLessons={editedLessons}
-            prerequisites={[...prerequisites, ...unavailablePrerequisites.map((id) => ({ id, name: "Unavailable prerequisite" }))]}
-            prerequisiteIds={courseEdits?.prerequisiteIds ?? draft.prerequisiteIds}
-            hasUnavailablePrerequisites={unavailablePrerequisites.length > 0}
-            prerequisiteError={prerequisiteError}
-            onPrerequisiteChange={(prerequisiteIds) => changeCourse({ prerequisiteIds })}
-            onLessonRequirementChange={(id, value) => changeCourse({
-              lessons: editedLessons.map((item) => item.id === id ? { ...item, required_for_completion: value } : item),
-            })}
-            onResolve={requestDestination} act={act} pending={pending} dirty={dirty} canSave={Boolean(courseEdits)} />}
-        </div>
+        <Dialog ref={detailsDialog} aria-labelledby="edit-course-details-heading" onClose={() => dialogOpener.current?.focus()}>
+          {dialogDetails && <form className={formClasses.form} onSubmit={(event) => {
+            event.preventDefault();
+            changeCourse(dialogDetails);
+            detailsDialog.current?.close();
+          }}>
+            <h2 id="edit-course-details-heading">Edit course details</h2>
+            <CourseDetailsFields details={dialogDetails} choices={draft} titleError={errors?.["course.title"]}
+              onChange={(change) => setDialogDetails({ ...dialogDetails, ...change })} />
+            <DialogActions>
+              <button type="submit" className={buttonClass} data-variant="primary">Apply changes</button>
+              <button type="button" className={buttonClass} data-variant="secondary"
+                onClick={() => detailsDialog.current?.close()}>Cancel</button>
+            </DialogActions>
+          </form>}
+        </Dialog>
+        <Dialog ref={deletionDialog} aria-labelledby="delete-assessment-heading" onClose={() => dialogOpener.current?.focus()}>
+          <div className={formClasses.form}>
+            <h2 id="delete-assessment-heading">Delete assessment draft “{assessmentTitle}”?</h2>
+            <p className={dialogClasses.context}>The assessment and its questions will be removed when you save the course draft.</p>
+            <DialogActions>
+              <button id="cancel-assessment-deletion" type="button" className={buttonClass} data-variant="secondary"
+                onClick={() => deletionDialog.current?.close()}>Cancel</button>
+              <button type="button" className={buttonClass} data-variant="destructive" onClick={deleteAssessment}>Delete assessment draft</button>
+            </DialogActions>
+          </div>
+        </Dialog>
       </div>
-      <Dialog ref={dialog} aria-labelledby="switch-tab-heading" aria-describedby="switch-tab-help"
-        onCancel={(event) => { if (pending) event.preventDefault(); }}
-        onClose={() => dialogOpener.current?.focus()}>
-        <form action={act} className="grid gap-4">
-          <h2 id="switch-tab-heading">Unsaved changes</h2>
-          <p id="switch-tab-help" className={dialogClasses.context}>Save your changes before switching to {destination?.assessmentId && destination.tab === tab
-            ? "another assessment" : destination?.tab}?</p>
-          <DialogActions>
-            <SubmitButton variant="primary" name="intent" value="save-and-switch" disabled={pending}
-              pendingMessage="Saving changes before switching">Save and switch</SubmitButton>
-            <button className={buttonClass} data-variant="secondary" type="button" disabled={pending} onClick={() => {
-              setCourseEdits(null);
-              setPendingMedia({});
-              setAssessmentEdits(null);
-              dialogOpener.current = null;
-              dialog.current?.close();
-              if (destination) setTabDestination(destination);
-            }}>Discard and switch</button>
-            <button ref={stayHere} className={buttonClass} data-variant="secondary" type="button" disabled={pending}
-              onClick={() => dialog.current?.close()}>Stay here</button>
-          </DialogActions>
-        </form>
-      </Dialog>
-    </div>
+      {previewLessonId && <CourseStudentPreview versionId={course.id} lessonId={previewLessonId} onBack={() => {
+        focusAfterSwitch.current = "preview-as-student";
+        setPreviewLessonId(undefined);
+      }} />}
+    </>
   );
 }

@@ -75,8 +75,7 @@ test("FR-AUTH-05 accepts a provider recovery link once without granting app acce
       await page.getByLabel("New password").fill(newPassword);
       await page.getByLabel("Confirm password").fill(newPassword);
       await page.getByRole("button", { name: "Update password" }).click();
-      await expect(page.getByRole("main").getByRole("alert"))
-        .toHaveText("We could not check your reset link. Try again.");
+      await expect(page.getByRole("alert").filter({ hasText: /^We could not check your reset link\. Try again\.$/ })).toBeVisible();
       await expect(page.getByLabel("New password")).toHaveAttribute("aria-invalid", "false");
       expect((await page.context().cookies()).some(({ name }) => name === "ecskwela-password-recovery")).toBe(true);
     });

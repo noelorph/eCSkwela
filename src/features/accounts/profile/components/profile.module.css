@@ -14,29 +14,29 @@
 .notice [role="alert"] { color: var(--destructive); }
 .unsaved { color: var(--warning); font: var(--text-meta); }
 
-.personalInformation dl {
+.facts {
   display: grid;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--background);
 }
 
-.personalInformation dl > div {
+.facts > div {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
 }
 
-.personalInformation dl > div + div { border-block-start: 1px solid var(--border); }
+.facts > div + div { border-block-start: 1px solid var(--border); }
 
-.personalInformation dt {
+.facts dt {
   color: var(--subtle-foreground);
   font: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.personalInformation dd { font: var(--text-meta); overflow-wrap: anywhere; }
+.facts dd { font: var(--text-meta); overflow-wrap: anywhere; }
 
 /* Reserve room for wrapped email addresses in both the loaded panel and its placeholder. */
 .emailValue { min-block-size: 2lh; }
@@ -46,5 +46,24 @@
 }
 
 @media (min-width: 40rem) {
-  .personalInformation dl > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
+  .facts > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
+}
+
+.nameValue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.summaryAction { justify-self: start; }
+.securityRow { align-items: center; grid-template-columns: 1fr auto; }
+.securityLabel { font: var(--text-meta); }
+.skeletonHeading { font: var(--text-title); }
+
+@media (max-width: 39.99rem) {
+  .workspace { --profile-action-width: 100%; }
+  .summaryAction { justify-self: stretch; }
+  .nameValue,
+  .securityRow { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 }

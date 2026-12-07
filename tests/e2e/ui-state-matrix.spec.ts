@@ -41,11 +41,10 @@ for (const scenario of [{ id: "E03", query: "" }, { id: "E12", query: "?session=
     const signIn = main.getByRole("button", { name: "Sign in", exact: true });
     await submitAndCheckPending(page, signIn, "Signing in", async () => {
       await expect(main.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
-      if (scenario.query) await expect(main.getByRole("status")).toHaveText("Your session expired. Sign in again.");
+      if (scenario.query) await expect(page.getByRole("status").filter({ hasText: /^Your session expired\. Sign in again\.$/ })).toBeVisible();
     });
-    const alert = main.getByRole("alert");
-    await expect(alert).toHaveText("Sign-in failed. Check your email and password.");
-    await expect(alert).toBeFocused();
+    await expect(page.getByRole("alert").filter({ hasText: /^Sign-in failed\. Check your email and password\.$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Dismiss notification" })).toBeVisible();
     await expect(page.getByLabel("Email address", { exact: true })).toHaveValue(email);
     await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
     await expect(signIn).toBeEnabled();
@@ -222,7 +221,7 @@ test("NFR-UX-01 E12 keeps expiry guidance and a fresh sign-in action reachable",
   await page.goto("/sign-in?session=expired");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Sign in", level: 1 })).toBeFocused();
-  await expect(main.getByRole("status")).toHaveText("Your session expired. Sign in again.");
+  await expect(page.getByRole("status").filter({ hasText: /^Your session expired\. Sign in again\.$/ })).toBeVisible();
   await expect(main.getByLabel("Email address", { exact: true })).toHaveValue("");
   await expect(main.getByLabel("Password", { exact: true })).toHaveValue("");
   await expectControlAtDoubleZoom(page, main.getByRole("button", { name: "Sign in", exact: true }));
@@ -244,9 +243,8 @@ test("FR-AUTH-01 E02 keeps neutral resend feedback and a browser cooldown after 
   await input.fill(email);
   await withProviderCondition("resend", async () => {
     await resend.click();
-    await expect(page.getByRole("main").getByRole("status")).toHaveText(
-      "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.",
-    );
+    const message = "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.";
+    await expect(page.getByRole("status").filter({ hasText: message })).toHaveText(message);
     await expect(input).toHaveValue(email);
     await expect(resend).toBeDisabled();
   });

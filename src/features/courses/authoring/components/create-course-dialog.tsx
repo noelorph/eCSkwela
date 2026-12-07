@@ -1,125 +1,84 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useTransition } from "react";
-import { z } from "zod";
+import { useRef, useState, type FormEvent } from "react";
 import { PATHS } from "@/src/config/paths";
-import { createCourseDraft } from "../actions/create-course-draft";
-import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
-import { Feedback } from "@/src/components/ui/feedback";
 import { buttonClass } from "@/src/components/ui/button";
-import { SubmitButton } from "@/src/components/ui/submit-button";
-import { Dialog, DialogActions, dialogClasses } from "@/src/components/ui/dialog";
+import { Dialog, DialogActions } from "@/src/components/ui/dialog";
 import { Icon } from "@/src/components/ui/icon";
+import { formClasses } from "@/src/components/ui/field";
+import { CourseDetailsFields, type CourseDetailChoices } from "./course-details-fields";
+import { workingCopyKey, writeWorkingCopy, type CourseDetails, type WorkingCopy } from "./course-working-copy";
 
-type CourseCreationState = Awaited<ReturnType<typeof createCourseDraft>> | { status: "idle" };
-const draftRequestKey = z.uuid();
+const blankDetails: CourseDetails = { title: "", summary: "", topic_ids: [], specialisation_ids: [] };
 
-function readOrSaveRequestKey(storageKey: string): string {
-  const saved = draftRequestKey.safeParse(sessionStorage.getItem(storageKey));
-  if (saved.success) return saved.data;
-  const key = crypto.randomUUID();
-  sessionStorage.setItem(storageKey, key);
-  if (sessionStorage.getItem(storageKey) !== key) throw new Error("Could not save the course creation key.");
-  return key;
-}
-
-function clearSavedRequestKey(storageKey: string): void {
-  try {
-    sessionStorage.removeItem(storageKey);
-  } catch {
-    // An empty value also retires the acknowledged key if removal is unavailable.
-  }
-  if (!sessionStorage.getItem(storageKey)) return;
-  sessionStorage.setItem(storageKey, "");
-  if (sessionStorage.getItem(storageKey)) throw new Error("Could not clear the course creation key.");
-}
-
-function unavailableCreation(message: string, reference: string = crypto.randomUUID()): CourseCreationState {
-  return { status: "error", code: "UNAVAILABLE", message, request_id: reference };
-}
-
-export function CreateCourseDialog({ professorId }: { professorId: string }) {
+export function CreateCourseDialog({ professorId, choices }: { professorId: string; choices: CourseDetailChoices }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const pendingKeys = useRef<Partial<Record<"text" | "video", string>>>({});
+  const [details, setDetails] = useState(blankDetails);
+  const [format, setFormat] = useState<WorkingCopy["format"]>("text");
+  const [error, setError] = useState<"title" | "storage">();
   const router = useRouter();
-  const [navigating, startNavigation] = useTransition();
 
-  async function submitDraft(_previous: CourseCreationState, form: FormData): Promise<CourseCreationState> {
-    const format = form.get("format");
-    if (format !== "text" && format !== "video") {
-      return { status: "error", code: "INVALID_INPUT", message: "Choose Text or Video.", request_id: crypto.randomUUID() };
-    }
-
-    const storageKey = `ecskwela:course-creation:${professorId}:${format}`;
-    let requestKey = pendingKeys.current[format];
-    if (!requestKey) {
-      try {
-        requestKey = readOrSaveRequestKey(storageKey);
-      } catch {
-        return unavailableCreation("Allow browser session storage or free up space, then choose a format again.");
-      }
-      pendingKeys.current[format] = requestKey;
-    }
-    form.set("request_key", requestKey);
-
-    let result: Awaited<ReturnType<typeof createCourseDraft>>;
-    try {
-      result = await createCourseDraft(form);
-    } catch {
-      return unavailableCreation("Draft creation could not be confirmed. Choose the same format to recover the draft.", requestKey);
-    }
-    if (result.status === "success" || result.code === "STALE_REVISION") {
-      try {
-        clearSavedRequestKey(storageKey);
-      } catch {
-        const message = result.status === "success"
-          ? "The draft was saved. Open it from Your courses or allow browser session storage and choose the same format."
-          : "Allow browser session storage and choose the same format to clear the previous request.";
-        return unavailableCreation(message, requestKey);
-      }
-      delete pendingKeys.current[format];
-    }
-    if (result.status === "success") {
-      dialog.current?.close();
-      startNavigation(() => router.push(PATHS.PROFESSOR.COURSE(result.version_id)));
-    }
-    return result;
+  function open() {
+    setDetails(blankDetails);
+    setFormat("text");
+    setError(undefined);
+    dialog.current?.showModal();
   }
 
-  const [state, submit, submitting] = useActionState(submitDraft, { status: "idle" });
-  const pending = submitting || navigating;
-
-  useEffect(() => {
-    const chooser = dialog.current;
-    if (pending || state.status !== "error" || !chooser?.open) return;
-    chooser.querySelector<HTMLElement>("[role='alert']")?.focus();
-  }, [pending, state]);
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = details.title.trim();
+    if (!title) {
+      setError("title");
+      document.getElementById("course-working-title")?.focus();
+      return;
+    }
+    const id = crypto.randomUUID();
+    const created = writeWorkingCopy(workingCopyKey(professorId, id), {
+      format,
+      version_id: null,
+      draft_revision: null,
+      assessment_revisions: {},
+      assessments: [],
+      deleted_assessment_ids: [],
+      course: { ...details, title, lessons: [], lesson_confirmation: "", prerequisite_course_ids: [] },
+      files: {},
+    });
+    if (!created) {
+      setError("storage");
+      return;
+    }
+    dialog.current?.close();
+    router.push(`${PATHS.PROFESSOR.COURSE_NEW}?draft=${id}`);
+  }
 
   return (
     <>
-      <button ref={trigger} type="button" className={buttonClass} data-variant="primary"
-        aria-haspopup="dialog" aria-disabled={pending} onClick={() => { if (!pending) dialog.current?.showModal(); }}>
+      <button ref={trigger} type="button" className={buttonClass} data-variant="primary" aria-haspopup="dialog" onClick={open}>
         <Icon name="plus" size={16} />
         Create course
       </button>
-      <Dialog ref={dialog} aria-labelledby="course-format-heading"
-        onCancel={(event) => { if (pending) event.preventDefault(); }}
-        onClose={() => trigger.current?.focus()}>
-        <form action={submit}>
-          <h2 id="course-format-heading">Choose course format</h2>
-          <p className={dialogClasses.context}>Text courses use written lessons and document imports. Video courses use private video lessons with captions.</p>
-          {!pending && state.status === "error" && (
-            <div className="phase-one-error-summary">
-              <Feedback kind="error" focus>{state.message}</Feedback>
-              <CourseFailureReference reference={state.request_id} />
-            </div>
-          )}
+      <Dialog ref={dialog} aria-labelledby="course-format-heading" onClose={() => trigger.current?.focus()}>
+        <form onSubmit={create} className={formClasses.form}>
+          <h2 id="course-format-heading">Create course draft</h2>
+          {error === "storage" && <p role="alert">Allow browser session storage or free up space, then try again.</p>}
+          <div className={formClasses.field}>
+            <label htmlFor="new-course-format">Course format</label>
+            <select id="new-course-format" value={format} className={formClasses.input} onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === "text" || value === "video") setFormat(value);
+            }}>
+              <option value="text">Text</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <CourseDetailsFields creating details={details} choices={choices} titleError={error === "title" ? "Enter a working title." : undefined}
+            onChange={(change) => setDetails((current) => ({ ...current, ...change }))} />
           <DialogActions>
-            <SubmitButton name="format" value="text" disabled={pending} variant="primary" pendingMessage="Creating text course">Text</SubmitButton>
-            <SubmitButton name="format" value="video" disabled={pending} variant="primary" pendingMessage="Creating video course">Video</SubmitButton>
-            <button type="button" disabled={pending} className={buttonClass} data-variant="secondary"
+            <button type="submit" className={buttonClass} data-variant="primary">Create draft</button>
+            <button type="button" className={buttonClass} data-variant="secondary"
               onClick={() => dialog.current?.close()}>Cancel</button>
           </DialogActions>
         </form>

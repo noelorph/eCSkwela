@@ -151,9 +151,10 @@ test("NFR-MAINT-03 retries draft creation with the submitted request key after a
   fetchDatabase.mockResolvedValueOnce(Response.json([]));
   fetchDatabase.mockResolvedValueOnce(Response.json([savedDraft]));
   const form = new FormData();
+  form.set("title", "  Draft course  ");
   form.set("format", "text");
   form.set("request_key", requestKey);
-  const args = { p_title: "", p_format: "text", p_request_key: requestKey };
+  const args = { p_title: "Draft course", p_format: "text", p_request_key: requestKey };
 
   expect(await createCourseDraft(form)).toMatchObject({ status: "error", code: "UNAVAILABLE" });
   expectWrite("create_course_draft", args);
@@ -163,6 +164,19 @@ test("NFR-MAINT-03 retries draft creation with the submitted request key after a
   expect(await createCourseDraft(form)).toEqual({ status: "success", version_id: versionId });
   expectWrite("create_course_draft", args);
   expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/professor");
+});
+
+test("FR-COURSE-01 rejects a blank working title before creating a draft", async () => {
+  fetchDatabase.mockResolvedValueOnce(Response.json([savedDraft]));
+  const form = new FormData();
+  form.set("title", "  ");
+  form.set("format", "text");
+  form.set("request_key", requestKey);
+
+  expect(await createCourseDraft(form)).toMatchObject({
+    status: "error", code: "INVALID_INPUT", field_errors: { title: expect.any(String) },
+  });
+  expect(fetchDatabase).not.toHaveBeenCalled();
 });
 
 test("FR-COURSE-07 opens the revision created against the submitted publication version", async () => {

@@ -18,3 +18,11 @@ describe("NFR-UX-01 dialog", () => {
     expect(html).toMatch(/^<div class="[^"]+"><button type="button">Cancel<\/button><\/div>$/);
   });
 });
+
+test("NFR-UX-01 a native dialog has live regions inside its modal boundary", () => {
+  const html = renderToStaticMarkup(
+    <Dialog aria-label="Delete draft"><button type="submit">Delete draft</button></Dialog>,
+  );
+  expect(html).toMatch(/<dialog[^>]*>.*role="alert".*<\/dialog>/);
+  expect(html).toMatch(/<dialog[^>]*>.*role="status".*<\/dialog>/);
+});

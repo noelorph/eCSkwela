@@ -59,7 +59,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
 
       await withProviderCondition("access-loading", async () => {
         await page.goto("/mfa/challenge", { waitUntil: "commit" });
-        await expect(page.getByRole("status")).toHaveText("Checking administrator access");
+        await expect(page.getByRole("status").filter({ hasText: /^Checking administrator access$/ })).toBeVisible();
         await expect(page.getByRole("main").locator(".action-spinner")).toBeVisible();
         await expect(page.getByRole("main").locator(".action-spinner")).toHaveCSS("animation-name", "none");
         await expect(page.getByRole("heading", { name: "Administrator verification" })).toHaveCount(0);
@@ -105,7 +105,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await withProviderCondition("mfa-verify", async () => {
         await codeField.fill(authenticatorCode(secret));
         await page.getByRole("button", { name: "Verify code", exact: true }).click();
-        await expect(challenge.getByRole("alert")).toHaveText("Verification is temporarily unavailable. Try again in a moment.");
+        await expect(page.getByRole("alert").filter({ hasText: /^Verification is temporarily unavailable\. Try again in a moment\.$/ })).toBeVisible();
         await expect(codeField).not.toHaveAttribute("aria-invalid", "true");
       });
       await page.getByLabel("Authenticator code").fill(authenticatorCode(secret));
@@ -258,7 +258,12 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
           await page.keyboard.press("Escape");
           await expect(dialog).toBeVisible();
         });
-        await expect(dialog.getByRole("alert")).toHaveText("The decision could not be confirmed. Refresh this application to check its status before trying again.");
+        const message = "The decision could not be confirmed. Refresh this application to check its status before trying again.";
+        const alert = dialog.getByRole("alert").filter({ hasText: message });
+        await expect(alert).toHaveText(message);
+        await dialog.getByRole("button", { name: "Dismiss notification" }).click();
+        await expect(alert).toHaveCount(0);
+        await expect(dialog.getByRole("button", { name: "Refresh application status" })).toBeVisible();
         await expect(reason).toHaveValue("Evidence for this disposable applicant.");
         await expect(confirm).toBeEnabled();
       });
@@ -290,7 +295,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
 
       await reason.fill("   ");
       await confirm.click();
-      await expect(dialog.getByRole("alert")).toBeFocused();
+      await expect(dialog.getByRole("alert").filter({ hasText: "Review the highlighted fields." })).toBeFocused();
       await expect(reason).toHaveAccessibleDescription(/Enter a review reason of 1 to 500 characters\./);
       await expect(reason).toHaveValue("   ");
       const rejectionReason = `Run-owned rejection review <strong>${"literal-text".repeat(30)}</strong>`;

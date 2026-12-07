@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Notice } from "@/src/components/ui/notice";
+import { useActionToast } from "@/src/components/ui/toast";
 import { UNSAVED_PROFILE_NAME } from "@/src/features/accounts/profile/components/profile-draft";
 import frame from "../../components/public-frame.module.css";
 
@@ -19,7 +19,13 @@ export function SignInTitle({ description, sessionMessage, passwordChanged }: {
   const hydrated = useSyncExternalStore(subscribe, browserReady, serverReady);
   useEffect(() => {
     title.current?.focus();
-  }, [sessionMessage]);
+  }, []);
+
+  const sessionNotice = hydrated && sessionMessage
+    ? sessionMessage + (window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true" ? " Unsaved name changes were discarded." : "")
+    : undefined;
+  useActionToast(sessionMessage, sessionNotice, "warning");
+  useActionToast(passwordChanged, passwordChanged ? "Password updated. Sign in with your new password." : undefined, "success");
 
   useEffect(() => {
     if (!passwordChanged) return;
@@ -29,14 +35,9 @@ export function SignInTitle({ description, sessionMessage, passwordChanged }: {
   }, [passwordChanged]);
 
   return (
-    <>
-      <div className={frame.heading}>
-        <h1 ref={title} tabIndex={-1}>Sign in</h1>
-        <p>{description}</p>
-      </div>
-      {sessionMessage && <Notice tone="warning" role="status">{sessionMessage}{hydrated && window.sessionStorage.getItem(UNSAVED_PROFILE_NAME) === "true"
-        ? " Unsaved name changes were discarded." : ""}</Notice>}
-      {passwordChanged && <Notice tone="success" role="status">Password updated. Sign in with your new password.</Notice>}
-    </>
+    <div className={frame.heading}>
+      <h1 ref={title} tabIndex={-1}>Sign in</h1>
+      <p>{description}</p>
+    </div>
   );
 }

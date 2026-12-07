@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { z } from "zod";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { createSavedCourse, pasteLessonHtml } from "../support/course-authoring-ui";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { fixtureRow, publishDiagnosticFixture, publishStudentCourse } from "../support/student-learning-fixtures";
 
@@ -38,45 +39,41 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
     const title = `${runId} Accessibility fixture for practical software testing and dependable program behaviour`;
     const courseTabs = page.getByRole("tablist", { name: "Course editor" });
     const lessons = courseTabs.getByRole("tab", { name: "Lessons", exact: true });
+    const details = page.getByRole("button", { name: "Edit course details", exact: true });
     const assessments = courseTabs.getByRole("tab", { name: "Assessments", exact: true });
     const review = courseTabs.getByRole("tab", { name: "Review", exact: true });
     const titleInput = page.getByLabel("Course title", { exact: true });
-    const saveDraft = page.getByRole("button", { name: "Save draft", exact: true });
 
     await signIn(page, owner.email, password, "professor");
-    await page.getByRole("button", { name: "Create course", exact: true }).press("Enter");
-    await page.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).press("Enter");
+    await createSavedCourse(page, title);
     await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
     const versionId = z.uuid().parse(new URL(page.url()).pathname.split("/").at(-1));
 
-    await test.step("Write and preview a long Markdown lesson with a keyboard at 320px and 200% zoom", async () => {
-      await expect(page.getByRole("heading", { level: 1, name: "Untitled course" })).toBeFocused();
-      await page.keyboard.press("Tab");
+    await test.step("Write and preview a long code example with a keyboard at 320px and 200% zoom", async () => {
+      await details.focus();
+      await details.press("Tab");
       await expect(lessons).toBeFocused();
       await expect(lessons).toHaveCSS("outline-style", "solid");
-      await titleInput.fill(title);
-      await page.getByRole("button", { name: "Add lesson", exact: true }).press("Enter");
+      await page.getByRole("button", { name: "Write a lesson", exact: true }).press("Enter");
       await page.getByLabel("Lesson title", { exact: true }).fill("Checking how a program behaves when it receives an unexpected input");
-      await page.getByLabel("Lesson Markdown", { exact: true }).fill(
-        `Use this long line to check the scrollable code preview.\n\n\`\`\`ts\n${"const fixture = verifyProgramBehaviour(); ".repeat(12)}\n\`\`\``,
+      const editor = page.getByRole("textbox", { name: "Lesson content", exact: true });
+      await pasteLessonHtml(editor,
+        `<p>Use this long line to check the scrollable code preview.</p><pre><code>${"const fixture = verifyProgramBehaviour(); ".repeat(12)}</code></pre>`,
       );
+      const previewButton = page.getByRole("button", { name: "Preview as student", exact: true });
+      await page.getByRole("button", { name: "Save draft", exact: true }).press("Enter");
+      await expect(previewButton).toBeEnabled();
+      await previewButton.press("Enter");
 
-      const markdownTabs = page.getByRole("tablist", { name: "Lesson Markdown editor" });
-      const preview = markdownTabs.getByRole("tab", { name: "Preview", exact: true });
-      await markdownTabs.getByRole("tab", { name: "Write", exact: true }).press("ArrowRight");
-      await expect(preview).toBeFocused();
-      await expect(preview).toHaveAttribute("aria-selected", "true");
+      const preview = page.getByRole("region", { name: "Student preview", exact: true });
+      const code = preview.getByRole("region", { name: "Code block", exact: true });
+      await expect(code).toBeVisible();
       await page.keyboard.press("Tab");
-      const previewPanel = page.getByRole("tabpanel", { name: "Preview", exact: true });
-      await expect(previewPanel).toBeFocused();
-      await page.keyboard.press("Tab");
-      const code = previewPanel.getByRole("region", { name: "Code block", exact: true });
       await expect(code).toBeFocused();
       expect(await code.evaluate(({ clientWidth, scrollWidth }) => scrollWidth > clientWidth)).toBe(true);
-      await expectResponsiveAccessibility(page, saveDraft);
-
-      await saveDraft.press("Enter");
-      await expect(page.getByRole("status").filter({ hasText: "Draft saved." })).toBeVisible();
+      await expectResponsiveAccessibility(page, preview.getByRole("button", { name: "Back to editor", exact: true }));
+      await preview.getByRole("button", { name: "Back to editor", exact: true }).press("Enter");
+      await expect(previewButton).toBeFocused();
     });
 
     await test.step("Select the Assessments tab and focus the validation alert for an invalid attempt limit", async () => {
@@ -86,47 +83,54 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
       await page.keyboard.press("Enter");
       const panel = page.getByRole("tabpanel", { name: "Assessments", exact: true });
       await expect(panel).toBeVisible();
-      await page.keyboard.press("Tab");
-      await expect(panel.getByRole("button", { name: "Add assessment", exact: true })).toBeFocused();
-      await page.keyboard.press("Enter");
+      await panel.getByRole("button", { name: "Add assessment", exact: true }).press("Enter");
       const assessmentTitle = panel.getByLabel("Assessment title", { exact: true });
       await expect(assessmentTitle).toBeFocused();
       await assessmentTitle.fill("Accessibility fixture assessment");
-      await panel.getByLabel("Question prompt", { exact: true }).fill(
-        "When a long error message is shown after a calculation, how can you reproduce the behaviour and verify that the revised program handles the same input?",
-      );
+      const promptInput = panel.getByLabel("Question prompt", { exact: true });
+      const prompt = "When a long error message is shown after a calculation, how can you reproduce the behaviour and verify that the revised program handles the same input?";
+      await promptInput.fill(prompt);
       const attemptLimit = panel.getByLabel("Attempt limit", { exact: true });
       await attemptLimit.fill("0");
-      const save = panel.getByRole("button", { name: "Save assessment", exact: true });
+      const save = page.getByRole("button", { name: "Save draft", exact: true });
       await save.press("Enter");
-      const alert = page.getByRole("alert").filter({ hasText: "Check the assessment, answer options and policy fields." });
-      await expect(alert).toBeFocused();
+      const alert = page.getByRole("alert").filter({ hasText: /check the .*assessment/i });
+      await expect(alert).toBeVisible();
+      await expect(attemptLimit).toBeFocused();
       await expect(page.getByText(/^Reference [0-9a-f-]{36}$/)).toBeVisible();
       await expect(attemptLimit).toHaveAttribute("aria-invalid", "true");
       await expect(attemptLimit).toHaveAccessibleDescription(/Enter a whole number or unlimited\..+/);
       const questionOutline = panel.getByRole("region", { name: "Question outline", exact: true });
-      await expectResponsiveAccessibility(page, questionOutline.getByRole("button", { name: /^Question 1: When/ }));
+      await expect(questionOutline).toBeVisible();
+      const firstQuestion = questionOutline.getByRole("button", { name: `1. ${prompt}`, exact: true });
+      await expect(firstQuestion).toHaveAccessibleDescription("Missing fields");
+      await expectResponsiveAccessibility(page, firstQuestion);
+      await panel.getByLabel("Option 1", { exact: true }).fill("Repeat the input");
+      await panel.getByLabel("Option 2", { exact: true }).fill("Change the input");
+      await panel.getByLabel("Correct option", { exact: true }).selectOption("one");
+      await expect(firstQuestion).toHaveAccessibleDescription("Complete");
+      await expectResponsiveAccessibility(page, firstQuestion);
+      await questionOutline.getByRole("button", { name: "Add question", exact: true }).press("Enter");
+      await expect(questionOutline.getByRole("button", { name: "2. Question 2", exact: true }))
+        .toHaveAttribute("aria-current", "true");
+      await firstQuestion.press("Enter");
+      await expect(promptInput).toHaveValue(prompt);
+      await expect(firstQuestion).toHaveAttribute("aria-current", "true");
+      await expect(panel.getByRole("heading", { name: "Question 1", exact: true })).toBeFocused();
     });
 
-    await test.step("Dismiss the unsaved-changes dialog and recover from a stale save", async () => {
-      const dialog = page.getByRole("dialog", { name: "Unsaved changes", exact: true });
-      const discard = dialog.getByRole("button", { name: "Discard and switch", exact: true });
-      await assessments.press("Home");
+    await test.step("Navigate with unsaved edits and recover from a stale save", async () => {
+      await page.getByLabel("Attempt limit", { exact: true }).fill("2");
+      await assessments.press("ArrowLeft");
       await expect(lessons).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(dialog.getByRole("button", { name: "Stay here", exact: true })).toBeFocused();
-      await page.keyboard.press("Shift+Tab");
-      await expect(discard).toBeFocused();
-      await expectResponsiveAccessibility(page, discard);
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      await expect(lessons).toBeFocused();
-      await page.keyboard.press("Enter");
-      await discard.press("Enter");
+      await expect(page.getByRole("tabpanel", { name: "Lessons" })).toBeVisible();
+      await details.press("Enter");
       await expect(titleInput).toHaveValue(title);
 
       const editedTitle = "Unsaved change from the accessibility fixture";
       await titleInput.fill(editedTitle);
+      await page.getByRole("button", { name: "Apply changes" }).press("Enter");
       const draft = fixtureRow(await owner.client.from("course_versions").select("draft_revision")
         .eq("id", versionId).single(), z.object({ draft_revision: z.number().int() }));
       const concurrentEdit = await owner.client.rpc("save_course_draft", {
@@ -136,31 +140,36 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
       });
       expect(concurrentEdit.error).toBeNull();
 
-      await lessons.press("End");
-      await expect(review).toBeFocused();
-      await page.keyboard.press("Enter");
-      await dialog.getByRole("button", { name: "Save and switch", exact: true }).press("Enter");
-      await expect(page.getByRole("alert").filter({ hasText: "This draft has changed" })).toBeFocused();
-      await expect(lessons).toHaveAttribute("aria-selected", "true");
+      await review.press("Enter");
+      await page.getByRole("button", { name: "Save draft", exact: true }).press("Enter");
+      await expect(page.getByRole("alert").filter({ hasText: /draft has changed/i })).toBeVisible();
+      await details.press("Enter");
       await expect(titleInput).toHaveValue(editedTitle);
+      await page.keyboard.press("Escape");
       const reload = page.getByRole("button", { name: "Discard unsaved changes and reload", exact: true });
       await expectResponsiveAccessibility(page, reload);
       await reload.press("Enter");
-      await expect(titleInput).toHaveValue(title);
       await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeFocused();
+      await details.press("Enter");
+      await expect(titleInput).toHaveValue(title);
 
-      await lessons.press("End");
-      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
+      await review.press("Enter");
       const panel = page.getByRole("tabpanel", { name: "Review", exact: true });
+      const checklistDisclosure = panel.getByRole("button", { name: /^Publication checklist · \d+ of \d+ complete$/ });
+      await expect(checklistDisclosure).toHaveAttribute("aria-expanded", "false");
+      await checklistDisclosure.press("Space");
       await expect(panel.getByRole("heading", { name: "Publication checklist", exact: true })).toBeVisible();
       const lessonRequirements = panel.getByRole("button", { name: "Set the lesson requirements", exact: true });
       await expectResponsiveAccessibility(page, lessonRequirements);
       await lessonRequirements.press("Enter");
       await expect(panel.getByLabel("Required or optional", { exact: true })).toBeFocused();
+      await expect(checklistDisclosure).toHaveAttribute("aria-expanded", "false");
     });
 
     await test.step("Open the row actions and return focus after dismissing the named draft deletion confirmation", async () => {
-      await page.getByRole("link", { name: "Your courses", exact: true }).press("Enter");
+      await page.getByRole("button", { name: "Open navigation" }).press("Enter");
+      await page.getByRole("dialog", { name: "Professor navigation" }).getByRole("link", { name: "Home", exact: true }).press("Enter");
       const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
       const actions = row.getByLabel(`Actions for ${title}`, { exact: true });
       await actions.press("Enter");
@@ -242,6 +251,7 @@ test("NFR-UX-01 student studies and completes a course at 320px and 200% zoom", 
       await submit.press("Enter");
 
       await expect(page.getByRole("heading", { name: "Assessment result", level: 1, exact: true })).toBeFocused();
+      await expect(page.getByRole("status").filter({ hasText: /^Assessment submitted\.$/ })).toBeVisible();
       await expect(page.getByRole("status").filter({ hasText: /^Passed$/ })).toBeVisible();
       const back = page.getByRole("link", { name: "Back to course", exact: true });
       await expectResponsiveAccessibility(page, back);
@@ -268,7 +278,8 @@ test("NFR-UX-01 student studies and completes a course at 320px and 200% zoom", 
         await professor.goto(`/professor/progress/${course.course_id}`);
         const roster = professor.getByRole("region", { name: "Student roster", exact: true });
         await expect(roster.getByText("Completed", { exact: true })).toBeVisible();
-        await expectResponsiveAccessibility(professor, professor.getByRole("link", { name: "Back to course", exact: true }));
+        await expect(professor.getByRole("link", { name: "Back to course", exact: true })).toHaveCount(0);
+        await expectResponsiveAccessibility(professor, professor.getByRole("button", { name: "Open navigation" }));
       } finally {
         await professorContext.close();
       }

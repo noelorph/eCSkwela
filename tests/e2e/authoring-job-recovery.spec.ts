@@ -10,6 +10,7 @@ import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview, retryImportInput } from "@/src/infrastructure/processing/import-contract";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { expectAccessiblePage } from "../support/accessibility";
+import { createSavedCourse, openEditorCompanion } from "../support/course-authoring-ui";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hosted-project";
 
@@ -137,9 +138,8 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
       end $fixture$;`);
 
       await signIn(page, owner.email, password, "professor");
-      await button(page, "Create course").press("Enter");
-      await page.getByRole("dialog", { name: "Choose course format" })
-        .getByRole("button", { name: "Text", exact: true }).press("Enter");
+      const name = `${runId}-Recovery course`;
+      await createSavedCourse(page, name);
       await expect(page).toHaveURL(/\/professor\/courses\/[a-f0-9-]{36}$/);
       const editorPath = new URL(page.url()).pathname;
       const draftId = z.uuid().parse(editorPath.split("/").at(-1));
@@ -152,13 +152,12 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
       const cancel = button(page, "Cancel import");
       const retry = button(page, "Retry import");
       const lessonTitle = lessons.getByLabel("Lesson title", { exact: true });
-      const name = `${runId}-Recovery course`;
       const initialLesson = `${runId}-Saved lesson`;
       const revisedLesson = `${runId}-Updated lesson`;
       const dirtyLesson = "Unsaved lesson edit";
 
       async function saveDraft() {
-        const save = lessons.getByRole("button", { name: "Save draft", exact: true });
+        const save = page.getByRole("button", { name: "Save draft", exact: true });
         await expect(save).toBeEnabled();
         await save.press("Enter");
         await expect(page.getByRole("status").filter({ hasText: /^Draft saved\.$/ })).toBeVisible({ timeout: 20_000 });
@@ -192,7 +191,9 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
       }
 
       async function queueImport(label: string, bytes = pdf) {
+        await expect(picker).toBeEnabled();
         await picker.setInputFiles({ name: `${runId}-${label}.pdf`, mimeType: "application/pdf", buffer: bytes });
+        await expect(start).toBeEnabled();
         const [receipt] = await Promise.all([
           page.waitForResponse((response) => new URL(response.url()).pathname === uploadPath &&
             response.request().method() === "POST"),
@@ -206,10 +207,12 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         return job;
       }
 
-      await page.getByLabel("Course title", { exact: true }).fill(name);
+      await lessons.getByRole("button", { name: "Write a lesson", exact: true }).click();
       await lessonTitle.fill(initialLesson);
-      await lessons.getByLabel("Lesson Markdown", { exact: true }).fill("The saved lesson stays available after import failure.");
+      await lessons.getByRole("textbox", { name: "Lesson content", exact: true }).fill("The saved lesson stays available after import failure.");
       await saveDraft();
+      await openEditorCompanion(lessons, "Lesson outline");
+      await lessons.getByRole("button", { name: "Import materials", exact: true }).click();
 
       let previous = await test.step("Retain an earlier successful extraction", async () => {
         const job = await queueImport("previous-result");
@@ -249,7 +252,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           const otherReview = otherImport.getByRole("region", { name: "Extraction review", exact: true });
           await otherReview.getByRole("textbox", { name: "Page 1" }).fill("Corrections saved in the other editor.");
           await button(otherEditor, "Save corrections").press("Enter");
-          await expect(otherReview.getByRole("status")).toHaveText("Corrections saved.");
+          await expect(otherEditor.getByRole("status").filter({ hasText: /^Corrections saved\.$/ })).toBeVisible();
           const original = await reopenLessons();
           expect(original.job.id).toBe(previous.job.id);
           expect(original.review?.review_revision).toBe(1);
@@ -383,7 +386,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         });
         try {
           await retry.press("Enter");
-          await expect(section.getByRole("alert")).toContainText("Select Retry import again");
+          await expect(page.getByRole("alert").filter({ hasText: "Select Retry import again" })).toBeVisible();
           await expect(retry).toBeFocused();
           await retry.press("Enter");
           await expect(status).toHaveText("Waiting for an extraction worker");
@@ -417,7 +420,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         await expect(lessons).toBeVisible();
         await expect(status).toHaveText("Waiting for an extraction worker");
         await expect(extraction).toHaveCount(0);
-        await expect(lessonTitle).toHaveValue(revisedLesson);
+        await expect(lessonTitle).toHaveValue(dirtyLesson);
         await nextPoll(accepted.fresh.id);
         expect(new Set(statusRequests.slice(beforeReload))).toEqual(new Set([`/api/authoring/jobs/${accepted.fresh.id}`]));
         expect(await readImport(page, previous.job.id)).toEqual(previous);
@@ -455,6 +458,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
       });
 
       await test.step("Offer the named file chooser after a rejected document", async () => {
+        await page.bringToFront();
         const job = await queueImport("rejected-document", rejectedPdf);
         stopWorker = startWorker(origin, workerKey);
         const replace = button(page, "Choose another file");
@@ -473,7 +477,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
         expect(await replace.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
         await expectAccessiblePage(page);
         await expectNoPolling();
-        await expect(lessonTitle).toHaveValue(revisedLesson);
+        await expect(lessonTitle).toHaveValue(dirtyLesson);
         expect(await readImport(page, previous.job.id)).toEqual(previous);
       });
     } catch (error) {

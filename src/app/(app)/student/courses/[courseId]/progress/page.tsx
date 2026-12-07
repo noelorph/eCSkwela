@@ -1,4 +1,3 @@
-import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -25,7 +24,7 @@ export const metadata = { title: "Course progress" };
 
 export default function Page({ params }: PageProps<"/student/courses/[courseId]/progress">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading course progress" navigationLinks={2} description={false} />}>
+    <Suspense fallback={<PageFallback status="Loading course progress" description={false} />}>
       <CourseProgress params={params} />
     </Suspense>
   );
@@ -62,10 +61,6 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
 
   return (
     <>
-      <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={PATHS.STUDENT.COURSE(course.id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href={PATHS.STUDENT.HOME} className={text.textLink}>Student home</Link>
-      </nav>
       <PageHeader title="Course progress" />
       <div className={styles.courseLine}>
         <h2 className={styles.courseName}>{course.title}</h2>
@@ -121,7 +116,7 @@ async function CourseProgress({ params }: Pick<PageProps<"/student/courses/[cour
               </Requirement>
               <div className={actions.actions}>
                 <CompletionRecheck courseId={course.id} enrollmentId={enrollment_id}
-                  canRecheck={canRecheckCompletion} completed={Boolean(badge)} />
+                  canRecheck={canRecheckCompletion} />
               </div>
             </div>
           </section>

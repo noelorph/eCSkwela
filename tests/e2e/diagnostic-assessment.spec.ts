@@ -84,7 +84,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
         await expect(page.getByRole("radio", { name: "True", exact: true })).toBeChecked();
       });
       await button(page, "Retry saving").click();
-      await expect(page.getByText("Question 2 of 3", { exact: true })).toBeVisible();
+      await expect(page.getByText("Question 2 of 3", { exact: true })).toBeVisible({ timeout: 15_000 });
       await button(page, "Previous").click();
       await expect(page.getByRole("radio", { name: "True", exact: true })).toBeChecked();
       await select(page, "False");

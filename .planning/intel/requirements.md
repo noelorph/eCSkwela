@@ -1,8 +1,6 @@
 # Requirements and product context
 
-Mode: new. Source FR/NFR IDs are retained in the REQ identifier; all original acceptance criteria and verification methods are preserved. Supplemental product-context entries preserve goals, scope, roles, user stories, evidence duties, and exclusions without inventing acceptance criteria. No requirement is marked implemented or passed. Quoted source blocks are data; relative links inside them resolve from their stated source document.
-
-These excerpts record the November 17 ingestion. For current scope, dates, and acceptance criteria, use the owning documents. [Goals](../../GOALS.md) · [Requirements](../../docs/REQUIREMENTS.md)
+These excerpts record the November 17, 2026 ingestion. The original requirement IDs, acceptance criteria, verification methods, and product context are preserved. Link destinations were rebased from the attributed source documents. For current scope, dates, and acceptance criteria, use the owning documents. [Goals](../../GOALS.md) · [Requirements](../../docs/REQUIREMENTS.md)
 
 ## REQ-goals-project-purpose
 
@@ -15,7 +13,7 @@ eCSkwela helps computer science students explore specialisations through supplem
 
 Learning performance comes from eCSkwela diagnostics and course assessments. Self-reported skills remain distinguishable from assessment evidence. Demonstrated skills mean topic readiness supported by those results; practical programming proficiency is not established by multiple-choice and true/false answers alone.
 
-The detailed user stories, functional requirements, quality requirements, and pass/fail criteria are in [REQUIREMENTS.md](docs/REQUIREMENTS.md).
+The detailed user stories, functional requirements, quality requirements, and pass/fail criteria are in [REQUIREMENTS.md](../../docs/REQUIREMENTS.md).
 ~~~
 DATA_221d5cd6_END
 - acceptance: Separate acceptance criteria absent; retain the source context and apply the formal criteria in docs/REQUIREMENTS.md.
@@ -135,9 +133,9 @@ DATA_51325bc3_START
 ~~~text
 - The demonstration target is November 26, 2026.
 - OpenAI testing and demonstration usage has a $5 total allocation, including a portion reserved for the demonstration.
-- OpenAI is the agreed AI provider. The prototype architecture, stack, initial model, extraction/OCR and diagram tools, and local-application/worker with hosted-services arrangement are approved in [ARCHITECTURE.md](ARCHITECTURE.md) and [TECH_STACK.md](docs/TECH_STACK.md).
-- Approved workflow contracts and limits belong in [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md); records, archived-course access, and prototype retention belong in [DATA_MODEL.md](docs/DATA_MODEL.md). Their approved status does not establish implementation or verification.
-- Spending controls are approved in [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement); enforcement and live cost evidence remain tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md). Additional paid services require a project-owner decision before costs are incurred.
+- OpenAI is the agreed AI provider. The prototype architecture, stack, initial model, extraction/OCR and diagram tools, and local-application/worker with hosted-services arrangement are approved in [ARCHITECTURE.md](../../ARCHITECTURE.md) and [TECH_STACK.md](../../docs/TECH_STACK.md).
+- Approved workflow contracts and limits belong in [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md); records, archived-course access, and prototype retention belong in [DATA_MODEL.md](../../docs/DATA_MODEL.md). Their approved status does not establish implementation or verification.
+- Spending controls are approved in [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement); enforcement and live cost evidence remain tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md). Additional paid services require a project-owner decision before costs are incurred.
 - Courses provide supplementary learning, including lessons adapted from official university subjects, and award no university academic credits.
 - Learning performance uses internal diagnostic and course results, excluding official university grades.
 - Course publication depends on professor review and a reviewed assessment. Administrators retain moderation responsibility without a separate publication-approval step.
@@ -173,7 +171,7 @@ DATA_82b3aaae_END
 
 DATA_68ea130e_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Readiness/evaluation decisions and faculty/student arrangements need early attention; each item gates its own milestone rather than all development. Approved prototype retention is defined in [DATA_MODEL.md](docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype); post-evaluation retention remains deferred under [OI-032](OPEN_ITEMS.md#oi-032).
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Readiness/evaluation decisions and faculty/student arrangements need early attention; each item gates its own milestone rather than all development. Approved prototype retention is defined in [DATA_MODEL.md](../../docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype); post-evaluation retention remains deferred under [OI-032](../../OPEN_ITEMS.md#oi-032).
 ~~~
 DATA_68ea130e_END
 - acceptance: Separate acceptance criteria absent; retain the source context and apply the formal criteria in docs/REQUIREMENTS.md.
@@ -193,9 +191,9 @@ Courses may use lessons from official university subjects, but eCSkwela awards s
 - The users are students, professors, and administrators.
 - The demonstration target is November 26, 2026.
 - The total OpenAI API testing and demonstration budget is $5.
-- OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](../ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
+- OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](../../ARCHITECTURE.md) and [TECH_STACK.md](../../docs/TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
 - The project team prepares original demonstration lessons and diagnostic questions. Professor-role test accounts support functional testing. Actual faculty review is recorded separately.
-- A real professor will attend the final demonstration. Early arrangements for review coverage and actual student usability participation are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md); findings must state the activities actually performed.
+- A real professor will attend the final demonstration. Early arrangements for review coverage and actual student usability participation are tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md); findings must state the activities actually performed.
 - Production deployment is deferred. Scalability is not a separate quality requirement for this release.
 ~~~
 DATA_8c585c21_END
@@ -1477,12 +1475,12 @@ The following technical decisions are approved. Their owners retain the detailed
 
 | Area | Approved definition and owner |
 | --- | --- |
-| Architecture, stack, and AI model | Component boundaries are in [ARCHITECTURE.md](../ARCHITECTURE.md); selected technologies, initial model, and environment arrangement are in [TECH_STACK.md](TECH_STACK.md). |
-| Registration and access | Minimum [registration fields](DATA_MODEL.md#registration-fields) and the [identity, session, and MFA workflows](SYSTEM_DESIGN.md#identity-verification-and-recovery) are approved. Operational delivery/recovery items are tracked in OPEN_ITEMS.md. |
-| Imports, OCR, and media | [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#import-limits-and-extraction-review) defines approved import/content limits, English OCR, unreadable-content handling, and extraction confirmation; its private-video section defines media delivery. |
-| Paths and evidence | The [version-1 graph/evidence contract](SYSTEM_DESIGN.md#learning-path-graph-contract-version-1) and [canonical stored representation](DATA_MODEL.md#approved-saved-path-storage) are approved. |
-| Archived access and retention | [DATA_MODEL.md](DATA_MODEL.md#course-availability-and-moderation) defines archived/unpublished access and [prototype preservation](DATA_MODEL.md#deletion-and-retention-during-the-prototype). Post-evaluation retention remains deferred under [OI-032](../OPEN_ITEMS.md#oi-032). |
-| OpenAI spending | The shared $5 allocation and [phase ceilings, request/retry limits, reservations, and reconciliation](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) are approved. Enforcement and live evidence are pending work, not undecided controls. |
+| Architecture, stack, and AI model | Component boundaries are in [ARCHITECTURE.md](../../ARCHITECTURE.md); selected technologies, initial model, and environment arrangement are in [TECH_STACK.md](../../docs/TECH_STACK.md). |
+| Registration and access | Minimum [registration fields](../../docs/DATA_MODEL.md#registration-fields) and the [identity, session, and MFA workflows](../../docs/SYSTEM_DESIGN.md#identity-verification-and-recovery) are approved. Operational delivery/recovery items are tracked in OPEN_ITEMS.md. |
+| Imports, OCR, and media | [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#import-limits-and-extraction-review) defines approved import/content limits, English OCR, unreadable-content handling, and extraction confirmation; its private-video section defines media delivery. |
+| Paths and evidence | The [version-1 graph/evidence contract](../../docs/SYSTEM_DESIGN.md#learning-path-graph-contract-version-1) and [canonical stored representation](../../docs/DATA_MODEL.md#approved-saved-path-storage) are approved. |
+| Archived access and retention | [DATA_MODEL.md](../../docs/DATA_MODEL.md#course-availability-and-moderation) defines archived/unpublished access and [prototype preservation](../../docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype). Post-evaluation retention remains deferred under [OI-032](../../OPEN_ITEMS.md#oi-032). |
+| OpenAI spending | The shared $5 allocation and [phase ceilings, request/retry limits, reservations, and reconciliation](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) are approved. Enforcement and live evidence are pending work, not undecided controls. |
 ~~~
 DATA_ccde0d36_END
 - acceptance: Separate acceptance criteria absent; retain the source context and apply the formal criteria in docs/REQUIREMENTS.md.
@@ -1495,7 +1493,7 @@ DATA_ccde0d36_END
 
 DATA_33627a85_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The register separates early readiness/rubric and participation arrangements from feature-specific publication, implementation, and measurement dependencies. The functional requirements and acceptance criteria above remain authoritative.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The register separates early readiness/rubric and participation arrangements from feature-specific publication, implementation, and measurement dependencies. The functional requirements and acceptance criteria above remain authoritative.
 ~~~
 DATA_33627a85_END
 - acceptance: Separate acceptance criteria absent; retain the source context and apply the formal criteria in docs/REQUIREMENTS.md.

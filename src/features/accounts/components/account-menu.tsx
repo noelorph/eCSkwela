@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/src/components/ui/theme-toggle";
 import { Link } from "@/src/components/ui/navigation-link";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -34,6 +35,7 @@ export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFI
         <div className="account-menu-actions">
           <Link href={profileHref} className="account-menu-link"
             onClick={() => setOpen(false)}>Profile settings</Link>
+          <ThemeToggle />
           <SignOutForm />
         </div>
       </div>

@@ -28,20 +28,28 @@ export function actionFailure(
 
 type MutationResult<Input, Data> = { status: "saved"; input: Input; data: Data } | CourseActionError;
 
-const unavailableMutationMessage = "The request could not be confirmed. Reload to check your saved work.";
+export function unconfirmedCourseAction(
+  message = "The request could not be confirmed. Reload to check your saved work.",
+): CourseActionError {
+  return { ...actionFailure("UNAVAILABLE", message), recovery: "reload" };
+}
 
 export async function runCourseMutation<Input, Data>(
   role: CourseRole,
   schema: z.ZodType<Input>,
-  form: FormData,
+  form: unknown,
   invalidMessage: string,
   conflictMessage: string,
   mutate: (client: CourseClient, input: Input) => PromiseLike<DatabaseResponse<Data>>,
+  options?: {
+    fieldPath?: (path: PropertyKey[]) => string;
+    expectedUserId?: (input: Input) => string;
+  },
 ): Promise<MutationResult<Input, Data>> {
   try {
     const current = await readCurrentAccess();
     if (current.status === "denied" && current.reason === "provider-unavailable") {
-      return actionFailure("UNAVAILABLE", unavailableMutationMessage);
+      return unconfirmedCourseAction();
     }
     if (current.status !== "granted") {
       return actionFailure("AUTHENTICATION_REQUIRED", "Sign in with an approved account to continue.");
@@ -49,12 +57,16 @@ export async function runCourseMutation<Input, Data>(
     if (current.access.role !== role) {
       return actionFailure("PERMISSION_DENIED", "This account cannot perform that action.");
     }
-    const input = schema.safeParse(Object.fromEntries(form));
+    const input = schema.safeParse(form instanceof FormData ? Object.fromEntries(form) : form);
     if (!input.success) {
       const fields = Object.fromEntries(input.error.issues
         .filter((issue) => typeof issue.path[0] === "string")
-        .map((issue) => [issue.path[0], issue.message]));
+        .map((issue) => [options?.fieldPath?.(issue.path) ?? String(issue.path[0]), issue.message]));
       return actionFailure("INVALID_INPUT", invalidMessage, fields);
+    }
+
+    if (options?.expectedUserId && options.expectedUserId(input.data) !== current.access.userId) {
+      return actionFailure("PERMISSION_DENIED", "Sign back in to the professor account that opened this draft, then save again.");
     }
 
     const { data, error } = await mutate(current.access.client, input.data);
@@ -103,5 +115,5 @@ export async function runCourseMutation<Input, Data>(
   } catch {
     // Provider failures are handled by the same recovery message as an uncertain response.
   }
-  return actionFailure("UNAVAILABLE", unavailableMutationMessage);
+  return unconfirmedCourseAction();
 }

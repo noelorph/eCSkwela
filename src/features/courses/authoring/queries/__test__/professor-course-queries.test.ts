@@ -2,8 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
 import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
-import { readCourseDraft } from "../get-course-draft.server";
+import { readCourseDraft, readCourseDraftChoices } from "../get-course-draft.server";
 import { listProfessorCourses } from "../list-professor-courses.server";
+import { readCoursePreview } from "../../actions/read-course-preview";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/features/accounts/access/queries/read-course-access.server", () => ({ readCourseAccess: vi.fn() }));
@@ -41,6 +42,38 @@ function rows(data: unknown[], range = data.length ? `0-${data.length - 1}/${dat
 }
 
 beforeEach(() => vi.resetAllMocks());
+
+test("FR-COURSE-01 previews saved text lessons in order from the professor's own draft", async () => {
+  const requests = serveCourseReads((resource) => {
+    if (resource === "course_versions") return Response.json([{
+      title: "Data structures", format: "text", published_at: null, owner_course: { professor_id: professorId },
+    }]);
+    if (resource === "lessons") return rows([
+      { id: lessonId, title: "Stacks", body_markdown: "A stack is LIFO.", required_for_completion: true },
+      { id: sourceId, title: "Queues", body_markdown: "A queue is FIFO.", required_for_completion: false },
+    ]);
+    throw new Error(`Unexpected course resource: ${resource}`);
+  });
+
+  await expect(readCoursePreview(versionId)).resolves.toEqual({ status: "success", title: "Data structures", lessons: [
+    { id: lessonId, title: "Stacks", body_markdown: "A stack is LIFO.", required_for_completion: true },
+    { id: sourceId, title: "Queues", body_markdown: "A queue is FIFO.", required_for_completion: false },
+  ] });
+  expect(requests[0].searchParams.get("id")).toBe(`eq.${versionId}`);
+  expect(requests[1].searchParams.get("course_version_id")).toBe(`eq.${versionId}`);
+  expect(requests[1].searchParams.get("order")).toBe("position.asc");
+});
+
+test.each([
+  { title: "Another professor's draft", format: "text", published_at: null, owner_course: { professor_id: courseId } },
+  { title: "Published course", format: "text", published_at: timestamp, owner_course: { professor_id: professorId } },
+  { title: "Video draft", format: "video", published_at: null, owner_course: { professor_id: professorId } },
+])("FR-ROLE-02 does not read lessons for preview of $title", async (course) => {
+  const requests = serveCourseReads(() => Response.json([course]));
+
+  await expect(readCoursePreview(versionId)).resolves.toMatchObject({ status: "error", code: "PERMISSION_DENIED" });
+  expect(requests.map(({ pathname }) => pathname)).toEqual(["/rest/v1/course_versions"]);
+});
 
 test("FR-ROLE-02 returns the professor's paginated courses with revisions for their active drafts", async () => {
   const published = { ...draft, id: publishedId, version_number: 1, published_at: timestamp };
@@ -135,4 +168,24 @@ test.each([
     publicationChecks: { courseReviewed: true, lessonRequirementsSet: true, assessmentReviewComplete: false },
   });
   expect(requests.some(({ pathname }) => pathname.endsWith("/rpc/owned_lesson_sources"))).toBe(publishedAt === null);
+});
+
+test("reads new draft choices with the signed-in professor identity and creates no rows", async () => {
+  const requests = serveCourseReads((resource) => {
+    if (resource === "topics") return rows([{ id: "topic", name: "Topic" }]);
+    if (resource === "specialisations") return rows([{ id: "area", name: "Specialisation" }]);
+    if (resource === "rpc/published_course_catalogue") return rows([
+      { course_id: "networks", title: "Networks" },
+      { course_id: "algorithms", title: "Algorithms" },
+    ]);
+    throw new Error(`Unexpected course resource: ${resource}`);
+  });
+
+  await expect(readCourseDraftChoices()).resolves.toEqual({
+    professorId,
+    topicChoices: [{ id: "topic", name: "Topic" }],
+    specialisationChoices: [{ id: "area", name: "Specialisation" }],
+    prerequisiteChoices: [{ id: "algorithms", title: "Algorithms" }, { id: "networks", title: "Networks" }],
+  });
+  expect(requests).toHaveLength(3);
 });

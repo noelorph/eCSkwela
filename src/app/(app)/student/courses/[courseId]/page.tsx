@@ -1,4 +1,3 @@
-import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PATHS } from "@/src/config/paths";
@@ -26,7 +25,7 @@ export const metadata = { title: "Course details" };
 
 export default function Page({ params }: PageProps<"/student/courses/[courseId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading course details" navigationLinks={1} />}>
+    <Suspense fallback={<PageFallback status="Loading course details" />}>
       <CourseDetails params={params} />
     </Suspense>
   );
@@ -45,9 +44,6 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
 
   return (
     <>
-      <Link href={PATHS.STUDENT.COURSES} className={`${text.textLink} ${styles.back}`}>
-        <Icon name="arrow-left" size={16} />Browse courses
-      </Link>
       <PageHeader title={course.title ?? "Course"} description={course.summary} />
       <div className={styles.meta}>
         {course.enrollment ? (

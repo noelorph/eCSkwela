@@ -59,26 +59,31 @@ export async function saveAssessmentDraftChanges(
     return { data: null, error: { code: "22023", message } };
   }
 
+  return client.rpc("save_assessment_draft", {
+    p_version_id: input.version_id,
+    p_expected_revision: input.draft_revision,
+    p_changes: assessmentDraftChanges(input),
+  });
+}
+
+export function assessmentDraftChanges(
+  input: Omit<z.infer<typeof assessmentDraftForm>, "version_id" | "draft_revision" | "course_version_id">,
+) {
   const policy: Json = {
     version: 1,
     passing_percentage: input.passing_percentage === "" ? undefined : exactJson.rawJSON(input.passing_percentage),
     attempt_limit: input.attempt_limit === "" ? undefined : input.attempt_limit,
     feedback: input.feedback || undefined,
   };
-
-  return client.rpc("save_assessment_draft", {
-    p_version_id: input.version_id,
-    p_expected_revision: input.draft_revision,
-    p_changes: {
-      title: input.title,
-      required_for_completion: input.assessment_required === "" ? null : input.assessment_required,
-      policy,
-      questions: input.questions?.map((question, index) => ({
-        ...question,
-        position: index + 1,
-        options: question.options.map((option, optionIndex) => ({ ...option, position: optionIndex + 1 })),
-        explanation: question.explanation?.trim() ? question.explanation : null,
-      })),
-    },
-  });
+  return {
+    title: input.title,
+    required_for_completion: input.assessment_required === "" ? null : input.assessment_required,
+    policy,
+    questions: input.questions?.map((question, index) => ({
+      ...question,
+      position: index + 1,
+      options: question.options.map((option, optionIndex) => ({ ...option, position: optionIndex + 1 })),
+      explanation: question.explanation?.trim() ? question.explanation : null,
+    })),
+  };
 }

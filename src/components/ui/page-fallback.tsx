@@ -19,22 +19,15 @@ export function PageHeaderSkeleton({ actionWidth, description = true }: {
 }
 
 /** Suspense fallback for a content page with a heading and panel. */
-export function PageFallback({ status, children, navigationLinks, actionWidth, description }: {
+export function PageFallback({ status, children, actionWidth, description }: {
   status: string;
   children?: ReactNode;
-  navigationLinks?: 1 | 2;
   actionWidth?: string;
   description?: boolean;
 }) {
   return (
     <>
       <p className="sr-only" role="status">{status}</p>
-      {navigationLinks && (
-        <div className="flex items-center gap-3" aria-hidden="true">
-          <Skeleton width="7rem" height={navigationLinks === 1 ? "1.25rem" : "var(--target)"} />
-          {navigationLinks === 2 && <Skeleton width="7rem" height="var(--target)" />}
-        </div>
-      )}
       <PageHeaderSkeleton actionWidth={actionWidth} description={description} />
       <div className={panel.panel} aria-hidden="true">
         <div className={panel.panelBody}>

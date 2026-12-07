@@ -87,6 +87,12 @@ Expected operation failures use a consistent application response containing a s
 
 The request reference connects the visible failure to appropriately restricted diagnostic records. It is not an authorisation token. Recovery uses the saved job or operation identity where available; a lost response does not justify silently duplicating a write or paid request. Recovery follows the retry and deadline rules below; executable workflow delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
+### Temporary action feedback
+
+Show action confirmations and general action failures as dismissible toasts. Success and informational toasts display for five seconds. Warning and error toasts display for eight seconds. Pause the timer while the pointer or keyboard focus is inside the toast. Announce errors as alerts and other messages politely without moving focus. Fit toasts within the viewport and keep dismissal available inside an active modal.
+
+A new action can show its result again even when the message repeats. Keep field errors, progress, recorded outcomes, and required recovery controls available in context. Dismissing a toast does not cancel the action or change its result.
+
 ## Job status and polling
 
 | Application job state | Meaning |
@@ -99,6 +105,8 @@ The request reference connects the visible failure to appropriately restricted d
 Timeouts and stale-input failures are explained failure causes rather than additional top-level states. The claim, deadline, and recovery rules below prevent stale work from replacing a terminal outcome.
 
 While the job screen is visible and online, request authorised status every two seconds. Pause polling while the screen is hidden or offline, resume when it returns, and stop after success or failure. Reconnecting reads the existing job; it does not automatically start a new paid request. A status-request failure does not itself mark the underlying job as failed.
+
+Show one toast per continuous import status polling outage. A successful status read allows a future outage to notify again. Keep the last known state and any required status recheck available in the import panel.
 
 Status responses expose only the caller-authorised state, result reference, and safe failure or recovery information. Application job status is authoritative for the interface; queue delivery metadata is not a separate source of user-visible truth.
 
@@ -131,9 +139,11 @@ Published content and historical results retain the version-preservation rules i
 
 ## Course authoring and review
 
-The owning professor's text-course flow is extraction confirmation, editable course drafting, lesson review, assessment drafting and review, explicit policy completion, then publication. Manual text authoring starts with an editable draft without requiring an imported source. AI course generation uses only the confirmed, validated source material. AI assessment generation requires a reviewed text-course version and returns editable questions, answers, explanations, and lesson references.
+The owning professor inspects the worker's extraction, corrects it as needed, and explicitly confirms the current extraction before selecting **Generate draft**. The worker sends the confirmed, validated material and its source references in one paid request for editable course details, text lessons and assessment questions together. Each question includes an answer, an explanation, a topic association, and valid references to the draft lessons. The professor reviews the lessons and the assessment questions and answer keys separately, completes the applicable policies, and explicitly publishes the course. Manual text authoring starts with an editable draft without requiring an imported source. The approval leaves standalone assessment generation from an existing course unspecified. [Approved Phase 4 scope](https://github.com/noelorph/eCSkwela/issues/8)
 
-Generation results must match the source and target version, pass their runtime schemas and reference checks, and satisfy the saved-draft revision guard before they are applied. Missing or invented source/lesson references are rejected. Generated content remains unreviewed until the professor confirms it. Video-course assessments are authored manually; both the interface and backend refuse AI assessment generation for video courses.
+Generation results must match the source and target version, pass their runtime schemas and reference checks, and satisfy the saved-draft revision guard before they are applied. Missing or invented source/lesson references are rejected. Generated lessons and assessments remain unreviewed until the professor confirms each review. Professors author video-course assessments manually. Both the interface and backend refuse AI assessment generation for video courses.
+
+Under the approved Phase 4 scope, a professor can ask free-text questions and follow-ups within an owned text-course draft and reopen its conversation while access remains current. Each proposed edit identifies a target lesson or question and the saved draft revision it was based on. The proposal shows the affected passage and proposed wording. The professor chooses **Apply** or **Dismiss**. **Apply** rechecks current access, ownership, target, revision, and the proposed change before saving only that change under the existing draft and review rules. Stale proposals are refused and preserve newer work. **Dismiss** leaves the draft unchanged.
 
 | Draft change | Review consequence |
 | --- | --- |
@@ -145,6 +155,14 @@ Generation results must match the source and target version, pass their runtime 
 Review confirmations are bound to the reviewed draft/version. Publication rechecks current confirmations and policies; it cannot reuse an invalidated confirmation after a relevant edit. Authorised administrative edits follow the same invalidation rules and do not count as the professor's review.
 
 Publication requires the reviewed course, at least one reviewed assessment, and complete applicable policies. The professor publishes their own course without a separate administrator approval step. Changes to published material use a new version; existing enrollments, attempts, results, and completed-course evidence keep their original versions. Archiving and unpublishing follow DATA_MODEL.md's distinct access and history rules.
+
+### Course editor working copy and preview
+
+The local editor keeps unsaved course, lesson, and assessment changes in browser session storage, scoped to the professor and draft. For a new course, the first **Save draft** creates the database draft. **Preview as student** is private to the owning professor and renders the saved text draft's lessons. Save pending edits before previewing them.
+
+**Save draft** sends course and lesson changes together with assessment additions, edits, and deletions. The database checks ownership and the expected course and assessment revisions before committing the changes and save receipt in one transaction. A stale or failed transaction preserves the saved draft. If the result is uncertain, selecting **Save draft** again resends the same payload and request key to recover the receipt. File uploads follow their separate recovery flow. See [atomic writes and safe repeats](#atomic-writes-and-safe-repeats).
+
+At `dcc23f6`, the save action and migration are uncommitted working-tree files. Hosted and release verification remain pending. See the [save action](../src/features/courses/authoring/actions/save-course-workspace.ts), [workspace save migration](../supabase/migrations/20261207042544_save_course_workspace.sql), and [OI-017](../OPEN_ITEMS.md#oi-017).
 
 ## Completion and assessment policies
 
@@ -241,6 +259,8 @@ If a referenced course version, prerequisite requirement, or availability has ch
 
 After acceptance, preserve the accepted graph, explanation, and evidence. Later catalogue changes appear as current status and warnings in both diagram and list views; they do not rewrite the accepted recommendation. Student-requested replacements require their own preview and acceptance. Administrative moderation follows the archive-and-reason rules rather than editing a student's accepted graph.
 
+A student can ask **Why this course?** and free-text follow-ups about the displayed path revision. The assistant uses that revision's graph, explanation, and authorised evidence. Reopening an owned path restores its scoped conversation subject to current access. The student context and replies exclude protected assessment keys and other students' evidence. A different focus can lead to a new validated preview. Saving a preference and accepting a path revision are separate explicit student choices. [Approved Phase 4 scope](https://github.com/noelorph/eCSkwela/issues/8)
+
 Before a new enrollment, compare the current published version with the recommended version. If they differ, explain the change and require student confirmation before enrolling into the current published version, or allow the student to request an updated recommendation. Existing enrollments retain their pinned versions. Version confirmation does not add a prerequisite or diagnostic gate to enrollment, study, or assessment attempts; unmet prerequisites remain conditions for course completion.
 
 ## Import limits and extraction review
@@ -268,6 +288,8 @@ Show the extracted material, source references, and unreadable-content warnings 
 | Authoring | Imports, conversion, OCR, course drafting, and assessment drafting. | One authoring slot; at most one CPU-heavy authoring/OCR job at a time. |
 
 CPU-heavy execution must be isolated from recommendation scheduling so that a long import does not occupy the recommendation slot. This is separation within the approved Node.js/TypeScript worker arrangement, not an additional hosted service. OCR-library parallelism must also respect the CPU limit. Actual thermal behaviour and latency require measurement on the reference machine.
+
+Extraction admission allows at most one non-expired queued or running extraction job per professor and two project-wide. An automatic transient extraction retry keeps the original job and time budgets and rejoins at the queue tail. These admission limits govern extraction. Phase 4 owns AI scheduling. [Source and verification status](../OPEN_ITEMS.md#oi-019)
 
 Queue messages reference the canonical application job. Workers read that record and apply current authorisation and ownership rules rather than trusting an arbitrary queue payload as permission.
 
@@ -329,7 +351,7 @@ Use Standard text requests with the selected `gpt-6-luna` model and `low` reason
 | Workflow | Maximum complete input | Maximum output |
 | --- | ---: | ---: |
 | Recommendations | 24,000 tokens | 6,000 tokens |
-| Course or assessment drafting | 48,000 tokens | 12,000 tokens |
+| Combined text-course lesson and assessment drafting | 48,000 tokens | 12,000 tokens |
 
 Input counting includes instructions, source or evidence context, catalogue data, schemas, and request-structure overhead. Count the exact prepared request using a verified Responses-compatible method; [OpenAI documents input-token counting](https://developers.openai.com/api/docs/guides/token-counting) for this purpose. Do not substitute an unchecked character-to-token estimate or add hidden context after counting. The output cap includes visible output and non-visible generated tokens, including reasoning, as described in the [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
 
@@ -337,7 +359,7 @@ Refuse an over-limit request with an explained input error before paid generatio
 
 ## OpenAI spending and test arrangement
 
-The provider, model, and dated pricing baseline are in TECH_STACK.md. The $5 total allocation covers testing and demonstration combined. Budget reservations and actual or unresolved paid-call records are part of DATA_MODEL.md.
+The provider, model, and dated pricing baseline are in TECH_STACK.md. The $5 total allocation covers testing and demonstration combined. Budget reservations and actual or unresolved paid-call records are part of DATA_MODEL.md. The approved conversation scope leaves which follow-up turns incur paid calls open. [OI-021](../OPEN_ITEMS.md#oi-021) must be implemented before any paid AI request, including paid follow-ups. Each job permits one paid attempt.
 
 | Purpose | Approved USD ceiling or held amount | Release rule |
 | --- | ---: | --- |

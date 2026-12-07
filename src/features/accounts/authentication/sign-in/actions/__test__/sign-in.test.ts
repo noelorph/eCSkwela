@@ -33,10 +33,13 @@ function credentials(email = "student@example.test", password = "fixture passwor
   return form;
 }
 
-test.each([credentials("invalid"), credentials(undefined, "")])(
+test.each([
+  [credentials("invalid"), { email: "Enter a valid email address." }],
+  [credentials(undefined, ""), { password: "Enter your password." }],
+] as const)(
   "FR-AUTH-04 rejects malformed credentials before contacting Auth (%#)",
-  async (form) => {
-    await expect(signIn("", form)).resolves.toBe("Enter a valid email and password.");
+  async (form, fields) => {
+    await expect(signIn({ message: "" }, form)).resolves.toEqual({ message: "Enter a valid email and password.", fields });
     expect(createClient).not.toHaveBeenCalled();
   },
 );
@@ -44,11 +47,11 @@ test.each([credentials("invalid"), credentials(undefined, "")])(
 test("FR-AUTH-04 uses one error for invalid credentials and missing access without committing either session", async () => {
   const expected = "Sign-in failed. Check your email and password.";
   signInWithPassword.mockResolvedValueOnce({ data: { session: null }, error: { code: "invalid_credentials" } });
-  await expect(signIn("", credentials())).resolves.toBe(expected);
+  await expect(signIn({ message: "" }, credentials())).resolves.toEqual({ message: expected });
   expect(rpc).not.toHaveBeenCalled();
 
   rpc.mockResolvedValue({ data: null, error: null });
-  await expect(signIn("", credentials())).resolves.toBe(expected);
+  await expect(signIn({ message: "" }, credentials())).resolves.toEqual({ message: expected });
   expect(signOut).toHaveBeenCalledWith({ scope: "local" });
   expect(commitCookies).not.toHaveBeenCalled();
   expect(redirect).not.toHaveBeenCalled();
@@ -63,7 +66,7 @@ test("FR-AUTH-04 commits only after the current access check and ignores form-su
     return { data: "student", error: null };
   });
 
-  await signIn("", form);
+  await signIn({ message: "" }, form);
   expect(signInWithPassword).toHaveBeenCalledWith({ email: "student@example.test", password: "fixture password" });
   expect(rpc).toHaveBeenCalledWith("sign_in_access_state");
   expect(commitCookies).toHaveBeenCalledOnce();

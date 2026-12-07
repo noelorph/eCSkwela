@@ -1,6 +1,25 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { LessonOutline } from "../lesson-editor";
+import { LessonEditor } from "../lesson-editor";
+import { LessonOutline } from "../lesson-outline";
+
+test("FR-COURSE-01 provides visual formatting controls for lesson content", () => {
+  const html = renderToStaticMarkup(
+    <LessonEditor
+      title="Binary search"
+      source="**Split the search space.**"
+      onTitleChange={() => {}}
+      onSourceChange={() => {}}
+    />,
+  );
+
+  expect(html).toContain('role="toolbar"');
+  for (const label of ["Heading", "Bold", "Italic", "Bulleted list", "Numbered list", "Link", "Inline code", "Code block"]) {
+    expect(html).toContain(`aria-label="${label}"`);
+  }
+  expect(html).toMatch(/<label[^>]*for="lesson-title">Lesson title<\/label>/);
+  expect(html).not.toContain("<textarea");
+});
 
 test("FR-COURSE-07 keeps lessons referenced by assessment questions from being removed", () => {
   const lessonId = "00000000-0000-4000-8000-000000000001";
@@ -18,8 +37,7 @@ test("FR-COURSE-07 keeps lessons referenced by assessment questions from being r
         label: "What is the cost of binary search?",
       }]}
       onSelect={() => {}}
-      onAdd={() => {}}
-      onMove={() => {}}
+      onReorder={() => {}}
       onRemove={() => {}}
       onOpenQuestion={() => {}}
     />,
@@ -28,7 +46,8 @@ test("FR-COURSE-07 keeps lessons referenced by assessment questions from being r
   const removeReferencedLesson = html.match(/<button[^>]*aria-label="Remove lesson: Binary search"[^>]*>/)?.[0];
   const removeUnreferencedLesson = html.match(/<button[^>]*aria-label="Remove lesson: Linear search"[^>]*>/)?.[0];
   expect(removeReferencedLesson).toContain('disabled=""');
-  expect(removeUnreferencedLesson).toBeDefined();
-  expect(removeUnreferencedLesson).not.toContain('disabled=""');
+  expect(removeUnreferencedLesson).toBeUndefined();
   expect(html).toMatch(/<button[^>]*>What is the cost of binary search\?<\/button>/);
+  expect(html).toMatch(/<button[^>]*aria-label="Reorder Binary search"[^>]*>Reorder<\/button>/);
+  expect(html).not.toMatch(/aria-label="Move (up|down):/);
 });

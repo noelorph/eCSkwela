@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { PAGE_PATTERNS } from "@/src/config/page-patterns";
 import { PATHS } from "@/src/config/paths";
-import { actionFailure, runCourseMutation } from "@/src/features/courses/shared/mutations/course-mutation.server";
+import { runCourseMutation, unconfirmedCourseAction } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { courseChangedMessage } from "../../shared/course-change-message";
 import { enrolledCourseResponseSchema, enrollInCourseSchema } from "../schemas/enroll-in-course.schema";
@@ -25,7 +25,7 @@ export async function enrollInCourse(_previous: CourseActionState, form: FormDat
 
   const enrollment = enrolledCourseResponseSchema.safeParse(result.data);
   if (!enrollment.success) {
-    return actionFailure("UNAVAILABLE", "Enrollment could not be confirmed. Reload to check your course.");
+    return unconfirmedCourseAction("Enrollment could not be confirmed. Reload to check your course.");
   }
 
   revalidatePath(PATHS.STUDENT.HOME);

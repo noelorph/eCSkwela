@@ -2070,6 +2070,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_course_workspace: {
+        Args: { p_request_key: string; p_workspace: Json }
+        Returns: Json
+      }
       set_course_bookmark: {
         Args: { p_course_id: string; p_saved: boolean }
         Returns: boolean

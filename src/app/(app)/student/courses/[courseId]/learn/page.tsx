@@ -31,7 +31,7 @@ export const metadata = { title: "Study course" };
 
 export default function Page(props: PageProps<"/student/courses/[courseId]/learn">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading study workspace" navigationLinks={2} description={false} />}>
+    <Suspense fallback={<PageFallback status="Loading study workspace" description={false} />}>
       <Study {...props} />
     </Suspense>
   );
@@ -63,13 +63,12 @@ async function Study({ params, searchParams }: PageProps<"/student/courses/[cour
 
   return (
     <>
-      <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={PATHS.STUDENT.COURSE(course.id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href={PATHS.STUDENT.COURSE_PROGRESS(course.id)} className={text.textLink}>Course progress</Link>
-      </nav>
       {/* The lesson heading takes focus when a lesson is open, so the course title is a plain h1 then. */}
       <div className={styles.group}>
         {lesson ? <h1 className={styles.courseTitle}>{course.title}</h1> : <PageTitle>{course.title}</PageTitle>}
+        <div className={actions.actions}>
+          <Link href={PATHS.STUDENT.COURSE_PROGRESS(course.id)} className={text.textLink}>Course progress</Link>
+        </div>
       </div>
       <div className={study.reader}>
         {lesson ? (

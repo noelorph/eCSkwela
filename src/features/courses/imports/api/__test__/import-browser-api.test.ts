@@ -106,7 +106,7 @@ test("FR-COURSE-03 returns the file field error from a rejected upload", async (
 
   await expect(uploadImportDocument(draftId, file, "pdf")).resolves.toEqual({
     status: "unavailable",
-    trouble: { message: "Upload a supported document.", request_id: "request-456" },
+    trouble: { message: "Invalid document.", fileError: "Upload a supported document.", request_id: "request-456" },
   });
 });
 

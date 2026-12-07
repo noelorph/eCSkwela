@@ -7,4 +7,5 @@ export type CourseActionState =
       message: string;
       request_id: string;
       field_errors?: Record<string, string>;
+      recovery?: "reload";
     };

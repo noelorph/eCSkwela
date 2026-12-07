@@ -22,7 +22,6 @@ function CatalogueSkeleton() {
   return (
     <>
       <p className="sr-only" role="status">Loading courses</p>
-      <div aria-hidden="true"><Skeleton width="7rem" height="1.25rem" /></div>
       <PageHeaderSkeleton />
       <div aria-hidden="true"><Skeleton width="12rem" height="calc(var(--target) + 1px)" /></div>
       <div aria-hidden="true">

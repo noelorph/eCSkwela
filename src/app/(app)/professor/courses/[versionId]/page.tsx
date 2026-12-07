@@ -25,7 +25,7 @@ export const metadata = { title: "Course editor" };
 
 export default function Page({ params }: PageProps<"/professor/courses/[versionId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading course editor" navigationLinks={1} />}>
+    <Suspense fallback={<PageFallback status="Loading course editor" />}>
       <CoursePage params={params} />
     </Suspense>
   );
@@ -50,8 +50,7 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
   const isPublished = Boolean(draft.course.published_at);
   return (
     <>
-      <Link className={`${text.textLink} ${styles.back}`} href={PATHS.PROFESSOR.HOME}><Icon name="arrow-left" size={16} />Your courses</Link>
-      <div className={styles.header}>
+      {isPublished && <div className={styles.header}>
         <PageTitle key={isPublished ? "published" : "draft"}>{draft.course.title || "Untitled course"}</PageTitle>
         <div className={styles.meta}>
           <p role="status">
@@ -59,13 +58,8 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
               {isPublished ? "Published" : "Draft"} · Version {draft.course.version_number}
             </StatusChip>
           </p>
-          {!isPublished && draft.publishedVersion && (
-            <Link href={PATHS.PROFESSOR.COURSE(draft.publishedVersion.id)} className={text.textLink}>
-              {draft.availability === "published" ? "Live version" : "Published version"} {draft.publishedVersion.version_number}
-            </Link>
-          )}
         </div>
-      </div>
+      </div>}
       {isPublished ? (
         <section className={panel.panel} aria-labelledby="published-course-heading">
           <div className={panel.panelHeader}>
@@ -93,7 +87,7 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
             </div>
           </div>
         </section>
-      ) : <CourseEditor draft={draft} initialImport={initialImport} />}
+      ) : <CourseEditor key={`${draft.professorId}:${draft.course.id}`} draft={draft} initialImport={initialImport} />}
     </>
   );
 }

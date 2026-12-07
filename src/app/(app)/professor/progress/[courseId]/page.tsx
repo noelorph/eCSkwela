@@ -1,7 +1,5 @@
-import { Link } from "@/src/components/ui/navigation-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PATHS } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { canRenderCoursePage } from "@/src/features/accounts/access/server/course-page-access.server";
 import { readProfessorCourseProgress } from "@/src/features/learning/progress/queries/get-professor-course-progress.server";
@@ -10,7 +8,6 @@ import { Icon } from "@/src/components/ui/icon";
 import { PageFallback } from "@/src/components/ui/page-fallback";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { StatusChip, type StatusTone } from "@/src/components/ui/status-chip";
-import actions from "@/src/components/ui/actions.module.css";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import styles from "../../professor.module.css";
@@ -25,7 +22,7 @@ const progressStatus = {
 
 export default function Page({ params }: PageProps<"/professor/progress/[courseId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Loading course progress" navigationLinks={2} />}>
+    <Suspense fallback={<PageFallback status="Loading course progress" />}>
       <ProfessorProgress params={params} />
     </Suspense>
   );
@@ -40,10 +37,6 @@ async function ProfessorProgress({ params }: Pick<PageProps<"/professor/progress
 
   return (
     <>
-      <nav aria-label="Course navigation" className={actions.actions}>
-        <Link href={PATHS.PROFESSOR.COURSE(course.version_id)} className={text.textLink}><Icon name="arrow-left" size={16} />Back to course</Link>
-        <Link href={PATHS.PROFESSOR.HOME} className={text.textLink}>Your courses</Link>
-      </nav>
       <PageHeader title="Course progress" description={course.title} />
       <section aria-labelledby="enrollment-summary-heading" className={styles.header}>
         <h2 id="enrollment-summary-heading" className={text.label}>Enrollment summary</h2>

@@ -5,7 +5,7 @@ import { Link } from "@/src/components/ui/navigation-link";
 import { navigateAssessment } from "../actions/navigate-attempt";
 import { submitAssessment } from "../actions/submit-attempt";
 import { CourseActionFeedback } from "@/src/features/courses/shared/components/course-action-form";
-import { Feedback } from "@/src/components/ui/feedback";
+import { ActionToast, useToast } from "@/src/components/ui/toast";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import { Button } from "@/src/components/ui/button";
 import { SubmitButton } from "@/src/components/ui/submit-button";
@@ -35,7 +35,7 @@ async function moveAttempt(_previous: NavigationState, form: FormData): Promise<
 function NavigationFeedback({ state }: { state: NavigationState }) {
   if (state.failure) return <CourseActionFeedback state={state.failure} />;
   if (!state.message) return null;
-  return <div className="phase-one-error-summary"><Feedback kind="error" focus>{state.message}</Feedback></div>;
+  return <ActionToast result={state} message={state.message} tone="error" />;
 }
 
 function StepHeading({ title }: { title: string }) {
@@ -133,7 +133,13 @@ export function AttemptReview({ attemptId, answerRevision, questions }: {
   questions: ReadonlyArray<{ id: string; answered: boolean }>;
 }) {
   const [state, move, moving] = useActionState(moveAttempt, {});
-  const [submission, submit, submitting] = useActionState(submitAssessment, { status: "idle" });
+  const showToast = useToast();
+  const [submission, submit, submitting] = useActionState(async (previous: CourseActionState, form: FormData): Promise<CourseActionState> => {
+    const result = await submitAssessment(previous, form);
+    if (result.status !== "success") return result;
+    showToast(result.message, "success");
+    return { status: "idle" };
+  }, { status: "idle" });
   const pending = moving || submitting;
   const blocked = pending || state.failure?.code === "STALE_REVISION" ||
     (submission.status === "error" && submission.code === "STALE_REVISION");

@@ -35,6 +35,16 @@ test("FR-AUTH-03 requires the owner-enrolled authenticator before opening the ad
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Administrator home" })).toBeVisible();
     await page.setViewportSize({ width: 375, height: 800 });
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("link", { name: "Profile settings" }).click();
+    await expect(page).toHaveURL(/\/admin\/settings\/profile$/);
+    await expect(page.getByRole("definition").filter({ hasText: /^admin$/ })).toBeVisible();
+    const changePassword = page.getByRole("button", { name: "Change password" });
+    await changePassword.click();
+    await expect(page.getByRole("dialog", { name: "Change password" }).getByLabel("Current password")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(changePassword).toBeFocused();
+    await page.goto("/admin");
     await page.getByRole("link", { name: "Review applications" }).click();
     const openApplication = page.getByRole("link", { name: `Open application for ${runId} Applicant` });
     await expect(openApplication).toBeVisible();

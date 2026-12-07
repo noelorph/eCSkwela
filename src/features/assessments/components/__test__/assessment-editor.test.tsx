@@ -28,6 +28,15 @@ test("FR-ASSESS-01 restores the saved answer for a true/false question", () => {
     <AssessmentEditor fields={fields} onSelect={() => {}} onChange={() => {}} topicalChoices={[]} lessonChoices={[]} />,
   );
 
+  for (const name of ["Question authoring", "Question outline", "Answer key and feedback", "Assessment policies"]) {
+    expect(html).toContain(name);
+  }
+  const outlineButton = html.match(/<button[^>]*aria-describedby="question-status-[^"]+"[^>]*>.*?<\/button>/)?.[0];
+  expect(outlineButton).toContain("Can every bug be caught by a unit test?");
+  expect(outlineButton).not.toContain("aria-label=");
+  expect(outlineButton).not.toContain("Complete");
+  expect(html).toMatch(/<\/button><span id="question-status-[^"]+"[^>]*>Complete<\/span>/);
+
   const answerSelect = html.match(/<select id="correct-option"[^>]*>.*?<\/select>/)?.[0];
   expect(answerSelect).toContain('selected="">False</option>');
 });

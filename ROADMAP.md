@@ -12,7 +12,7 @@ Check off an outcome when its linked evidence meets the applicable acceptance cr
 
 **Milestone:** Each role can securely access its part of the application.
 
-The owner approved Phase 1 closeout on November 21. Hosted fixtures covered account journeys and test-project mail. The Phase 1 demo release gate passed and packaged `eb1f2bd`. Actual demo mail, verification of the later checkout for release, and prototype-wide accessibility evidence remain open. Administrator factor reset remains unavailable under the owner's recovery decision. See the [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md), [email evidence](OPEN_ITEMS.md#oi-003), and [MFA recovery decision](OPEN_ITEMS.md#oi-004).
+The owner approved Phase 1 closeout on November 21. Hosted fixtures covered account journeys and test-project mail. Actual demo mail, release verification, and prototype-wide accessibility evidence remain open. Administrator factor reset remains unavailable under the owner's recovery decision. See the [Phase 1 verification](.planning/phases/01-foundation-and-access/01-VERIFICATION.md), [email evidence](OPEN_ITEMS.md#oi-003), and [MFA recovery decision](OPEN_ITEMS.md#oi-004).
 
 - [ ] Development and isolated test environments are reproducible; automated checks run. ([Tooling](OPEN_ITEMS.md#oi-013), [setup](OPEN_ITEMS.md#oi-022), [hosted readiness](OPEN_ITEMS.md#oi-023))
 - [ ] Initial database records and role/ownership protections work. ([Database](OPEN_ITEMS.md#oi-014))
@@ -32,7 +32,7 @@ The Phase 2 fixture journeys verified manual authoring, versioned grading, diagn
 
 **Milestone:** Professors can use private video and imported documents with recoverable processing.
 
-The private media, document extraction, provenance and worker flows passed isolated fixture checks. Plan 03-07 awaits reference and human verification. The review fixes cover aggregate file intake and storage, extraction admission and fair dispatch, and correction retries. See the [Phase 3 evidence](.planning/phases/03-files-and-processing/03-07-SUMMARY.md), [file intake](OPEN_ITEMS.md#oi-016), [queue](OPEN_ITEMS.md#oi-019), and [review retry](OPEN_ITEMS.md#oi-020) items.
+The private media, document extraction, provenance and worker flows passed isolated fixture checks. Plan 03-07 awaits reference and human verification. Extraction admission and fair dispatch are implemented in source. Hosted release and reference verification, aggregate file intake and storage, and correction retries remain open. See the [Phase 3 evidence](.planning/phases/03-files-and-processing/03-07-SUMMARY.md), [file intake](OPEN_ITEMS.md#oi-016), [queue](OPEN_ITEMS.md#oi-019), and [review retry](OPEN_ITEMS.md#oi-020) items.
 
 - [ ] Private video playback, seeking, captions/transcripts, and safe lesson rendering work. ([Assets](OPEN_ITEMS.md#oi-016), [media evidence](OPEN_ITEMS.md#oi-026))
 - [ ] Background jobs show progress and recover safely from failures and restarts. ([Worker](OPEN_ITEMS.md#oi-019))
@@ -53,7 +53,7 @@ Planning, fixture-based path validation, and spending control work can begin whe
 
 **Milestone:** The integrated prototype is checked, evaluated, and rehearsed.
 
-On November 27, the hosted Auth and schema gate passed and GitHub Actions uploaded the demo source archive for `0fa1cfe`. The later `17f8908` checkout audit found all 32 source migration IDs on both hosted targets. Deployment verification, integrated app and worker rehearsal, reference measurements, and evaluation remain pending. See the [release run](https://github.com/noelorph/eCSkwela/actions/runs/45942329384), [release setup](OPEN_ITEMS.md#oi-022), and [technical evidence](OPEN_ITEMS.md#oi-024).
+Deployment verification, integrated app and worker rehearsal, reference measurements, and evaluation remain pending. See the [recorded migration checks](OPEN_ITEMS.md#oi-014), [source package and release status](OPEN_ITEMS.md#oi-022), and [technical evidence](OPEN_ITEMS.md#oi-024).
 
 - [ ] All role journeys and critical security, grading, history, and recovery checks pass. ([Technical evidence](OPEN_ITEMS.md#oi-024))
 - [ ] Performance, accessibility, and mobile checks are recorded. ([Performance](OPEN_ITEMS.md#oi-028), [accessibility](OPEN_ITEMS.md#oi-029))

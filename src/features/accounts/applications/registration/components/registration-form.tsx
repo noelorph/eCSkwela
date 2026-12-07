@@ -3,6 +3,7 @@
 import { Button } from "@/src/components/ui/button";
 import { clearSensitiveFieldsOnHide } from "@/src/components/ui/clear-sensitive-fields";
 import { Field } from "@/src/components/ui/field";
+import { useActionToast } from "@/src/components/ui/toast";
 import { ErrorSummary } from "@/src/components/ui/error-summary";
 import { formClasses as form } from "@/src/components/ui/field";
 import { useActionState, useState } from "react";
@@ -22,10 +23,11 @@ export function RegistrationForm() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"student" | "professor" | "">("");
   const roleError = result.fields?.requestedRole;
+  useActionToast(result, result.fields ? undefined : result.message, "error");
 
   return (
     <form action={action} ref={clearSensitiveFieldsOnHide} className={form.form}>
-      {result.message && <ErrorSummary focus fields={fieldLinks.filter(({ key }) => result.fields?.[key])}>
+      {result.fields && <ErrorSummary focus fields={fieldLinks.filter(({ key }) => result.fields?.[key])}>
         {result.message}
       </ErrorSummary>}
       <Field id="registration-full-name" label="Full name" name="full_name" autoComplete="name"

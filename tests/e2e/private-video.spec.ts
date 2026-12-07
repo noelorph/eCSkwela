@@ -1,3 +1,4 @@
+import { openEditorCompanion } from "../support/course-authoring-ui";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
@@ -6,7 +7,6 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
-import { submitAndCheckPending } from "../support/pending-request";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestReadiness, assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hosted-project";
 import { removeFixtureCourses } from "../support/phase-02-course-cleanup";
@@ -36,17 +36,17 @@ async function signIn(page: Page, email: string, password: string, role: "profes
 
 async function saveDraft(page: Page) {
   const save = button(page, "Save draft");
+  const saved = page.getByRole("status").filter({ hasText: /^Draft saved\.$/ });
+  if (await saved.isVisible()) {
+    await page.getByRole("button", { name: "Dismiss notification" }).click();
+    await expect(saved).toHaveCount(0);
+  }
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(save).toBeDisabled();
-  await expect(page.getByRole("status").filter({ hasText: /^Draft saved\.$/ })).toBeVisible({ timeout: 25_000 });
+  await expect(saved).toBeVisible({ timeout: 25_000 });
 }
 
-async function saveAssessment(page: Page) {
-  await button(page, "Save assessment").click();
-  await expect(page.getByRole("status").filter({ hasText: /^Assessment saved\.$/ }))
-    .toBeVisible({ timeout: 25_000 });
-}
+
 
 async function uploadSelection(input: Locator, runId: string, name: string, mimeType: string) {
   await input.setInputFiles({ name: `${runId}-${name}`, mimeType, buffer: await readFile(`${mediaFixture}/${name}`) });
@@ -150,43 +150,47 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         const create = button(page, "Create course");
         await expect(create).toHaveCount(1);
         await create.press("Enter");
-        const format = page.getByRole("dialog", { name: "Choose course format" });
+        const format = page.getByRole("dialog", { name: "Create course draft" });
         await expect(format).toBeVisible();
-        await expect(format.getByRole("button", { name: "Text", exact: true })).toBeVisible();
+        await expect(format.getByLabel("Course format", { exact: true })).toHaveValue("text");
         await page.keyboard.press("Escape");
         await expect(create).toBeFocused();
         await create.press("Enter");
-        const video = format.getByRole("button", { name: "Video", exact: true });
-        await submitAndCheckPending(page, video, "Creating video course", async () => {
-          const text = format.getByRole("button", { name: "Text", exact: true });
-          await expect(format).toBeVisible();
-          await expect(text).toBeDisabled();
-          await expect(text.locator(".action-spinner")).toHaveCount(0);
-          await expect(page.getByRole("button", { name: "Create course", exact: true, includeHidden: true })
-            .locator(".action-spinner")).toHaveCount(0);
-        });
+        await format.getByLabel("Working title", { exact: true }).fill(title);
+        const courseFormat = format.getByLabel("Course format", { exact: true });
+        await courseFormat.selectOption("video");
+        const submit = format.getByRole("button", { name: "Create draft", exact: true });
+        await format.getByLabel("Course summary", { exact: true }).fill("Observe a colour change and listen for a change in pitch.");
+        await submit.click();
+        await button(page, "Save draft").click();
         await expect(page).toHaveURL(editorPath);
-
-        await page.getByLabel("Course title", { exact: true }).fill(title);
-        await page.getByLabel("Course summary", { exact: true }).fill("Observe a colour change and listen for a change in pitch.");
+        await tab(page, "Lessons").click();
         await page.getByLabel("Lesson title", { exact: true }).fill(lesson);
-        await expect(page.getByLabel("Lesson Markdown", { exact: true })).toHaveCount(0);
+        await expect(page.getByRole("textbox", { name: "Lesson content", exact: true })).toHaveCount(0);
         await expect(page.getByRole("region", { name: "Import document", exact: true })).toHaveCount(0);
         await saveDraft(page);
 
         await tab(page, "Review").click();
         await expect(button(page, "Publish")).toBeDisabled();
         await expect(button(page, "Confirm course review")).toBeDisabled();
-        for (const [label, input] of [
-          ["Add MP4 video", mp4], ["Add WebVTT captions", captions], ["Write descriptive transcript", transcriptInput],
+        for (const [label, id, name, input] of [
+          ["Add MP4 video", "lesson-video", "MP4 video", mp4],
+          ["Add WebVTT captions", "lesson-caption", "WebVTT captions", captions],
+          ["Write descriptive transcript", "lesson-transcript", "Descriptive transcript", transcriptInput],
         ] as const) {
-          await button(page, label).click();
+          await openEditorCompanion(page.getByRole("tabpanel", { name: "Review", exact: true }), "Publication checklist");
+          await button(page, label).press("Enter");
+          const control = page.locator(`[id="${id}"]`);
+          await expect(control).toHaveCount(1);
+          await expect(page.locator(`label[for="${id}"]`)).toHaveCount(1);
+          await expect(control).toHaveAccessibleName(name);
           await expect(input).toBeFocused();
           await tab(page, "Review").click();
         }
         await page.getByLabel("Required or optional", { exact: true }).selectOption("true");
         await page.getByRole("checkbox", { name: prerequisite.title, exact: true }).check();
         await saveDraft(page);
+        await openEditorCompanion(page.getByRole("tabpanel", { name: "Review", exact: true }), "Publication checklist");
         await button(page, "Set assessment policies and confirm assessment review").click();
         await expect(button(page, "Add assessment")).toBeFocused();
       });
@@ -210,9 +214,9 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         await uploadSelection(mp4, runId, "signal-1.mp4", "video/mp4");
         await expect(page.getByRole("status").filter({ hasText: /Selected\. Save draft to upload and attach/ })).toHaveCount(2);
         await tab(page, "Review").click();
-        await expect(page.getByRole("dialog", { name: "Unsaved changes" })).toBeVisible();
-        await button(page, "Stay here").click();
-        await expect(tab(page, "Review")).toBeFocused();
+        await expect(page.getByRole("tabpanel", { name: "Review" })).toBeVisible();
+        await tab(page, "Lessons").click();
+        await expect(page.getByRole("status").filter({ hasText: /Selected\. Save draft to upload and attach/ })).toHaveCount(2);
         await expect(preview).toHaveCount(0);
         await saveDraft(page);
         await expect(preview).toBeVisible();
@@ -234,10 +238,11 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         await page.getByLabel("Correct option", { exact: true }).selectOption("one");
         await page.getByLabel("Explanation", { exact: true }).fill("The pitch changes two seconds into the clip.");
         await page.getByRole("checkbox", { name: lesson, exact: true }).check();
-        await saveAssessment(page);
+        await saveDraft(page);
         await expect(button(page, "Confirm assessment review")).toBeDisabled();
         await tab(page, "Review").click();
         await expect(button(page, "Publish")).toBeDisabled();
+        await openEditorCompanion(page.getByRole("tabpanel", { name: "Review", exact: true }), "Publication checklist");
         await button(page, "Set assessment policies").click();
         await expect(page.locator("#assessment-policies")).toBeFocused();
 
@@ -245,7 +250,7 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         await page.getByLabel("Attempt limit", { exact: true }).fill("1");
         await page.getByLabel("Feedback timing", { exact: true }).selectOption("immediate");
         await page.getByLabel("Required or optional", { exact: true }).selectOption("true");
-        await saveAssessment(page);
+        await saveDraft(page);
         await expect(button(page, "Confirm assessment review")).toBeEnabled();
         await button(page, "Confirm assessment review").click();
         await expect(page.getByText("Assessment review confirmed.", { exact: true })).toBeVisible();

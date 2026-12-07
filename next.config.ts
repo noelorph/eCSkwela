@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    serverActions: { bodySizeLimit: "4mb" },
   },
   logging: {
     incomingRequests: { ignore: [/^\/auth\/(?:confirm|recovery)(?:\/|\?|$)/] },

@@ -4,13 +4,13 @@ import { Field } from "@/src/components/ui/field";
 import { VideoLesson } from "@/src/features/learning/study/components/video-lesson";
 import { formClasses } from "@/src/components/ui/field";
 import { useDelayedPending } from "@/src/components/ui/pending-status";
+import type { SelectedMedia } from "./course-working-copy";
 
 const mediaTypes = { video: "video/mp4", caption: "text/vtt" } as const;
 export type LessonMedia = keyof typeof mediaTypes;
 
 export interface PendingLessonMedia {
   file: File;
-  uploadedId?: string;
   error?: string;
 }
 
@@ -64,12 +64,14 @@ interface SavedVideoLesson {
 }
 
 export function VideoLessonEditor({
-  title, transcript, savedLesson, files, saving, onTitleChange, onTranscriptChange, onSelect,
+  title, transcript, savedLesson, files, selections, needsFirstSave, saving, onTitleChange, onTranscriptChange, onSelect,
 }: {
   title: string;
   transcript: string;
   savedLesson?: SavedVideoLesson;
   files?: Partial<Record<LessonMedia, PendingLessonMedia>>;
+  selections?: SelectedMedia;
+  needsFirstSave: boolean;
   saving: boolean;
   onTitleChange: (title: string) => void;
   onTranscriptChange: (transcript: string) => void;
@@ -83,6 +85,7 @@ export function VideoLessonEditor({
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         {(["video", "caption"] as const).map((kind) => {
           const file = files?.[kind];
+          const selection = selections?.[kind];
           const id = `lesson-${kind}`;
           const saved = kind === "video" ? savedLesson?.video_file_id : savedLesson?.caption_file_id;
           return (
@@ -90,7 +93,7 @@ export function VideoLessonEditor({
               <Field id={id} type="file" label={kind === "video" ? "MP4 video" : "WebVTT captions"}
                 accept={kind === "video" ? ".mp4,video/mp4" : ".vtt,text/vtt"}
                 hint={kind === "video" ? "MP4 up to 25 MiB." : "WebVTT (.vtt) with timed captions."}
-                error={file?.error} aria-describedby={`${id}-status`}
+                error={file?.error} aria-describedby={`${id}-status`} disabled={needsFirstSave}
                 className="min-h-11 min-w-0 max-w-full"
                 onChange={(event) => {
                   const selected = event.currentTarget.files?.[0];
@@ -100,8 +103,10 @@ export function VideoLessonEditor({
                   }
                 }} />
               <p id={`${id}-status`} className="text-sm text-muted-foreground [overflow-wrap:anywhere]" role="status">
-                {file
-                  ? `${file.file.name} · ${file.uploadedId ? "Uploaded. Save draft to attach." : showUploadProgress ? "Uploading with this draft" : "Selected. Save draft to upload and attach."}`
+                {needsFirstSave ? "Save draft to add lesson files." : selection
+                  ? `${selection.name} · ${selection.uploadedId ? "Uploaded. Save draft to attach." : file
+                    ? showUploadProgress ? "Uploading with this draft" : "Selected. Save draft to upload and attach."
+                    : "Select this file again to attach it to this lesson."}`
                   : saved ? "Saved to this lesson." : "No file saved."}
               </p>
             </div>

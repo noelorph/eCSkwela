@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import type { z } from "zod";
+import { useActionToast, useToast } from "@/src/components/ui/toast";
 import { buttonClass } from "@/src/components/ui/button";
 import { PendingSpinner } from "@/src/components/ui/pending-spinner";
 import { PendingStatus, useDelayedPending } from "@/src/components/ui/pending-status";
@@ -19,12 +20,14 @@ import type { ImportRequestError } from "../api/read-import-request-error";
 import {
   getImportDocumentFormat, IMPORT_DOCUMENT_ACCEPT, IMPORT_UPLOAD_ERROR, uploadImportDocument,
 } from "../api/upload-import-document";
-import { ImportTrouble, ImportWarnings } from "./import-feedback";
+import { ImportRecovery, ImportWarnings } from "./import-feedback";
 import {
   ImportReview, type ImportCorrections, type ImportReviewIntent, type ImportSourceReference, type UseImportSource,
 } from "./import-review";
 
 type Admission = z.infer<typeof startImportInput>;
+type StatusTrouble = ImportStatusError & { needsSignIn?: boolean };
+type ActionTrouble = ImportRequestError & { guidance?: string };
 type DeferredLatest = "new-import" | "review-changed";
 type TrackedImport = {
   jobId: string;
@@ -62,7 +65,7 @@ function moveFocusIfNeeded(from: HTMLElement | null, to: HTMLElement | null) {
 }
 
 export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
-  sourceConflictId, sourceToUpdate, onUseSource, isSavingDraft }: {
+  sourceConflictId, sourceToUpdate, onUseSource, isSavingDraft, beginAdmission, endAdmission }: {
   draftId: string;
   draftRevision: number;
   initialImport: CourseImport | ImportError | null;
@@ -71,9 +74,13 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   sourceToUpdate?: ImportSourceReference;
   onUseSource: UseImportSource;
   isSavingDraft: boolean;
+  beginAdmission: () => boolean;
+  endAdmission: () => void;
 }) {
   const headingId = useId();
   const fileId = useId();
+  const showToast = useToast();
+  const pollingOutage = useRef(false);
   const statusRegion = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const recheckButton = useRef<HTMLButtonElement>(null);
@@ -85,7 +92,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   const [tracked, setTracked] = useState<TrackedImport | null>(
     initialImport && "job" in initialImport ? trackImport(initialImport) : null,
   );
-  const [statusError, setStatusError] = useState<ImportStatusError | null>(
+  const [statusError, setStatusError] = useState<StatusTrouble | null>(
     initialImport && "status" in initialImport ? { trouble: initialImport, requiresRecheck: false } : null,
   );
   const [deferredLatest, setDeferredLatest] = useState<DeferredLatest | null>(null);
@@ -93,12 +100,14 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   const starting = busy === "uploading" || busy === "queuing";
   const showStartProgress = useDelayedPending(starting);
   const [reviewPending, setReviewPending] = useState<ImportReviewIntent | null>(null);
-  const [error, setError] = useState<ImportRequestError | null>(null);
+  const [error, setError] = useState<ActionTrouble | null>(null);
   const [isRechecking, setIsRechecking] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<ImportRequestError | null>(null);
   const [edits, setEdits] = useState<ImportCorrections>({});
   const [refreshedSourceConflict, setRefreshedSourceConflict] = useState<string>();
+  useActionToast(error, error?.fileError ? undefined : error?.message, "error");
+  useActionToast(downloadError, downloadError?.message, "error");
   const { jobId, snapshot, fileId: originalId } = tracked ?? {};
   const state = snapshot?.job.state ?? (tracked ? "queued" : null);
   const isActive = state === "queued" || state === "running";
@@ -106,14 +115,14 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   const hasEdits = Object.keys(edits).length > 0;
   const isMutating = Boolean(busy || reviewPending);
   const needsSourceRefresh = Boolean(sourceConflictId && refreshedSourceConflict !== sourceConflictId);
-  const canStart = Boolean(file) && !isMutating && !isActive && !requiresRecheck &&
+  const canStart = Boolean(file) && !isSavingDraft && !isMutating && !isActive && !requiresRecheck &&
     !hasEdits && !deferredLatest && !isDownloading;
   const failure = snapshot?.job.failure_code;
   const review = snapshot?.review;
   const offersRetry = failure === "temporary_failure" || failure === "timed_out" ||
     failure === "stale_draft" || failure === "cancelled";
   const offersReplacement = failure === "invalid_input" || failure === "unreadable";
-  const canRetry = offersRetry && !isMutating && !requiresRecheck && !hasEdits && !deferredLatest && !isDownloading;
+  const canRetry = offersRetry && !isSavingDraft && !isMutating && !requiresRecheck && !hasEdits && !deferredLatest && !isDownloading;
   const deferLatest = useEffectEvent((latest: CourseImport | null): DeferredLatest | null => {
     if (!hasEdits) return null;
     if (latest?.job.id !== jobId) return "new-import";
@@ -154,10 +163,17 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
         );
         if (request.signal.aborted || !isAvailable() || !canReceiveStatus()) return;
         if (result.status === "unavailable") {
-          done = checkingLatest || checkingManually || result.requiresRecheck;
+          const manual = checkingManually;
+          done = checkingLatest || manual || result.requiresRecheck;
           if (done) moveFocusIfNeeded(cancelButton.current, statusRegion.current);
-          setStatusError({ trouble: result.trouble, requiresRecheck: done });
+          if (!pollingOutage.current || manual) showToast(result.trouble.message, "error");
+          pollingOutage.current = true;
+          const requiresRecheck = done;
+          setStatusError((previous) => !manual && previous?.requiresRecheck === requiresRecheck && previous.needsSignIn === result.requiresRecheck
+            ? previous
+            : { trouble: result.trouble, requiresRecheck, needsSignIn: result.requiresRecheck });
         } else {
+          pollingOutage.current = false;
           const { latest } = result;
           const pendingLatest = checkingLatest ? deferLatest(latest) : null;
           if (checkingLatest) {
@@ -223,17 +239,18 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       window.removeEventListener("offline", updatePolling);
     };
   }, [deferredLatest, draftId, hasEdits, isActive, isMutating, isRechecking, isVisible, jobId,
-    needsSourceRefresh, requiresRecheck, sourceConflictId]);
+    needsSourceRefresh, requiresRecheck, showToast, sourceConflictId]);
 
   async function cancelImport(button: HTMLButtonElement) {
     if (!jobId || !isActive || requiresRecheck || busy) return;
-    const message = "Cancellation could not be confirmed. Check the import status and try again if it is still active.";
+    const message = "Cancellation could not be confirmed.";
+    const guidance = "Check the import status before trying cancellation again.";
     setBusy("cancelling");
     setError(null);
     try {
       const result = await cancelCourseImport({ jobId });
       if (result.status === "error") {
-        setError(result.code === "UNAVAILABLE" ? { ...result, message } : result);
+        setError(result.code === "UNAVAILABLE" ? { ...result, message, guidance } : result);
         return;
       }
       const latest = result.import;
@@ -244,27 +261,30 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       setTracked((current) => current?.jobId === jobId && !isTerminal(current.snapshot)
         ? trackImport(latest) : current);
       setStatusError(null);
+      if (latest.job.failure_code === "cancelled") showToast("Import cancelled.", "success");
+      else showToast("The import already finished.", "neutral");
     } catch {
-      setError({ message });
+      setError({ message, guidance });
     } finally {
       setBusy(null);
     }
   }
 
   async function retryImport(button: HTMLButtonElement) {
-    if (!jobId || !originalId || !canRetry) return;
+    if (!jobId || !originalId || !canRetry || !beginAdmission()) return;
     const message = "The retry could not be confirmed. Select Retry import again to check the same request.";
-    // A lost response can still have committed admission for this exact request.
-    const request = retryRequest.current?.jobId === jobId ? retryRequest.current
-      : { jobId, draftId, draftRevision, fileId: originalId, requestKey: crypto.randomUUID() };
-    retryRequest.current = request;
+    const guidance = "Retrying will recheck the same request.";
     setBusy("retrying");
     setError(null);
     try {
+      // A lost response can still have committed admission for this exact request.
+      const request = retryRequest.current?.jobId === jobId ? retryRequest.current
+        : { jobId, draftId, draftRevision, fileId: originalId, requestKey: crypto.randomUUID() };
+      retryRequest.current = request;
       const result = await retryCourseImport(request);
       if (result.status === "error") {
         if (result.code !== "UNAVAILABLE") retryRequest.current = null;
-        setError(result.code === "UNAVAILABLE" ? { ...result, message } : result);
+        setError(result.code === "UNAVAILABLE" ? { ...result, message, guidance } : result);
         return;
       }
       retryRequest.current = null;
@@ -272,10 +292,12 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       setTracked({ jobId: result.jobId, fileId: originalId, snapshot: null });
       setStatusError(null);
       setDownloadError(null);
+      showToast("Import retry queued.", "success");
     } catch {
-      setError({ message });
+      setError({ message, guidance });
     } finally {
       setBusy(null);
+      endAdmission();
     }
   }
 
@@ -295,6 +317,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       link.href = objectUrl;
       link.download = filename;
       link.click();
+      showToast("Original download started.", "neutral");
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
     } catch {
       setDownloadError({ message: IMPORT_DOWNLOAD_ERROR });
@@ -310,9 +333,10 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
     setError(null);
     const format = getImportDocumentFormat(file);
     if (!format) {
-      setError({ message: "Choose a nonempty PDF, DOCX, or PPTX file up to 10 MiB." });
+      setError({ message: "Invalid document.", fileError: "Choose a nonempty PDF, DOCX, or PPTX file up to 10 MiB." });
       return;
     }
+    if (!beginAdmission()) return;
 
     let request = admission;
     setBusy(request ? "queuing" : "uploading");
@@ -330,7 +354,10 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       }
       const result = await startCourseImport(request);
       if (result.status === "error") {
-        setError(result);
+        setError(result.code === "UNAVAILABLE" ? {
+          ...result,
+          guidance: "Select Start import again to check the same request using the saved upload.",
+        } : result);
         return;
       }
       retryRequest.current = null;
@@ -340,12 +367,15 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       setFile(null);
       setAdmission(null);
       form.reset();
+      showToast("Import queued.", "success");
     } catch {
-      setError({ message: request
-        ? "Queue admission could not be confirmed. Select Start import again to check the same request."
-        : IMPORT_UPLOAD_ERROR });
+      setError(request ? {
+        message: "Queue admission could not be confirmed. Select Start import again to check the same request.",
+        guidance: "Starting this import again will recheck the saved upload.",
+      } : { message: IMPORT_UPLOAD_ERROR });
     } finally {
       setBusy(null);
+      endAdmission();
     }
   }
 
@@ -353,7 +383,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
     <section aria-labelledby={headingId} className="mt-6 grid min-w-0 gap-4 border-t border-border-strong pt-5">
       <h2 id={headingId} className="text-xl font-semibold">Import document</h2>
       <form className={formClasses.form} onSubmit={submit}>
-        <Field id={fileId} label="Document file" hint="PDF, DOCX, or PPTX, up to 10 MiB."
+        <Field id={fileId} label="Document file" error={error?.fileError} announceError hint="PDF, DOCX, or PPTX, up to 10 MiB."
           type="file" accept={IMPORT_DOCUMENT_ACCEPT}
           className="min-w-0 file:me-2 file:font-semibold file:text-primary"
           aria-disabled={Boolean(busy)}
@@ -376,7 +406,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
           </p>}
         </div>
       </form>
-      {error && <ImportTrouble trouble={error} />}
+      {error && <ImportRecovery trouble={error} guidance={error.guidance} />}
       <div ref={statusRegion} tabIndex={-1} role="status" aria-atomic="true">
         {starting ? showStartProgress && (busy === "uploading"
           ? "Sending the document to the server"
@@ -396,7 +426,9 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
           </div>
         )}
       </div>
-      {statusError && <ImportTrouble trouble={statusError.trouble} />}
+      {statusError && <ImportRecovery trouble={statusError.trouble} guidance={statusError.needsSignIn
+        ? "Sign in again with the professor account that started this import, then recheck its status."
+        : requiresRecheck ? "Recheck the import to retrieve its current state." : "Last known status shown while reconnecting."} />}
       {requiresRecheck && <div>
         <button ref={recheckButton} type="button" aria-disabled={isRechecking} data-variant="secondary"
           className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => setIsRechecking(true)}>
@@ -443,7 +475,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       </div>
       <PendingStatus message={busy === "cancelling" ? "Cancelling import" : busy === "retrying" ? "Retrying import" :
         isDownloading ? "Downloading original" : undefined} />
-      {downloadError && <ImportTrouble trouble={downloadError} />}
+      {downloadError && <ImportRecovery trouble={downloadError} />}
       {review && (review.outcome === "succeeded" || failure === "unreadable") && (
         <ImportReview key={review.id} review={review} draftRevision={draftRevision} edits={edits} setEdits={setEdits}
           regionRef={reviewRegion} pending={reviewPending} setPending={setReviewPending}

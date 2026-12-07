@@ -7,10 +7,11 @@ import type { CourseActionState } from "@/src/features/courses/shared/types/acti
 import { Button, buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
 import { Dialog, DialogActions } from "@/src/components/ui/dialog";
+import { useToast } from "@/src/components/ui/toast";
 import { Icon } from "@/src/components/ui/icon";
 import styles from "./delete-draft-dialog.module.css";
 
-export function DeleteDraftDialog({ action, fields, heading, warning, actionLabel, pendingMessage, menuLabel, disabled, onOpen, onDeleted }: {
+export function DeleteDraftDialog({ action, fields, heading, warning, actionLabel, pendingMessage, menuLabel, disabled, onDeleted }: {
   action: (previous: CourseActionState, form: FormData) => Promise<CourseActionState>;
   fields: Record<string, string | number>;
   heading: string;
@@ -19,13 +20,13 @@ export function DeleteDraftDialog({ action, fields, heading, warning, actionLabe
   pendingMessage: string;
   menuLabel?: string;
   disabled?: boolean;
-  onOpen?: () => void;
-  onDeleted: (message: string) => void;
+  onDeleted: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const showToast = useToast();
   const [confirmation, setConfirmation] = useState({ fields, heading, warning });
   const [showError, setShowError] = useState(false);
   const [state, submit, pending] = useActionState(async (previous: CourseActionState, form: FormData) => {
@@ -33,7 +34,8 @@ export function DeleteDraftDialog({ action, fields, heading, warning, actionLabe
     if (result.status === "success") {
       opener.current = null;
       dialog.current?.close();
-      onDeleted(result.message);
+      onDeleted();
+      showToast(result.message, "success");
     } else {
       setShowError(true);
     }
@@ -45,7 +47,6 @@ export function DeleteDraftDialog({ action, fields, heading, warning, actionLabe
     flushSync(() => {
       setConfirmation({ fields, heading, warning });
       setShowError(false);
-      onOpen?.();
     });
     dialog.current?.showModal();
     cancel.current?.focus();

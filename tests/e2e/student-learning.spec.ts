@@ -35,7 +35,7 @@ test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after sig
       await card.getByRole("button", { name: `Save course (${course.title})`, exact: true }).click();
       await expect(card.getByRole("button", { name: `Remove from saved courses (${course.title})`, exact: true })).toBeVisible();
       await expect(card.getByText("Enrolled", { exact: true })).toHaveCount(0);
-      await link("Student home").click();
+      await link("Home").click();
       await link("Saved courses").click();
       await expect(heading("Saved courses")).toBeVisible();
       await expect(link(course.title)).toBeVisible();
@@ -126,7 +126,8 @@ test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after sig
         .toHaveAttribute("href", `${coursePath}/learn?lesson=${practice.id}`);
       await expectAccessiblePage(page);
 
-      await link("Back to course").click();
+      await page.goBack();
+      await expect(page).toHaveURL(coursePath);
       await link("Continue learning").click();
       await expect(page).toHaveURL(new RegExp(`${coursePath}/learn\\?lesson=${practice.id}$`));
       await expect(heading(practice.title)).toBeVisible();
