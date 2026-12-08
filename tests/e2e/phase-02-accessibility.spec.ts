@@ -1,3 +1,4 @@
+import { assessmentActionMessages, observeBrowserAction } from "../support/observe-browser-action";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { z } from "zod";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
@@ -88,9 +89,43 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
       await expect(panel).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(panel.getByRole("button", { name: "Add assessment", exact: true })).toBeFocused();
-      await page.keyboard.press("Enter");
       const assessmentTitle = panel.getByLabel("Assessment title", { exact: true });
-      await expect(assessmentTitle).toBeFocused();
+      await observeBrowserAction(page, "keyboard-create-assessment", async () => {
+        await page.keyboard.press("Enter");
+        await expect(assessmentTitle).toBeFocused();
+      }, async (confirmed) => {
+        const [course, savedAssessments] = await Promise.all([
+          owner.client.from("course_versions").select("draft_revision").eq("id", versionId).single(),
+          owner.client.from("assessment_versions").select("id, draft_revision")
+            .eq("course_version_id", versionId),
+        ]);
+        const titleVisible = await assessmentTitle.isVisible();
+        const titleFocused = titleVisible && await assessmentTitle
+          .evaluate((node) => node === document.activeElement, undefined, { timeout: 250 }).catch(() => false);
+        const recovery = !confirmed ? await page.evaluate((id) => {
+          try {
+            return JSON.parse(sessionStorage.getItem(`ecskwela:assessment-creation:${id}`) ?? "null");
+          } catch {
+            return null;
+          }
+        }, versionId).catch(() => null) : null;
+        const pendingCreate = z.object({ requestKey: z.uuid(), revision: z.number().int() }).safeParse(recovery).data;
+        let titleAfterReload: boolean | undefined;
+        if (!confirmed && savedAssessments.data?.length) {
+          try {
+            await page.reload({ timeout: 5_000 });
+            await assessments.click({ timeout: 2_000 });
+            titleAfterReload = await assessmentTitle.isVisible();
+          } catch {
+            titleAfterReload = false;
+          }
+        }
+        return {
+          courseRevision: course.data?.draft_revision, courseReadError: course.error?.code,
+          assessments: savedAssessments.data, assessmentReadError: savedAssessments.error?.code,
+          titleVisible, titleFocused, titleAfterReload, pendingCreate,
+        };
+      }, { create: true, messages: assessmentActionMessages });
       await assessmentTitle.fill("Accessibility fixture assessment");
       await panel.getByLabel("Question prompt", { exact: true }).fill(
         "When a long error message is shown after a calculation, how can you reproduce the behaviour and verify that the revised program handles the same input?",
@@ -278,34 +313,44 @@ test("NFR-UX-01 student studies and completes a course at 320px and 200% zoom", 
 
 test("NFR-UX-01 diagnostic unavailable, overview, question, review, and result states stay accessible", async ({ page }) => {
   await withCourseAuthoringFixtures(async ({
-    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, createDiagnosticDraft, setDiagnosticAvailability,
   }) => {
     const student = await createAccount("accessibility-diagnostic", "student");
     await signIn(page, student.email, password, "student");
     const back = page.getByRole("link", { name: "Back to dashboard", exact: true });
     const start = page.getByRole("button", { name: "Start diagnostic", exact: true });
 
+    await commissionDiagnostic();
     await test.step("Check the unavailable message and the reviewed fixture overview", async () => {
       await page.getByRole("link", { name: "Diagnostic", exact: true }).press("Enter");
       await expect(page.getByRole("region", { name: "Unavailable", exact: true })).toBeVisible();
       await expectResponsiveAccessibility(page, back);
 
       const topic = await createTopic();
-      await commissionDiagnostic();
-      const diagnostic = await publishDiagnosticFixture(owner.client, `${runId} Accessibility diagnostic fixture`, topic);
+      const diagnostic = await publishDiagnosticFixture(owner.client, `${runId} Accessibility diagnostic fixture`, topic, await createDiagnosticDraft());
       await setDiagnosticAvailability(diagnostic.id);
       await page.reload();
       await expect(page.getByRole("heading", { level: 1, name: "Diagnostic", exact: true })).toBeFocused();
       await expect(page.getByRole("region", { name: "Computer science foundations", exact: true })).toBeVisible();
       await expectResponsiveAccessibility(page, start);
-      await start.press("Enter");
+      const question = page.getByRole("heading", { name: "Question 1 of 3", exact: true });
+      await observeBrowserAction(page, "diagnostic-accessibility-start", async () => {
+        await start.press("Enter");
+        await expect(question).toBeFocused();
+      }, async (confirmed) => {
+        const observedAt = performance.now();
+        const focused = confirmed || await expect(question).toBeFocused({ timeout: 5_000 }).then(() => true, () => false);
+        const focusAfterAssertionMs = !confirmed && focused ? Math.round(performance.now() - observedAt) : undefined;
+        const attempt = await student.client.from("assessment_attempts").select("id")
+          .eq("assessment_version_id", diagnostic.id).maybeSingle();
+        return { focused, focusAfterAssertionMs, attemptStarted: !!attempt.data, readError: attempt.error?.code };
+      }, { messages: ["Checking account access…", "Learning workspace unavailable"] });
     });
 
     await test.step("Identify unanswered questions, complete the diagnostic and revisit the latest result", async () => {
       const reviewAnswers = page.getByRole("button", { name: "Review answers", exact: true });
       const submit = page.getByRole("button", { name: "Submit answers", exact: true });
       const editFirst = page.getByRole("button", { name: "Edit question 1", exact: true });
-      await expect(page.getByRole("heading", { name: "Question 1 of 3", exact: true })).toBeFocused();
       await expectResponsiveAccessibility(page, reviewAnswers);
       await reviewAnswers.press("Enter");
       await expect(page.getByRole("heading", { name: "Review answers", exact: true })).toBeFocused();

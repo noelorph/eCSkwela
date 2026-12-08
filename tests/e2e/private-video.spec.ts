@@ -1,3 +1,4 @@
+import { observeBrowserAction } from "../support/observe-browser-action";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
@@ -29,8 +30,24 @@ async function signIn(page: Page, email: string, password: string, role: "profes
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await button(page, "Sign in").click();
-  await expect(page).toHaveURL(new RegExp(`/${role}$`));
+  const destination = new RegExp(`/${role}$`);
+  await observeBrowserAction(page, `private-video-${role}-sign-in`, async () => {
+    await button(page, "Sign in").click();
+    await expect(page).toHaveURL(destination);
+  }, async (confirmed) => {
+    if (confirmed) return { redirected: true };
+    const started = performance.now();
+    const redirected = await page.waitForURL(destination, { timeout: 5_000 }).then(() => true, () => false);
+    return { redirected, lateRedirectMs: redirected ? Math.round(performance.now() - started) : undefined };
+  }, {
+    credentialForm: true,
+    pending: button(page, "Signing in…"),
+    messages: [
+      "Sign-in failed. Check your email and password.",
+      "Sign-in is temporarily unavailable. Try again in a moment.",
+      "Enter a valid email and password.",
+    ],
+  });
 }
 
 async function saveDraft(page: Page) {
@@ -119,13 +136,13 @@ async function removeVideoFixtures(runId: string, owner: { id: string; email: st
 test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions and retains ordered text", async ({ page, browser, baseURL }) => {
   test.setTimeout(360_000);
   await withCourseAuthoringFixtures(async ({
-    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, createDiagnosticDraft, setDiagnosticAvailability,
   }) => {
     const olderStudent = await createAccount("video-original-student", "student");
     const newerStudent = await createAccount("video-revision-student", "student");
     const prerequisite = await publishStudentCourse(owner.client, `${runId}-Text prerequisite`);
     await commissionDiagnostic();
-    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic`, await createTopic());
+    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic`, await createTopic(), await createDiagnosticDraft());
     await setDiagnosticAvailability(diagnostic.id);
     const olderContext = await browser.newContext({ baseURL });
     const newerContext = await browser.newContext({ baseURL });

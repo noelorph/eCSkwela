@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { promisify } from "node:util";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
@@ -12,11 +10,16 @@ import {
   createFixtureRunId,
   createFixtureUser,
   deleteFixtureUser,
-  isRunOwnedFixture,
 } from "./hosted-project";
 import { removeFixtureCourses } from "./phase-02-course-cleanup";
 
-const execFileAsync = promisify(execFile);
+import { runHostedTestSql } from "./hosted-test-sql";
+import { sharedDiagnosticFixture } from "./shared-diagnostic-fixture";
+
+async function runFixtureSql(statement: string): Promise<void> {
+  await assertHostedTestReadiness();
+  await runHostedTestSql(statement, "--yes");
+}
 
 interface AuthoringIdentity {
   id: string;
@@ -30,6 +33,7 @@ interface AuthoringFixtures {
   owner: AuthoringIdentity;
   createAccount: (label: string, role: "professor" | "student") => Promise<AuthoringIdentity>;
   createTopic: () => Promise<string>;
+  createDiagnosticDraft: ReturnType<typeof sharedDiagnosticFixture>["createDraft"];
   commissionDiagnostic: () => Promise<string>;
   setDiagnosticAvailability: (versionId: string | null) => Promise<void>;
   publishIncompleteDiagnostic: () => Promise<void>;
@@ -49,9 +53,9 @@ export async function withCourseAuthoringFixtures(
   const topicSlug = `${runId}-authoring-topic`;
   const failures: unknown[] = [];
   const professorIds: string[] = [];
-  let ownerId: string | undefined;
+  const studentIds: string[] = [];
+  let diagnostic: ReturnType<typeof sharedDiagnosticFixture> | undefined;
   let topicRequested = false;
-  let diagnosticId: string | undefined;
 
   async function fixture(label: string, role?: "professor" | "student"): Promise<AuthoringIdentity> {
     const email = `${runId}-${label}@example.com`;
@@ -66,15 +70,6 @@ export async function withCourseAuthoringFixtures(
     const signedIn = await client.auth.signInWithPassword({ email, password });
     if (signedIn.error || signedIn.data.user.id !== id) throw new Error("Could not sign in the authoring fixture.");
     return { id, email, client };
-  }
-
-  async function runFixtureSql(sql: string): Promise<void> {
-    await assertHostedTestReadiness();
-    // Callers interpolate validated fixture IDs or literal fixture values.
-    const project = new URL(origin).hostname.split(".")[0];
-    await execFileAsync(process.env.ECSKWELA_TEST_SUPABASE_CLI || "supabase",
-      ["db", "query", `--remote=${project}`, "--yes", sql],
-      { env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 30_000 });
   }
 
   try {
@@ -102,11 +97,13 @@ export async function withCourseAuthoringFixtures(
         throw new Error("Could not approve the authoring fixture account.");
       }
       if (role === "professor") professorIds.push(applicant.id);
+      else studentIds.push(applicant.id);
       return applicant;
     }
 
     const owner = await createAccount("owner", "professor");
-    ownerId = owner.id;
+    const shared = sharedDiagnosticFixture(runId, owner.id, owner.client);
+    diagnostic = shared;
     await runTest({
       runId,
       password,
@@ -119,27 +116,14 @@ export async function withCourseAuthoringFixtures(
         `);
         return topicId;
       },
-      async commissionDiagnostic() {
-        if (diagnosticId || !isRunOwnedFixture(runId, owner.email.split("@")[0])) {
-          throw new Error("Diagnostic setup requires a single assessment identity and a run-owned professor.");
-        }
-        diagnosticId = randomUUID();
-        await runFixtureSql(`
-          do $fixture_diagnostic$
-          begin
-            if not exists (select 1 from auth.users where id = '${owner.id}' and starts_with(email, '${runId}-')) then
-              raise exception 'Diagnostic author is outside the active test run';
-            end if;
-            insert into public.assessments (id, purpose, author_id)
-            values ('${diagnosticId}', 'diagnostic', '${owner.id}');
-          end
-          $fixture_diagnostic$;
-        `);
-        return diagnosticId;
-      },
+      commissionDiagnostic: shared.commission,
+      createDiagnosticDraft: shared.createDraft,
       async setDiagnosticAvailability(versionId) {
-        if (!diagnosticId) throw new Error("Commission a diagnostic for this fixture run first.");
-        const expected = versionId === null ? "null" : `'${z.uuid().parse(versionId)}'`;
+        const diagnosticId = shared.commissionedId();
+        if (versionId !== null && shared.isRetainedVersion(z.uuid().parse(versionId))) {
+          throw new Error("A retained diagnostic version cannot be enabled by a fixture.");
+        }
+        const expected = versionId === null ? "null" : `'${versionId}'`;
         await runFixtureSql(`
           do $fixture_diagnostic_availability$
           begin
@@ -152,29 +136,30 @@ export async function withCourseAuthoringFixtures(
         `);
       },
       async publishIncompleteDiagnostic() {
-        if (!diagnosticId) throw new Error("Commission a diagnostic for this fixture run first.");
+        const diagnosticId = shared.commissionedId();
+        const versionId = randomUUID();
+        shared.versions.add(versionId);
         // Simulate a legacy publication that omitted an individual question's topic mapping.
         await runFixtureSql(`
           do $fixture_incomplete_diagnostic$
-          declare version_id uuid;
           begin
             perform 1 from public.assessments a join auth.users u on u.id = a.author_id
             where a.id = '${diagnosticId}' and a.author_id = '${owner.id}' and a.purpose = 'diagnostic'
               and starts_with(u.email, '${runId}-') for update of a;
             if not found then raise exception 'Diagnostic is outside the active test run'; end if;
-            insert into public.assessment_versions (assessment_id, purpose, version_number, title, policy,
+            insert into public.assessment_versions (id, assessment_id, purpose, version_number, title, policy,
               reviewed_revision, reviewed_by, reviewed_at, published_by, published_at)
-            select '${diagnosticId}', 'diagnostic', max(version_number) + 1, '${runId}-Legacy diagnostic fixture',
+            select '${versionId}', '${diagnosticId}', 'diagnostic', coalesce(max(version_number), 0) + 1, '${runId}-Legacy diagnostic fixture',
               '{"version":1,"feedback":"never"}', 1, '${owner.id}', now(), '${owner.id}', now()
-            from public.assessment_versions where assessment_id = '${diagnosticId}' returning id into version_id;
+            from public.assessment_versions where assessment_id = '${diagnosticId}';
             with mapped as (
               insert into public.questions (assessment_version_id, position, type, prompt)
-              values (version_id, 1, 'true_false', 'Mapped legacy fixture question') returning id
+              values ('${versionId}', 1, 'true_false', 'Mapped legacy fixture question') returning id
             )
             insert into public.question_topics (question_id, topic_id)
             select mapped.id, t.id from mapped join public.topics t on t.id = '${topicId}' and t.slug = '${topicSlug}';
             insert into public.questions (assessment_version_id, position, type, prompt)
-            values (version_id, 2, 'true_false', 'Unmapped legacy fixture question');
+            values ('${versionId}', 2, 'true_false', 'Unmapped legacy fixture question');
           end
           $fixture_incomplete_diagnostic$;
         `);
@@ -230,44 +215,12 @@ export async function withCourseAuthoringFixtures(
         failures.push(error);
       }
     }
-    let diagnosticRemoved = !diagnosticId;
-    if (diagnosticId && ownerId) {
-      try {
-        await runFixtureSql(`
-          do $fixture_diagnostic_cleanup$
-          declare
-            versions uuid[];
-          begin
-            perform 1 from public.assessments
-            where id = '${diagnosticId}' and author_id = '${ownerId}' and purpose = 'diagnostic'
-              and exists (select 1 from auth.users where id = '${ownerId}' and starts_with(email, '${runId}-'))
-            for update;
-            if not found then return; end if;
-
-            select coalesce(array_agg(id), '{}'::uuid[]) into versions
-            from public.assessment_versions where assessment_id = '${diagnosticId}';
-
-            if exists (
-              select 1 from public.assessment_attempts a
-              where a.assessment_version_id = any(versions) and not exists (
-                select 1 from auth.users where id = a.student_id and starts_with(email, '${runId}-')
-              )
-            ) then raise exception 'Diagnostic has attempts outside the active test run'; end if;
-
-            delete from public.attempt_answers r using public.assessment_attempts a
-              where r.attempt_id = a.id and a.assessment_version_id = any(versions);
-            delete from public.attempt_topic_results r using public.assessment_attempts a
-              where r.attempt_id = a.id and a.assessment_version_id = any(versions);
-            delete from public.assessment_attempts where assessment_version_id = any(versions);
-            delete from public.assessment_versions where id = any(versions);
-            delete from public.assessments where id = '${diagnosticId}';
-          end
-          $fixture_diagnostic_cleanup$;
-        `);
-        diagnosticRemoved = true;
-      } catch (error) {
-        failures.push(error);
-      }
+    let diagnosticRemoved = true;
+    try {
+      await diagnostic?.cleanup(studentIds);
+    } catch (error) {
+      diagnosticRemoved = false;
+      failures.push(error);
     }
     if (coursesRemoved && diagnosticRemoved) {
       if (topicRequested) {
@@ -279,6 +232,13 @@ export async function withCourseAuthoringFixtures(
       }
       const results = await Promise.allSettled(ids.map((id) => deleteFixtureUser(runId, id)));
       for (const result of results) if (result.status === "rejected") failures.push(result.reason);
+    }
+    if (diagnosticRemoved) {
+      try {
+        await diagnostic?.release();
+      } catch (error) {
+        failures.push(error);
+      }
     }
   }
   if (failures.length === 1) throw failures[0];

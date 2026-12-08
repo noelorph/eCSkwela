@@ -1,3 +1,4 @@
+import { observeBrowserAction } from "../support/observe-browser-action";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
@@ -32,8 +33,32 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
-  await expect(page).toHaveURL(/\/professor$/);
+  await observeBrowserAction(page, "pdf-sign-in", async () => {
+    await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await expect(page).toHaveURL(/\/professor$/);
+  }, async (confirmed) => {
+    const destination = () => {
+      const path = new URL(page.url()).pathname;
+      return ["/professor", "/sign-in", "/student", "/account/status"].includes(path) ? path : "other";
+    };
+    const atAssertion = destination();
+    if (confirmed || atAssertion !== "/sign-in") return { atAssertion };
+    const started = performance.now();
+    const redirected = await page.waitForURL(/\/professor$/, { timeout: 5_000 }).then(() => true, () => false);
+    return {
+      atAssertion,
+      afterObservation: destination(),
+      lateRedirectMs: redirected ? Math.round(performance.now() - started) : undefined,
+    };
+  }, {
+    credentialForm: true,
+    pending: page.getByRole("button", { name: "Signing in…", exact: true }),
+    messages: [
+      "Sign-in failed. Check your email and password.",
+      "Sign-in is temporarily unavailable. Try again in a moment.",
+      "Enter a valid email and password.",
+    ],
+  });
 }
 
 async function authoringQueueCount(): Promise<number> {

@@ -21,7 +21,7 @@ const attemptIdentity = (page: Page) => z.uuid().parse(new URL(page.url()).pathn
 test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise place in a diagnostic retake", async ({ page, browser, baseURL }) => {
   test.setTimeout(240_000);
   await withCourseAuthoringFixtures(async ({
-    runId, password, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+    runId, password, owner, createAccount, createTopic, commissionDiagnostic, createDiagnosticDraft, setDiagnosticAvailability,
   }) => {
     const student = await createAccount("diagnostic-student", "student");
     const other = await createAccount("diagnostic-other", "student");
@@ -32,6 +32,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
     const select = (page: Page, option: "True" | "False") => page.getByRole("radio", { name: option, exact: true }).check();
     const review = (page: Page) => button(page, "Review answers").click();
 
+    await commissionDiagnostic();
     await test.step("Show the unavailable route before a reviewed fixture exists", async () => {
       await signIn(page, student.email, password);
       await link(page, "Diagnostic").click();
@@ -41,8 +42,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
       await expect(page).toHaveURL(/\/student$/);
     });
 
-    await commissionDiagnostic();
-    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic fixture`, topic);
+    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic fixture`, topic, await createDiagnosticDraft());
     await test.step("Keep the reviewed publication unavailable until database activation", async () => {
       await page.goto("/student/diagnostic");
       await expect(heading(page, "Unavailable")).toBeVisible();
@@ -144,7 +144,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
         await signIn(stale, other.email, password);
         await link(stale, "Diagnostic").click();
         await expect(button(stale, "Start diagnostic")).toBeEnabled();
-        await publishDiagnosticFixture(owner.client, `${runId}-Revised diagnostic fixture`, topic);
+        await publishDiagnosticFixture(owner.client, `${runId}-Revised diagnostic fixture`, topic, await createDiagnosticDraft());
         await button(stale, "Start diagnostic").click();
         await expect(stale.getByText("The diagnostic has changed. Reload its overview to try again.")).toBeVisible();
 

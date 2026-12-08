@@ -5,17 +5,18 @@ import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration } from "../support/hosted-project";
+import { readSharedDiagnosticSnapshot } from "../support/shared-diagnostic-fixture";
 import { fixtureRow, publishDiagnosticFixture } from "../support/student-learning-fixtures";
 
 test("FR-DIAG-02/03 applies the diagnostic start hold without blocking a pinned attempt", async () => {
   await withCourseAuthoringFixtures(async ({
-    runId, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability, publishIncompleteDiagnostic,
+    runId, owner, createAccount, createTopic, commissionDiagnostic, createDiagnosticDraft, setDiagnosticAvailability, publishIncompleteDiagnostic,
   }) => {
     const student = await createAccount("diagnostic-student", "student");
     const other = await createAccount("diagnostic-other", "student");
     const topicId = await createTopic();
     const assessmentId = await commissionDiagnostic();
-    const version = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic fixture`, topicId);
+    const version = await publishDiagnosticFixture(owner.client, `${runId}-Diagnostic fixture`, topicId, await createDiagnosticDraft());
     const start = (versionId: string) => student.client.rpc("start_assessment_attempt", { p_version_id: versionId });
     const overview = () => student.client.rpc("student_diagnostic_overview");
     const blocked = { data: null, error: { code: "55000" } };
@@ -46,7 +47,7 @@ test("FR-DIAG-02/03 applies the diagnostic start hold without blocking a pinned 
     expect(attempt.assessment_version_id).toBe(version.id);
     expect((await student.client.rpc("assessment_author_keys", { p_version_id: version.id })).error?.code).toBe("42501");
 
-    const latest = await publishDiagnosticFixture(owner.client, `${runId}-Revised diagnostic fixture`, topicId);
+    const latest = await publishDiagnosticFixture(owner.client, `${runId}-Revised diagnostic fixture`, topicId, await createDiagnosticDraft());
     expect(await overview()).toMatchObject({ data: [{ id: latest.id, question_count: 3, topics: [topic] }], error: null });
     expect(await other.client.rpc("start_assessment_attempt", { p_version_id: version.id }))
       .toMatchObject({ status: 409, data: null, error: { code: "PT409" } });
@@ -68,3 +69,28 @@ test("FR-DIAG-02/03 applies the diagnostic start hold without blocking a pinned 
     expect(await start(version.id)).toMatchObject({ data: attempt, error: null });
   });
 }, 120_000);
+
+test("FR-DIAG-02/03 restores retained diagnostic evidence after an interrupted fixture and a repeat run", async () => {
+  const before = await readSharedDiagnosticSnapshot();
+  const interrupted = new Error("Deliberate failure after diagnostic attempt start");
+  async function startFixtureAttempt(fail: boolean): Promise<void> {
+    await withCourseAuthoringFixtures(async ({
+      runId, owner, createAccount, createTopic, commissionDiagnostic, createDiagnosticDraft, setDiagnosticAvailability,
+    }) => {
+      const student = await createAccount("interrupted-diagnostic-student", "student");
+      await commissionDiagnostic();
+      const version = await publishDiagnosticFixture(
+        owner.client, `${runId}-Interrupted diagnostic`, await createTopic(), await createDiagnosticDraft(),
+      );
+      await setDiagnosticAvailability(version.id);
+      const attempt = await student.client.rpc("start_assessment_attempt", { p_version_id: version.id });
+      expect(attempt).toMatchObject({ error: null, data: { assessment_version_id: version.id } });
+      if (fail) throw interrupted;
+    });
+  }
+
+  await expect(startFixtureAttempt(true)).rejects.toBe(interrupted);
+  expect(await readSharedDiagnosticSnapshot()).toEqual(before);
+  await startFixtureAttempt(false);
+  expect(await readSharedDiagnosticSnapshot()).toEqual(before);
+}, 180_000);

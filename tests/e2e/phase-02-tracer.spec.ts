@@ -1,3 +1,4 @@
+import { assessmentActionMessages, observeBrowserAction } from "../support/observe-browser-action";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
@@ -63,8 +64,9 @@ test("FR-ASSESS-04 preserves the exact passing percentage through author edits a
     });
     expect(seeded.ok).toBe(true);
     const readStoredThreshold = () => owner.client.from("assessment_versions")
-      .select("title, policy, exact:policy->>passing_percentage").eq("id", assessment.id).single();
-    expect(await readStoredThreshold()).toMatchObject({ error: null, data: { exact: threshold } });
+      .select("title, draft_revision, policy, exact:policy->>passing_percentage").eq("id", assessment.id).single();
+    const before = await readStoredThreshold();
+    expect(before).toMatchObject({ error: null, data: { exact: threshold } });
 
     await signIn(page, owner.email, password, "professor");
     await page.goto(`/professor/courses/${courseDraft.id}`);
@@ -72,8 +74,17 @@ test("FR-ASSESS-04 preserves the exact passing percentage through author edits a
     const input = page.getByLabel("Passing percentage", { exact: true });
     await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
     await page.getByLabel("Assessment title", { exact: true }).fill(savedTitle);
-    await page.getByRole("button", { name: "Save assessment", exact: true }).click();
-    await expect(page.getByText("Assessment saved.", { exact: true })).toBeVisible();
+    await observeBrowserAction(page, "save-exact-assessment-title", async () => {
+      await page.getByRole("button", { name: "Save assessment", exact: true }).click();
+      await expect(page.getByText("Assessment saved.", { exact: true })).toBeVisible();
+    }, async () => {
+      const current = await readStoredThreshold();
+      return {
+        beforeRevision: before.data?.draft_revision, revision: current.data?.draft_revision,
+        titleSaved: current.data?.title === savedTitle, exactThreshold: current.data?.exact,
+        readError: current.error?.code,
+      };
+    }, { messages: assessmentActionMessages });
     await page.reload();
     await page.getByRole("tab", { name: "Assessments", exact: true }).click();
     await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
@@ -246,17 +257,37 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       const threshold = professorPage.getByLabel("Passing percentage", { exact: true });
       await threshold.fill("100.000000000000001");
       const saveAssessment = professorPage.getByRole("button", { name: "Save assessment", exact: true });
-      await saveAssessment.click();
-      await expect(professorPage.getByRole("alert").filter({
-        hasText: "Check the assessment, answer options and policy fields.",
-      })).toBeVisible();
+      const readPolicy = () => professor.client.from("assessment_versions")
+        .select("draft_revision, title, required_for_completion, exact:policy->>passing_percentage, policy")
+        .eq("course_version_id", versionId).single();
+      const before = await readPolicy();
+      const inspectPolicy = async () => {
+        const current = await readPolicy();
+        return {
+          beforeRevision: before.data?.draft_revision, revision: current.data?.draft_revision,
+          exactThreshold: current.data?.exact, titleSaved: current.data?.title === "Review the lesson",
+          otherFieldsUnchanged: current.data?.required_for_completion === before.data?.required_for_completion
+            && JSON.stringify(current.data?.policy) === JSON.stringify(before.data?.policy),
+          readError: current.error?.code,
+        };
+      };
+      await observeBrowserAction(professorPage, "reject-percentage-above-100", async () => {
+        await saveAssessment.click();
+        await expect(professorPage.getByRole("alert").filter({
+          hasText: "Check the assessment, answer options and policy fields.",
+        })).toBeVisible();
+      }, inspectPolicy, { messages: assessmentActionMessages });
       await expect(threshold).toHaveValue("100.000000000000001");
       await threshold.fill("1e-400");
-      await saveAssessment.click();
-      await expect(professorPage.getByText("Assessment saved.", { exact: true })).toBeVisible();
+      await observeBrowserAction(professorPage, "save-subnormal-percentage", async () => {
+        await saveAssessment.click();
+        await expect(professorPage.getByText("Assessment saved.", { exact: true })).toBeVisible();
+      }, inspectPolicy, { messages: assessmentActionMessages });
+      const subnormal = `0.${"0".repeat(399)}1`;
+      expect(await readPolicy()).toMatchObject({ error: null, data: { exact: subnormal } });
       await professorPage.reload();
       await professorPage.getByRole("tab", { name: "Assessments", exact: true }).click();
-      await expect(threshold).toHaveValue(`0.${"0".repeat(399)}1`);
+      await expect(threshold).toHaveValue(subnormal);
       await threshold.fill("1e-16384");
       await saveAssessment.click();
       await expect(threshold).toHaveAttribute("aria-invalid", "true");

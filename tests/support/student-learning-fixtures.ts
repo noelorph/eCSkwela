@@ -80,8 +80,7 @@ export async function publishStudentCourse(
   };
 }
 
-export async function publishDiagnosticFixture(client: FixtureClient, title: string, topicId: string) {
-  const draft = fixtureRow(await client.rpc("create_diagnostic_draft"), draftSchema);
+export async function publishDiagnosticFixture(client: FixtureClient, title: string, topicId: string, draft: z.infer<typeof draftSchema>) {
   const questions = Array.from({ length: 3 }, (_, index) => ({
     id: randomUUID(),
     type: "true_false",

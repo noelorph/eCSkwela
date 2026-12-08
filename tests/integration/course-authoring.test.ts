@@ -22,7 +22,7 @@ function revisionArgs(draft: z.infer<typeof revision>) {
 }
 
 test("FR-COURSE-06 and FR-ASSESS-01 require meaningful learning content for review and first publication", async () => {
-  await withCourseAuthoringFixtures(async ({ runId, owner, createTopic, commissionDiagnostic, markPreviouslyReviewed }) => {
+  await withCourseAuthoringFixtures(async ({ runId, owner, createTopic, commissionDiagnostic, createDiagnosticDraft, markPreviouslyReviewed }) => {
     const { client } = owner;
     const blank = "\t\n\u00a0\ufeff";
     const body = `${blank}## Practice\n\n${"Read this worked example. ".repeat(10)}${blank}`;
@@ -124,7 +124,7 @@ test("FR-COURSE-06 and FR-ASSESS-01 require meaningful learning content for revi
 
     const topicId = await createTopic();
     await commissionDiagnostic();
-    const newDiagnostic = saved(await client.rpc("create_diagnostic_draft"), revision);
+    const newDiagnostic = await createDiagnosticDraft();
     const diagnosticQuestion = { ...makeQuestion(), topic_ids: [topicId] };
     const diagnosticFields = {
       title: `${blank}Foundation check`, policy: { version: 1, feedback: "immediate" }, questions: [diagnosticQuestion],
