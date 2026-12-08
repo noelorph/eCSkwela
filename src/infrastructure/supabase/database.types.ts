@@ -1008,6 +1008,8 @@ export type Database = {
         Row: {
           accepted_at: string
           active_time: string
+          ai_budget_id: string | null
+          ai_phase: string | null
           claim_expires_at: string | null
           deadline_at: string
           execution_started_at: string | null
@@ -1015,15 +1017,15 @@ export type Database = {
           failure_code: string | null
           finished_at: string | null
           id: string
-          input_draft_revision: number
+          input_draft_revision: number | null
           kind: string
           live_target_version_id: string | null
           non_ai_retry_count: number
           owner_id: string
-          queue_message_id: number
+          queue_message_id: number | null
           request_key: string
           retry_of_job_id: string | null
-          source_file_id: string
+          source_file_id: string | null
           source_kind: string | null
           started_at: string | null
           state: string
@@ -1032,6 +1034,8 @@ export type Database = {
         Insert: {
           accepted_at: string
           active_time?: string
+          ai_budget_id?: string | null
+          ai_phase?: string | null
           claim_expires_at?: string | null
           deadline_at: string
           execution_started_at?: string | null
@@ -1039,16 +1043,16 @@ export type Database = {
           failure_code?: string | null
           finished_at?: string | null
           id?: string
-          input_draft_revision: number
+          input_draft_revision?: number | null
           kind?: string
           live_target_version_id?: string | null
           non_ai_retry_count?: number
           owner_id: string
-          queue_message_id: number
+          queue_message_id?: number | null
           request_key: string
           retry_of_job_id?: string | null
-          source_file_id: string
-          source_kind?: string | null
+          source_file_id?: string | null
+          source_kind?: never
           started_at?: string | null
           state?: string
           target_version_id: string
@@ -1056,6 +1060,8 @@ export type Database = {
         Update: {
           accepted_at?: string
           active_time?: string
+          ai_budget_id?: string | null
+          ai_phase?: string | null
           claim_expires_at?: string | null
           deadline_at?: string
           execution_started_at?: string | null
@@ -1063,21 +1069,33 @@ export type Database = {
           failure_code?: string | null
           finished_at?: string | null
           id?: string
-          input_draft_revision?: number
+          input_draft_revision?: number | null
           kind?: string
           live_target_version_id?: string | null
           non_ai_retry_count?: number
           owner_id?: string
-          queue_message_id?: number
+          queue_message_id?: number | null
           request_key?: string
           retry_of_job_id?: string | null
-          source_file_id?: string
-          source_kind?: string | null
+          source_file_id?: string | null
+          source_kind?: never
           started_at?: string | null
           state?: string
           target_version_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "processing_job_retry_lineage"
+            columns: [
+              "retry_of_job_id",
+              "owner_id",
+              "kind",
+              "target_version_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "processing_jobs"
+            referencedColumns: ["id", "owner_id", "kind", "target_version_id"]
+          },
           {
             foreignKeyName: "processing_jobs_live_target_version_id_fkey"
             columns: ["live_target_version_id"]
@@ -1494,6 +1512,8 @@ export type Database = {
         Returns: {
           accepted_at: string
           active_time: string
+          ai_budget_id: string | null
+          ai_phase: string | null
           claim_expires_at: string | null
           deadline_at: string
           execution_started_at: string | null
@@ -1501,15 +1521,15 @@ export type Database = {
           failure_code: string | null
           finished_at: string | null
           id: string
-          input_draft_revision: number
+          input_draft_revision: number | null
           kind: string
           live_target_version_id: string | null
           non_ai_retry_count: number
           owner_id: string
-          queue_message_id: number
+          queue_message_id: number | null
           request_key: string
           retry_of_job_id: string | null
-          source_file_id: string
+          source_file_id: string | null
           source_kind: string | null
           started_at: string | null
           state: string
@@ -1525,6 +1545,41 @@ export type Database = {
       claim_password_recovery: {
         Args: { target_form_id: string; target_handle_digest: string }
         Returns: boolean
+      }
+      claim_paid_job: {
+        Args: { p_job_id: string }
+        Returns: {
+          accepted_at: string
+          active_time: string
+          ai_budget_id: string | null
+          ai_phase: string | null
+          claim_expires_at: string | null
+          deadline_at: string
+          execution_started_at: string | null
+          execution_token: string | null
+          failure_code: string | null
+          finished_at: string | null
+          id: string
+          input_draft_revision: number | null
+          kind: string
+          live_target_version_id: string | null
+          non_ai_retry_count: number
+          owner_id: string
+          queue_message_id: number | null
+          request_key: string
+          retry_of_job_id: string | null
+          source_file_id: string | null
+          source_kind: string | null
+          started_at: string | null
+          state: string
+          target_version_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "processing_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       confirm_lesson: {
         Args: { p_enrollment_id: string; p_lesson_id: string }
@@ -1794,6 +1849,15 @@ export type Database = {
         }
         Returns: string
       }
+      operate_ai_spending: {
+        Args: {
+          p_action: string
+          p_amount?: string
+          p_evidence?: string
+          p_job_id?: string
+        }
+        Returns: Json
+      }
       owned_lesson_sources: { Args: { p_version_id: string }; Returns: Json }
       professor_course_roster: {
         Args: { p_course_id: string }
@@ -1885,6 +1949,18 @@ export type Database = {
           form_id: string
           sealed_session: string
         }[]
+      }
+      reserve_ai_dispatch: {
+        Args: {
+          p_claim_token: string
+          p_digest: string
+          p_input: number
+          p_job_id: string
+          p_mode: string
+          p_output: number
+          p_pricing: Json
+        }
+        Returns: string
       }
       review_application_decision: {
         Args: {
@@ -2078,6 +2154,15 @@ export type Database = {
         Args: { p_course_id: string; p_saved: boolean }
         Returns: boolean
       }
+      settle_ai_dispatch: {
+        Args: {
+          p_cached_input?: number
+          p_input: number
+          p_job_id: string
+          p_output: number
+        }
+        Returns: undefined
+      }
       sign_in_access_state: { Args: never; Returns: string }
       start_assessment_attempt: {
         Args: { p_enrollment_id?: string; p_version_id: string }
@@ -2132,6 +2217,10 @@ export type Database = {
           topics: Json
         }[]
       }
+      suspend_ai_dispatch_for_credits: {
+        Args: { p_job_id: string }
+        Returns: undefined
+      }
       transition_extraction_job: {
         Args: {
           p_execution_token: string
@@ -2141,6 +2230,15 @@ export type Database = {
           p_outcome?: string
           p_segments?: Json
           p_warnings?: string[]
+        }
+        Returns: boolean
+      }
+      transition_paid_job: {
+        Args: {
+          p_claim_token: string
+          p_failure: string
+          p_job_id: string
+          p_outcome: string
         }
         Returns: boolean
       }
