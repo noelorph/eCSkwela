@@ -163,7 +163,8 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await page.getByRole("button", { name: "Course list", exact: true }).click();
       await expect(courses.getByText("Optional practice", { exact: true })).toBeVisible();
 
-      await page.reload();
+      await page.getByRole("link", { name: "Saved paths", exact: true }).click();
+      await page.getByRole("region", { name: "Saved paths" }).getByRole("link", { name: "Data Science", exact: true }).click();
       await expect(page.getByText("Saved", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "View latest preview" }).click();
       await replace.click();

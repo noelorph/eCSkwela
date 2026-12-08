@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, buttonClass } from "@/src/components/ui/button";
 import { Dialog, DialogActions } from "@/src/components/ui/dialog";
@@ -46,6 +46,16 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   const revision = displayedRevision(workspace, hasNewPreview ? latest?.id ?? null : previewId);
   const isSaved = Boolean(revision && revision.id === accepted?.id);
   const hasAlternative = Boolean(accepted && latest && accepted.id !== latest.id);
+
+  useLayoutEffect(() => {
+    const dialog = confirmDelete.current;
+    return () => {
+      // Next can retain this workspace while hidden. Reopening starts on its saved revision.
+      setPreviewId(null);
+      setShowNextPreview(null);
+      dialog?.close();
+    };
+  }, []);
 
   useRecommendationStatus(pathId, jobId, (job) => {
     setFinished(job);
