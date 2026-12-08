@@ -25,7 +25,7 @@ export function useRecommendationStatus(
   const outage = useEffectEvent(onOutage);
 
   useEffect(() => {
-    if (!jobId || pathname.toLowerCase() !== PATHS.STUDENT.PATH(pathId)) return;
+    if (!jobId || pathname?.toLowerCase() !== PATHS.STUDENT.PATH(pathId)) return;
 
     const currentJobId = jobId;
     const url = API_PATHS.RECOMMENDATIONS.JOB(pathId, currentJobId);
