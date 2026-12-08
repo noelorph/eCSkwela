@@ -1,10 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { z } from "zod";
 import { assertHostedTestReadiness, isRunOwnedFixture } from "./hosted-project";
-
-const execFileAsync = promisify(execFile);
-const TEST_PROJECT = "hoshihrcjuklyyhacktd";
+import { runHostedTestSql } from "./hosted-test-sql";
 
 export async function removeFixtureCourses(runId: string, professorId: string): Promise<void> {
   if (!isRunOwnedFixture(runId, `${runId}-cleanup`) || !z.uuid().safeParse(professorId).success) {
@@ -75,11 +71,7 @@ export async function removeFixtureCourses(runId: string, professorId: string): 
   `;
 
   try {
-    await execFileAsync(
-      process.env.ECSKWELA_TEST_SUPABASE_CLI || "supabase",
-      ["db", "query", `--remote=${TEST_PROJECT}`, "--yes", sql],
-      { env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 30_000 },
-    );
+    await runHostedTestSql(sql, "--yes");
   } catch (error) {
     throw new Error(`Could not clean run-owned courses for ${runId} and professor ${professorId}.`, { cause: error });
   }
