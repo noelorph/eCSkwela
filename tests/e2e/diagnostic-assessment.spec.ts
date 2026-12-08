@@ -2,17 +2,44 @@ import { expect, test, type Page } from "@playwright/test";
 import { z } from "zod";
 import { expectAccessiblePage } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
+import { observeBrowserAction } from "../support/observe-browser-action";
 import { withProviderCondition } from "../support/provider-failure";
 import { fixtureRow, publishDiagnosticFixture, publishStudentCourse } from "../support/student-learning-fixtures";
 
 test.use({ actionTimeout: 15_000, trace: "off", screenshot: "off", video: "off" });
 
-async function signIn(page: Page, email: string, password: string): Promise<void> {
+async function signIn(page: Page, email: string, password: string, observeFreshSignIn = false): Promise<void> {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/student$/);
+  const destination = /\/student$/;
+  const submit = async () => {
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(destination);
+  };
+  if (!observeFreshSignIn) return submit();
+
+  const alert = page.locator("form").filter({ has: page.getByLabel("Password") }).getByRole("alert");
+  await observeBrowserAction(page, "diagnostic-fresh-sign-in", submit, async (confirmed) => {
+    const alertAtAssertion = await alert.isVisible();
+    const started = performance.now();
+    const redirected = confirmed || await page.waitForURL(destination, { timeout: 5_000 }).then(() => true, () => false);
+    return {
+      cookieClearedContextReused: true,
+      redirected, lateRedirectMs: !confirmed && redirected ? Math.round(performance.now() - started) : undefined,
+      alertAtAssertion, alertAfterObservation: await alert.isVisible(),
+      onSignIn: new URL(page.url()).pathname === "/sign-in",
+    };
+  }, {
+    credentialForm: true,
+    expectedRedirect: "/student",
+    pending: page.getByRole("button", { name: "Signing in…", exact: true }),
+    messages: [
+      "Sign-in failed. Check your email and password.",
+      "Sign-in is temporarily unavailable. Try again in a moment.",
+      "Enter a valid email and password.",
+    ],
+  });
 }
 
 const attemptPath = /\/student\/attempts\/[0-9a-f-]{36}$/;
@@ -151,7 +178,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
         await setDiagnosticAvailability(null);
         await freshContext.clearCookies();
         const fresh = await freshContext.newPage();
-        await signIn(fresh, student.email, password);
+        await signIn(fresh, student.email, password, true);
         await link(fresh, "Diagnostic").click();
         await expect(heading(fresh, "Unavailable")).toBeVisible();
         await expect(link(fresh, "View latest result")).toHaveAttribute("href", `/student/attempts/${firstId}`);

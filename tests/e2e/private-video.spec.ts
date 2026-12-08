@@ -1,4 +1,3 @@
-import { observeBrowserAction } from "../support/observe-browser-action";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
@@ -6,9 +5,11 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
+import { STALE_ANSWERS_MESSAGE } from "@/src/features/assessments/actions/attempt-messages";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestReadiness, assertHostedTestConfiguration, isRunOwnedFixture } from "../support/hosted-project";
+import { observeBrowserAction } from "../support/observe-browser-action";
 import { removeFixtureCourses } from "../support/phase-02-course-cleanup";
 import { publishDiagnosticFixture, publishStudentCourse } from "../support/student-learning-fixtures";
 
@@ -339,8 +340,41 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         const attemptId = z.uuid().parse(new URL(older.url()).pathname.split("/").at(-1));
         await older.getByRole("radio", { name: correct, exact: true }).check();
         await button(older, "Review answers").click();
-        await button(older, "Submit answers").click();
-        await expect(older.getByText("Passed", { exact: true })).toBeVisible();
+        const passed = older.getByText("Passed", { exact: true });
+        await observeBrowserAction(older, "private-video-submit-assessment", async () => {
+          await button(older, "Submit answers").click();
+          await expect(passed).toBeVisible();
+        }, async (confirmed) => {
+          const started = performance.now();
+          const showedPassed = confirmed || await passed.waitFor({ timeout: 5_000 }).then(() => true, () => false);
+          const latePassedMs = !confirmed && showedPassed ? Math.round(performance.now() - started) : undefined;
+          const [stored, answers] = await Promise.all([
+            olderStudent.client.from("assessment_attempts")
+              .select("passed, correct_count, question_count, submitted_at").eq("id", attemptId)
+              .abortSignal(AbortSignal.timeout(5_000)).maybeSingle(),
+            olderStudent.client.from("attempt_answers").select("attempt_id", { count: "exact", head: true })
+              .eq("attempt_id", attemptId).abortSignal(AbortSignal.timeout(5_000)),
+          ]);
+          return {
+            context: "diagnostic-in-progress", onAttempt: attemptPath.test(new URL(older.url()).pathname),
+            reviewVisible: await heading(older, "Review answers").isVisible(), showedPassed, latePassedMs,
+            attemptRead: stored.error ? "failed" : stored.data ? "present" : "missing",
+            submitted: stored.data ? stored.data.submitted_at !== null : undefined,
+            passed: stored.data?.passed, correctCount: stored.data?.correct_count, questionCount: stored.data?.question_count,
+            answerRead: answers.error ? "failed" : "read", answerCount: answers.count,
+          };
+        }, {
+          pending: older.getByRole("status").filter({ hasText: /^Submitting answers…$/ }),
+          messages: [
+            "Assessment submitted.",
+            "Answer every question before submitting the assessment.",
+            STALE_ANSWERS_MESSAGE,
+            "Sign in with an approved account to continue.",
+            "This account cannot perform that action.",
+            "You do not have access to this record.",
+            "The request could not be confirmed. Reload to check your saved work.",
+          ],
+        });
         const attempt = await olderStudent.client.from("assessment_attempts")
           .select("enrollment_id, course_version_id, passed").eq("id", attemptId).single();
         expect(attempt).toMatchObject({ error: null, data: {
