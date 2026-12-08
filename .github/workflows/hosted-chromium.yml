@@ -39,7 +39,7 @@ jobs:
           version: 3.2.0
 
       - name: Install Chromium
-        run: npm exec --no -- playwright install --with-deps chromium
+        run: npm exec --no -- playwright install --with-deps --only-shell chromium
 
       - name: Run hosted Chromium
         env:
