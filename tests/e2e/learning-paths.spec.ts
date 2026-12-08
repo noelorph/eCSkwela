@@ -107,14 +107,19 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       const message = page.getByLabel("Message", { exact: true });
       const conversation = page.getByRole("log", { name: "Path conversation" });
       async function send(value: string) {
+        const sent = conversation.getByText(value, { exact: true });
+        const previousCount = await sent.count();
+        const submit = page.getByRole("button", { name: "Send", exact: true });
         await message.fill(value);
-        await page.getByRole("button", { name: "Send", exact: true }).press("Enter");
+        await expect(submit).toBeEnabled();
+        await submit.press("Enter");
+        await expect(sent).toHaveCount(previousCount + 1);
       }
 
       await send(goal);
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
       await submitAssessment(diagnostic.id, diagnostic.questions, completedFoundations.diagnosticAnswers);
       const enrollment = fixtureRow(await student.client.rpc("enroll_in_course", {
         p_course_id: foundations.course_id, p_expected_version_id: foundations.id,
@@ -133,6 +138,8 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await send(goal);
       const firstJobUrl = (await jobPoll).url();
       const accept = page.getByRole("button", { name: "Accept path", exact: true });
+      const pathPreview = page.getByRole("region", { name: "Data Science", exact: true });
+      const savedStatus = pathPreview.getByText("Saved", { exact: true });
       await expect(accept).toBeVisible({ timeout: 65_000 });
       const firstPath = page.url();
       await page.getByRole("button", { name: "Path diagram", exact: true }).press("Enter");
@@ -149,7 +156,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
       await page.getByRole("link", { name: "Continue preview" }).click();
       await accept.click();
-      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(savedStatus).toBeVisible();
 
       await page.getByLabel("Interest", { exact: true }).fill("Practice Python for data analysis");
       await page.getByRole("button", { name: "Save interest", exact: true }).click();
@@ -160,17 +167,19 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       const replace = page.getByRole("button", { name: "Replace saved path", exact: true });
       await expect(replace).toBeVisible({ timeout: 65_000 });
       await page.getByRole("button", { name: "Path diagram", exact: true }).click();
-      await page.getByRole("button", { name: /Python Foundations for Data Analysis/ }).click();
-      await expect(page.getByText("Optional practice", { exact: true })).toBeVisible();
+      const diagram = pathPreview.getByRole("group", { name: "Course diagram", exact: true });
+      await diagram.getByRole("button", { name: `1. ${foundations.title}`, exact: true }).press("Enter");
+      const selectedCourse = pathPreview.getByRole("region", { name: "Selected course", exact: true });
+      await expect(selectedCourse.getByText("Optional practice", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Course list", exact: true }).click();
       await expect(courses.getByText("Optional practice", { exact: true })).toBeVisible();
 
       await page.getByRole("link", { name: "Saved paths", exact: true }).click();
       await page.getByRole("region", { name: "Saved paths" }).getByRole("link", { name: "Data Science", exact: true }).click();
-      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(savedStatus).toBeVisible();
       await page.getByRole("button", { name: "View latest preview" }).click();
       await replace.click();
-      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(savedStatus).toBeVisible();
       await page.reload();
       await expect(conversation.getByText("I would like a Python refresher", { exact: true })).toBeVisible();
       await expectAccessiblePage(page);
@@ -181,7 +190,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await replace.click();
       await expect(page.getByRole("button", { name: "Request fresh preview" })).toBeVisible();
       await page.getByRole("button", { name: "View saved path" }).click();
-      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(savedStatus).toBeVisible();
       await page.getByRole("button", { name: "Course list", exact: true }).click();
       await expect(courses.getByRole("listitem").filter({ hasText: exploration.title })).toContainText("Unavailable");
       await courses.getByRole("link", { name: exploration.title, exact: true }).click();

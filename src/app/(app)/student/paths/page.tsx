@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { Link } from "@/src/components/ui/navigation-link";
@@ -17,6 +18,7 @@ export default function Page() {
 }
 
 async function PathIndex() {
+  await connection();
   const result = await readPathWorkspaceIndex();
   if (result.status === "unavailable") return <AccessUnavailable />;
   if (result.status !== "ready") notFound();

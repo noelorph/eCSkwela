@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { ButtonLink } from "@/src/components/ui/button";
@@ -16,6 +17,7 @@ export default function Page({ params }: PageProps<"/student/paths/[pathId]">) {
 }
 
 async function LearningPath({ params }: Pick<PageProps<"/student/paths/[pathId]">, "params">) {
+  await connection();
   const result = await readPathWorkspace((await params).pathId);
   if (result.status === "unavailable") return <AccessUnavailable />;
   if (result.status !== "ready") notFound();
