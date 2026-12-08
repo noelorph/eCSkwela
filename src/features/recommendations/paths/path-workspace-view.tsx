@@ -20,7 +20,7 @@ import { type FinishedJob, useRecommendationStatus } from "./use-recommendation-
 import styles from "./path-workspace.module.css";
 
 export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
-  const { id: pathId, title, turns, accepted, latest, pendingJobId } = workspace;
+  const { id: pathId, title, turns, accepted, latest, latestJob, diagnosticRequired } = workspace;
   const router = useRouter();
   const toast = useToast();
   const id = useId();
@@ -33,14 +33,14 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   const [view, setView] = useState<"list" | "diagram">("diagram");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [showNextPreview, setShowNextPreview] = useState<{ previousId: string | null } | null>(null);
-  const [queued, setQueued] = useState<{ id: string; previousRevisionId: string | null } | null>(null);
-  const [finished, setFinished] = useState<FinishedJob | null>(null);
+  const [queued, setQueued] = useState<{ id: string; previousRevisionId: string | null; requestText: string } | null>(null);
+  const [finished, setFinished] = useState<(FinishedJob & { requestText: string | undefined }) | null>(null);
   const [outage, setOutage] = useState(false);
-  const [diagnostic, setDiagnostic] = useState<string | null>(null);
+  const [diagnostic, setDiagnostic] = useState(false);
   const [stale, setStale] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const currentJobId = queued?.id ?? pendingJobId;
+  const currentJobId = queued?.id ?? (latestJob?.status === "pending" ? latestJob.jobId : null);
   const jobId = currentJobId === finished?.jobId ? null : currentJobId;
   const hasNewPreview = showNextPreview && showNextPreview.previousId !== latest?.id;
   const revision = displayedRevision(workspace, hasNewPreview ? latest?.id ?? null : previewId);
@@ -58,7 +58,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   }, []);
 
   useRecommendationStatus(pathId, jobId, (job) => {
-    setFinished(job);
+    setFinished({ ...job, requestText: queued?.requestText ?? latestJob?.requestText });
     setQueued(null);
     if (job.status === "succeeded") {
       const previousId = queued ? queued.previousRevisionId : latest?.id ?? null;
@@ -78,28 +78,28 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
     });
   }
 
-  function send(value: string, courseId: string | null = null) {
+  function send(value: string, courseId: string | null = null, retryJobId?: string) {
     const content = value.trim();
     if (!content || pending || jobId) return;
     const displayedRevisionId = revision?.id ?? null;
-    const input = JSON.stringify([content, displayedRevisionId, courseId]);
+    const input = JSON.stringify([content, displayedRevisionId, courseId, retryJobId]);
     if (request.current?.input !== input) request.current = { input, key: crypto.randomUUID() };
     const requestKey = request.current.key;
     run(async () => {
-      const result = await sendPathMessage({ pathId, requestKey, text: content, displayedRevisionId, courseId });
+      const result = await sendPathMessage({ pathId, requestKey, text: content, displayedRevisionId, courseId, ...(retryJobId ? { retryJobId } : {}) });
       if (result.status !== "unavailable") request.current = null;
       if (result.status === "queued" || result.status === "answered") {
         if (!courseId) setMessage("");
-        setDiagnostic(null);
+        setDiagnostic(false);
         if (result.status === "queued") {
           setOutage(false);
-          setQueued({ id: result.jobId, previousRevisionId: latest?.id ?? null });
+          setQueued({ id: result.jobId, previousRevisionId: latest?.id ?? null, requestText: content });
           if (finished?.jobId !== result.jobId) setFinished(null);
         }
         return;
       }
       if (result.status === "diagnostic_required") {
-        setDiagnostic(result.message ?? "Complete the diagnostic to request a personalised preview.");
+        setDiagnostic(true);
       } else {
         toast(result.message ?? "Your message could not be confirmed. Try again.", "error");
         if (result.status === "conflict") router.refresh();
@@ -164,9 +164,9 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   }
 
   const canSend = !pending && !jobId && finished?.status !== "access_denied" && finished?.status !== "not_found";
-  const lastStudentTurn = turns.findLast((turn) => turn.role === "student");
-  const jobFailed = finished?.status === "failed";
-  const canRetry = canSend && jobFailed && lastStudentTurn;
+  const recentJob = finished?.jobId === latestJob?.jobId || !latestJob ? finished : latestJob;
+  const failure = recentJob?.status === "failed" ? recentJob : null;
+  const retry = canSend && failure?.requestText ? { jobId: failure.jobId, text: failure.requestText } : null;
   const question = { onWhy: askWhy, whyDisabled: !canSend };
 
   return (
@@ -186,16 +186,13 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
           <div role="status">
             {jobId && (outage ? "Checking preview status is temporarily unavailable. We’ll check again shortly."
               : "Preparing your preview…")}
-            {!jobId && jobFailed && (finished.message ?? "The preview could not be prepared. Try your request again.")}
+            {!jobId && failure && (failure.message ?? "The preview could not be prepared. Try your request again.")}
             {!jobId && finished?.status === "access_denied" && "Access has changed. Reload to check your account."}
             {!jobId && finished?.status === "not_found" && "The preview request is no longer available. Reload to check the path."}
           </div>
-          {canRetry && <Button onClick={() => send(lastStudentTurn.text)}>Retry preview</Button>}
-          {diagnostic && (
-            <div role="status">
-              <p>{diagnostic}</p>
-              <Link className={text.textLink} href={PATHS.STUDENT.DIAGNOSTIC}>Go to diagnostic</Link>
-            </div>
+          {retry && <Button onClick={() => send(retry.text, null, retry.jobId)}>Retry preview</Button>}
+          {(diagnostic || diagnosticRequired) && (
+            <Link className={text.textLink} href={PATHS.STUDENT.DIAGNOSTIC}>Go to diagnostic</Link>
           )}
           <form className={styles.form} action={() => send(message)}>
             <label htmlFor={`${id}-message`}>Message</label>

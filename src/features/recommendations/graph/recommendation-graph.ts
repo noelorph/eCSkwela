@@ -37,8 +37,8 @@ export const recommendationContextSchema = z.strictObject({
     z.strictObject({ ref: evidenceRef, kind: z.literal("interest"), text, relevant: z.boolean() }),
     z.strictObject({ ref: evidenceRef, kind: z.literal("claimed_skill"), text, relevant: z.boolean() }),
     z.strictObject({ ref: evidenceRef, kind: z.literal("diagnostic"), topics: z.array(topic) }),
-    z.strictObject({ ref: evidenceRef, kind: z.literal("course_assessment"), courseId }),
-    z.strictObject({ ref: evidenceRef, kind: z.literal("completion"), courseId }),
+    z.strictObject({ ref: evidenceRef, kind: z.literal("course_assessment"), courseId, passed: z.boolean().nullable() }),
+    z.strictObject({ ref: evidenceRef, kind: z.literal("completion"), courseId, courseTitle: text.optional() }),
   ])),
 }).refine(({ courses, evidence }) =>
   new Set(courses.map((course) => course.courseId)).size === courses.length
@@ -163,17 +163,21 @@ export function generateMockRecommendation(
   const foundationIds = new Set(context.courses
     .filter((course) => course.inSpecialisation && course.title === FOUNDATIONS)
     .map((course) => course.courseId));
+  for (const entry of context.evidence) {
+    if (entry.kind === "completion" && entry.courseTitle === FOUNDATIONS) foundationIds.add(entry.courseId);
+  }
   const pairs = context.courses
     .filter((course) => course.inSpecialisation && course.title === EXPLORATION)
     .flatMap((course) => course.prerequisiteCourseIds
       .filter((id) => foundationIds.has(id))
-      .map((id) => ({ exploration: course, foundations: catalogue.get(id) })));
-  const pair = pairs.find(({ foundations }) => foundations && completed.has(foundations.courseId)) ?? pairs[0];
-  if (!pair?.foundations) {
+      .map((foundationId) => ({ exploration: course, foundationId })));
+  const pair = pairs.find(({ foundationId }) => completed.has(foundationId)) ?? pairs[0];
+  if (!pair) {
     return { status: "coverage_gap", message: "The published catalogue is missing the reviewed Data Science course sequence." };
   }
-  const { exploration, foundations } = pair;
-  const optional = refresher && completed.has(foundations.courseId);
+  const { exploration, foundationId } = pair;
+  const foundation = catalogue.get(foundationId);
+  const optional = refresher && foundation && completed.has(foundationId);
   const ordered = new Map<string, Course>();
   const visiting = new Set<string>();
 
@@ -191,14 +195,18 @@ export function generateMockRecommendation(
     return true;
   }
 
-  if ((optional && !include(foundations)) || !include(exploration)) {
+  if ((optional && !include(foundation)) || !include(exploration)) {
     return { status: "coverage_gap", message: "The catalogue cannot supply a valid sequence for the required prerequisites." };
   }
 
   const diagnostic = context.evidence.find((entry) => entry.kind === "diagnostic");
   const iteration = diagnostic?.topics.find(({ name }) => name === "Iterating over records");
   const mean = diagnostic?.topics.find(({ name }) => name === "Calculating arithmetic means");
-  const completion = context.evidence.find((entry) => entry.kind === "completion" && entry.courseId === foundations.courseId);
+  const completion = context.evidence.find((entry) => entry.kind === "completion" && entry.courseId === foundationId);
+  const foundationAssessment = context.evidence.find((entry) =>
+    entry.kind === "course_assessment" && entry.courseId === foundationId && entry.passed !== null);
+  const explorationAssessment = context.evidence.find((entry) =>
+    entry.kind === "course_assessment" && entry.courseId === exploration.courseId && entry.passed === false);
   const profile = context.evidence.filter((entry) => entry.kind === "interest" || entry.kind === "claimed_skill");
   const interest = profile.find((entry) => entry.kind === "interest" && entry.relevant);
   const skill = profile.find((entry) => entry.kind === "claimed_skill" && entry.relevant);
@@ -215,14 +223,26 @@ export function generateMockRecommendation(
   const explorationReason = completion
     ? `${completionReason} Exploratory Data Analysis builds on it by practising group summaries.`
     : "Exploratory Data Analysis follows Foundations and builds on its Python record practice with group summaries.";
+  const foundationSupport = foundationAssessment?.kind === "course_assessment" && foundationAssessment.passed === false
+    ? " Your recent assessment result suggests reviewing the foundations."
+    : "";
+  const explorationSupport = explorationAssessment ? " Your recent assessment result suggests more practice with group summaries." : "";
   const nodes = [...ordered.values()].map((course, index) => {
-    const isFoundation = course.courseId === foundations.courseId;
+    const isFoundation = course.courseId === foundationId;
     const isExploration = course.courseId === exploration.courseId;
-    const reason = isFoundation ? foundationsReason : isExploration ? explorationReason : "This course satisfies an unmet catalogue prerequisite for a later course.";
-    const cited = isFoundation ? (optional ? completion : diagnostic) : isExploration ? completion : undefined;
+    let reason = "This course satisfies an unmet catalogue prerequisite for a later course.";
+    const cited: (Evidence | undefined)[] = [];
+    if (isFoundation) {
+      reason = foundationsReason + foundationSupport;
+      cited.push(optional ? completion : diagnostic, foundationSupport ? foundationAssessment : undefined);
+    } else if (isExploration) {
+      const addsFoundationSupport = !ordered.has(foundationId) && foundationSupport;
+      reason = explorationReason + (addsFoundationSupport || "") + explorationSupport;
+      cited.push(completion, addsFoundationSupport ? foundationAssessment : undefined, explorationAssessment);
+    }
     return {
       course_id: course.courseId, course_version_id: course.courseVersionId, position: index + 1,
-      reason, evidence_refs: cited ? [cited.ref] : [],
+      reason, evidence_refs: cited.flatMap((entry) => entry ? [entry.ref] : []),
     };
   });
   const positions = new Map(nodes.map((node) => [node.course_id, node.position]));
@@ -249,8 +269,9 @@ export function generateMockRecommendation(
       nodes, edges,
       explanation: interestRationale + profileRationale + rationale,
       evidence_refs: [...new Set([...profileRefs, ...nodes.flatMap((node) => node.evidence_refs)])],
-      catalogue_gaps: [],
+      catalogue_gaps: refresher && !foundation && completion
+        ? ["Foundations refresher practice is unavailable in the current catalogue."] : [],
     },
-    optionalPracticeCourseIds: optional ? [foundations.courseId] : [],
+    optionalPracticeCourseIds: optional ? [foundationId] : [],
   };
 }

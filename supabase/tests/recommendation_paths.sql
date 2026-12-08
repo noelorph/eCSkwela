@@ -26,6 +26,8 @@ declare
   course_id uuid := gen_random_uuid();
   old_version uuid := gen_random_uuid();
   new_version uuid := gen_random_uuid();
+  unavailable_course uuid := gen_random_uuid();
+  unavailable_version uuid := gen_random_uuid();
   attempt_id uuid := gen_random_uuid();
   topic_id uuid := gen_random_uuid();
   pricing jsonb := '{"model":"gpt-6-luna","version":"fixture","inputUsdPerMillion":"0.10","outputUsdPerMillion":"0.50"}';
@@ -63,6 +65,8 @@ begin
 
   turn_args := turn_args || jsonb_build_object('requestKey', gen_random_uuid(), 'text', 'Data Science');
   assert public.operate_path_workspace(student, session_id, 'turn', turn_args)->>'status' = 'diagnostic_required';
+  result := public.operate_path_workspace(student, session_id, 'read', jsonb_build_object('pathId', path_id));
+  assert result->'value'->>'diagnosticRequired' = 'true';
   select id into assessment_id from public.assessments where purpose = 'diagnostic';
   if assessment_id is null then
     insert into public.assessments (purpose, author_id) values ('diagnostic', student) returning id into assessment_id;
@@ -115,6 +119,7 @@ begin
     jsonb_build_object('graph', graph, 'optionalPracticeCourseIds', '[]'::jsonb));
   result := public.operate_path_workspace(student, session_id, 'read', jsonb_build_object('pathId', path_id));
   revision_id := (result->'value'->'latest'->>'id')::uuid;
+  assert private.path_revision_graph(revision_id) = graph;
   assert result->'value'->'accepted' = 'null';
   assert result->'value'->'latest'->'courses'->0->>'courseVersionId' = old_version::text;
   assert position(attempt_id::text in result::text) = 0;
@@ -149,6 +154,17 @@ begin
       'expectedAcceptedRevisionId', revision_id));
   assert result->>'status' = 'stale';
 
+  insert into public.courses (id, professor_id) values (unavailable_course, student);
+  insert into public.course_versions
+    (id, course_id, version_number, title, reviewed_revision, reviewed_by, reviewed_at, published_by, published_at)
+  values (unavailable_version, unavailable_course, 1, 'Hidden prerequisite title', 1, student, now(), student, now());
+  update public.courses set current_published_version_id = unavailable_version, availability = 'unpublished',
+    moderated_by = student, moderated_at = now(), moderation_reason = 'Fixture' where id = unavailable_course;
+  insert into public.course_prerequisites values (new_version, course_id, unavailable_course);
+  result := public.operate_path_workspace(student, session_id, 'read', jsonb_build_object('pathId', path_id));
+  assert result->'value'->'accepted'->'courses'->0->'prerequisites'->0->>'title' = 'Unavailable prerequisite';
+  assert position('Hidden prerequisite title' in result::text) = 0;
+
   -- An existing pin restores that revision's applicability without changing learning records.
   insert into public.enrollments (student_id, course_id, course_version_id)
     values (student, course_id, old_version);
@@ -181,9 +197,20 @@ begin
     jsonb_build_object('pathId', path_id, 'jobId', expired_job_id))->>'status' = 'failed';
   assert public.claim_recommendation_job() is null;
   assert exists (select 1 from public.processing_jobs j where j.id = expired_job_id and j.failure_code = 'timed_out');
+  result := public.operate_path_workspace(student, session_id, 'read', jsonb_build_object('pathId', path_id));
+  assert result->'value'->'latestJob' @> jsonb_build_object(
+    'jobId', expired_job_id, 'status', 'failed', 'requestText', turn_args->>'text');
+  assert result->'value'->>'diagnosticRequired' = 'false';
+  assert public.operate_path_workspace(student, session_id, 'turn', turn_args ||
+    jsonb_build_object('requestKey', gen_random_uuid(), 'text', 'Help me decide'))->>'status' = 'answered';
+  result := public.operate_path_workspace(student, session_id, 'read', jsonb_build_object('pathId', path_id));
+  assert result->'value'->'latestJob'->>'requestText' = turn_args->>'text';
+  assert public.operate_path_workspace(student, session_id, 'turn', turn_args ||
+    jsonb_build_object('requestKey', gen_random_uuid(), 'text', 'Different request', 'retryJobId', expired_job_id))
+    ->>'status' = 'conflict';
   assert public.operate_path_workspace(student, session_id, 'turn', turn_args)->>'jobId' = expired_job_id::text;
 
-  turn_args := turn_args || jsonb_build_object('requestKey', gen_random_uuid());
+  turn_args := turn_args || jsonb_build_object('requestKey', gen_random_uuid(), 'retryJobId', expired_job_id);
   result := public.operate_path_workspace(student, session_id, 'turn', turn_args);
   job_id := (result->>'jobId')::uuid;
   claim := public.claim_recommendation_job();

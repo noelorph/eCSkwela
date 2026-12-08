@@ -26,14 +26,20 @@ export const workspaceView = z.object({
   turns: z.array(z.object({
     id: z.uuid(), role: z.enum(["student", "assistant"]), text: z.string(), revisionId: z.uuid().nullable(),
   })),
-  pendingJobId: z.uuid().nullable(),
+  diagnosticRequired: z.boolean(),
+  latestJob: z.object({
+    jobId: z.uuid(),
+    status: z.enum(["pending", "succeeded", "failed"]),
+    message: z.string().optional(),
+    requestText: z.string(),
+  }).nullable(),
 });
 
 export const createInput = z.object({ requestKey: z.uuid() });
 export const pathInput = z.object({ pathId: z.uuid() });
 export const turnInput = pathInput.extend({
   requestKey: z.uuid(), text: z.string().trim().min(1).max(2000),
-  displayedRevisionId: z.uuid().nullable(), courseId: z.uuid().nullable(),
+  displayedRevisionId: z.uuid().nullable(), courseId: z.uuid().nullable(), retryJobId: z.uuid().optional(),
 });
 export const acceptInput = pathInput.extend({
   revisionId: z.uuid(), expectedAcceptedRevisionId: z.uuid().nullable(),

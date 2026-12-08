@@ -191,6 +191,21 @@ begin
 end;
 $$;
 
+create function private.path_feedback_released(p_version_id uuid, p_student_id uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select exists (
+    select 1 from public.assessment_versions v where v.id = p_version_id
+      and (v.policy->>'feedback' = 'immediate' or (
+        v.policy->>'feedback' = 'after_attempt_limit' and exists (
+          select 1 from public.assessment_attempts a where a.student_id = p_student_id
+            and a.assessment_version_id = v.id and a.submitted_at is not null
+            and a.attempt_number = case when jsonb_typeof(v.policy->'attempt_limit') = 'number'
+              then (v.policy->>'attempt_limit')::integer end
+        )
+      ))
+  );
+$$;
+
 create function private.path_context_evidence(p_snapshot jsonb, p_student_id uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('ref', entry->>'ref', 'kind', entry->>'kind') ||
@@ -204,30 +219,48 @@ returns jsonb language sql stable set search_path = '' as $$
           'correctCount', topic->'correct_count', 'questionCount', topic->'question_count') order by t.id)
         from jsonb_array_elements(entry->'topic_results') topic
         join public.topics t on t.id = (topic->>'topic_id')::uuid
-        join public.assessment_versions v on v.id = (entry->>'assessment_version_id')::uuid
-        where v.policy->>'feedback' = 'immediate' or (
-          v.policy->>'feedback' = 'after_attempt_limit' and exists (
-            select 1 from public.assessment_attempts a where a.student_id = p_student_id
-              and a.assessment_version_id = v.id and a.submitted_at is not null
-              and a.attempt_number = case when jsonb_typeof(v.policy->'attempt_limit') = 'number'
-                then (v.policy->>'attempt_limit')::integer end
-          )
-        )
+        where private.path_feedback_released((entry->>'assessment_version_id')::uuid, p_student_id)
       ), '[]'::jsonb))
-      else jsonb_build_object('courseId', entry->'course_id')
+      when 'course_assessment' then jsonb_build_object('courseId', entry->'course_id', 'passed',
+        case when private.path_feedback_released((entry->>'assessment_version_id')::uuid, p_student_id)
+          then entry->'passed' else null end)
+      when 'completion' then jsonb_strip_nulls(jsonb_build_object('courseId', entry->'course_id', 'courseTitle', (
+        select v.title from public.course_versions v where v.id = (entry->>'course_version_id')::uuid
+          and v.course_id = (entry->>'course_id')::uuid
+      )))
     end order by position), '[]'::jsonb)
     from jsonb_array_elements(p_snapshot->'entries') with ordinality as evidence(entry, position)
     where entry->>'kind' not in ('interest', 'claimed_skill')
       or entry->>'text' ~* '(data science|data analys[ie]s|python|exploratory data|statistics)';
 $$;
 
+create function private.path_revision_graph(p_revision_id uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'schema_version', r.schema_version, 'specialisation_id', r.specialisation_id,
+    'explanation', r.explanation, 'catalogue_gaps', r.catalogue_gaps, 'evidence_refs', r.evidence_refs,
+    'nodes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'course_id', n.course_id, 'course_version_id', n.course_version_id,
+        'position', n.position, 'reason', n.reason, 'evidence_refs', n.evidence_refs
+      ) order by n.position)
+      from private.path_nodes n where n.revision_id = r.id
+    ), '[]'::jsonb),
+    'edges', coalesce((
+      select jsonb_agg(jsonb_build_object('from_course_id', e.from_course_id, 'to_course_id', e.to_course_id)
+        order by e.from_course_id, e.to_course_id)
+      from private.path_edges e where e.revision_id = r.id
+    ), '[]'::jsonb)
+  ) from private.path_revisions r where r.id = p_revision_id;
+$$;
+
 create function private.path_revision_view(p_revision_id uuid, p_student_id uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', r.id, 'explanation', r.explanation, 'catalogueGaps', r.catalogue_gaps,
+  select jsonb_build_object('id', p_revision_id, 'explanation', graph->'explanation', 'catalogueGaps', graph->'catalogue_gaps',
     'courses', coalesce((
       select jsonb_agg(jsonb_build_object(
         'courseId', n.course_id, 'courseVersionId', n.course_version_id, 'title', v.title, 'reason', n.reason,
-        'optionalPractice', n.optional_practice,
+        'optionalPractice', metadata.optional_practice,
         'isAvailable', c.availability = 'published' or (c.availability = 'archived' and e.id is not null),
         'progress', case when completion.id is not null then 'completed'
           when e.id is not null then 'in_progress' else 'not_started' end,
@@ -238,24 +271,37 @@ returns jsonb language sql stable set search_path = '' as $$
           from public.course_prerequisites p
           join public.courses pc on pc.id = p.prerequisite_course_id
           left join public.enrollments pe on pe.course_id = pc.id and pe.student_id = p_student_id
-          left join public.course_versions pv on pv.id = coalesce(pe.course_version_id, pc.current_published_version_id)
+          left join public.course_versions pv
+            on pv.id = case when pc.availability = 'published' then coalesce(pe.course_version_id, pc.current_published_version_id)
+              when pc.availability = 'archived' then pe.course_version_id end
+            and pv.published_at is not null
           where p.course_version_id = coalesce(e.course_version_id, c.current_published_version_id, n.course_version_id)
         ), '[]'::jsonb)
       ) order by n.position)
-      from private.path_nodes n
+      from jsonb_to_recordset(graph->'nodes') as n(course_id uuid, course_version_id uuid, position integer, reason text)
+      join private.path_nodes metadata on metadata.revision_id = p_revision_id and metadata.course_id = n.course_id
       join public.course_versions v on v.id = n.course_version_id
       join public.courses c on c.id = n.course_id
       left join public.enrollments e on e.course_id = n.course_id and e.student_id = p_student_id
       left join public.course_completions completion on completion.course_id = n.course_id
         and completion.student_id = p_student_id
-      where n.revision_id = r.id
     ), '[]'::jsonb),
     'edges', coalesce((
-      select jsonb_agg(jsonb_build_object('fromCourseId', e.from_course_id, 'toCourseId', e.to_course_id)
-        order by e.from_course_id, e.to_course_id)
-      from private.path_edges e where e.revision_id = r.id
+      select jsonb_agg(jsonb_build_object('fromCourseId', e->'from_course_id', 'toCourseId', e->'to_course_id') order by position)
+      from jsonb_array_elements(graph->'edges') with ordinality as edges(e, position)
     ), '[]'::jsonb)
-  ) from private.path_revisions r where r.id = p_revision_id;
+  ) from (select private.path_revision_graph(p_revision_id) as graph) data where graph is not null;
+$$;
+
+create function private.path_job_outcome(p_job public.processing_jobs, p_message text)
+returns jsonb language sql volatile set search_path = '' as $$
+  select case
+    when p_job.state = 'succeeded' then jsonb_strip_nulls(jsonb_build_object('status', 'succeeded', 'message', p_message))
+    when (p_job.deadline_at <= clock_timestamp() and p_job.state in ('queued', 'running')) or p_job.failure_code = 'timed_out'
+      then '{"status":"failed","message":"The preview timed out. Send a new request to retry."}'::jsonb
+    when p_job.state = 'failed' then jsonb_build_object('status', 'failed', 'message', coalesce(p_message,
+      'The preview could not be prepared. Send a new request to retry.'))
+    else '{"status":"pending"}'::jsonb end;
 $$;
 
 create function public.operate_path_workspace(p_student_id uuid, p_session_id uuid, p_operation text, p_input jsonb)
@@ -272,7 +318,7 @@ declare
   selected_revision_id uuid := (p_input->>'displayedRevisionId')::uuid;
   selected_course_id uuid := (p_input->>'courseId')::uuid;
   key uuid := (p_input->>'requestKey')::uuid;
-  body text := btrim(p_input->>'text');
+  turn_body text := btrim(p_input->>'text');
   goal text;
   reply text;
   outcome text := 'answered';
@@ -333,10 +379,18 @@ begin
           order by t.ordinal)
         from private.path_turns t where t.path_id = path.id
       ), '[]'::jsonb),
-      'pendingJobId', (
-        select j.id from private.recommendation_requests r join public.processing_jobs j on j.id = r.job_id
-        where r.path_id = path.id and j.state in ('queued', 'running') and j.deadline_at > clock_timestamp()
-        order by j.accepted_at desc limit 1
+      'diagnosticRequired', coalesce((
+        select (t.request_result->>'status') = 'diagnostic_required'
+        from private.path_turns t where t.path_id = path.id
+          and t.request_result->>'status' in ('queued', 'diagnostic_required')
+        order by t.ordinal desc limit 1
+      ), false),
+      'latestJob', (
+        select private.path_job_outcome(j, r.outcome_message) || jsonb_build_object('jobId', j.id, 'requestText', t.body)
+        from private.recommendation_requests r
+        join public.processing_jobs j on j.id = r.job_id
+        join private.path_turns t on t.id = r.turn_id
+        where r.path_id = path.id order by t.ordinal desc limit 1
       )
     ));
   end if;
@@ -346,15 +400,7 @@ begin
     where r.path_id = path.id and r.job_id = (p_input->>'jobId')::uuid;
     if not found then return '{"status":"not_found"}'; end if;
     select r.outcome_message into reply from private.recommendation_requests r where r.job_id = job.id;
-    if job.state = 'succeeded' then return jsonb_build_object('status', 'succeeded', 'message', reply); end if;
-    if job.deadline_at <= clock_timestamp() and job.state in ('queued', 'running') or job.failure_code = 'timed_out' then
-      return '{"status":"failed","message":"The preview timed out. Send a new request to retry."}';
-    end if;
-    if job.state = 'failed' then
-      return jsonb_build_object('status', 'failed', 'message', coalesce(reply,
-        'The preview could not be prepared. Send a new request to retry.'));
-    end if;
-    return '{"status":"pending"}';
+    return private.path_job_outcome(job, reply);
   end if;
 
   if p_operation = 'delete' then
@@ -380,7 +426,7 @@ begin
     return '{"status":"accepted"}';
   end if;
 
-  if p_operation <> 'turn' or body is null or length(body) not between 1 and 2000 or key is null then
+  if p_operation <> 'turn' or turn_body is null or length(turn_body) not between 1 and 2000 or key is null then
     return '{"status":"invalid"}';
   end if;
   select * into prior_turn from private.path_turns t where t.path_id = path.id and t.request_key = key;
@@ -392,25 +438,36 @@ begin
     and selected_revision_id is distinct from path.accepted_revision_id then return '{"status":"conflict"}'; end if;
   if selected_course_id is not null and selected_revision_id is null then return '{"status":"invalid"}'; end if;
 
-  refresher := body ~* '(refresher|refresh|practi[sc]e (again|foundations)|revisit foundations)';
+  if p_input->>'retryJobId' is not null then
+    select r.job_id into retry_id from private.recommendation_requests r
+      join public.processing_jobs j on j.id = r.job_id
+      join private.path_turns t on t.id = r.turn_id
+    where r.path_id = path.id and r.job_id = (p_input->>'retryJobId')::uuid and t.body = turn_body
+      and (j.state = 'failed' or (j.state in ('queued', 'running') and j.deadline_at <= clock_timestamp()));
+    if not found or selected_course_id is not null then
+      return '{"status":"conflict","message":"The preview has changed. Reload it before retrying."}';
+    end if;
+  end if;
+
+  refresher := turn_body ~* '(refresher|refresh|practi[sc]e (again|foundations)|revisit foundations)';
   -- shortcut: this mock understands the reviewed Data Science focus and a small set of follow-ups.
   select s.slug into goal from public.specialisations s
-    where lower(replace(body, '-', ' ')) like '%' || replace(s.slug, '-', ' ') || '%'
+    where lower(replace(turn_body, '-', ' ')) like '%' || replace(s.slug, '-', ' ') || '%'
     order by length(s.slug) desc, s.slug limit 1;
 
   if selected_course_id is not null then
     select 'Mock AI: ' || n.reason into reply from private.path_nodes n where n.revision_id = selected_revision_id and n.course_id = selected_course_id;
     if not found then return '{"status":"not_found"}'; end if;
-  elsif selected_revision_id is not null and body ~* '\m(why|explain|reason|what about|how come)\M' then
+  elsif retry_id is null and selected_revision_id is not null and turn_body ~* '\m(why|explain|reason|what about|how come)\M' then
     select 'Mock AI: ' || n.reason into reply from private.path_nodes n join public.course_versions v on v.id = n.course_version_id
-      where n.revision_id = selected_revision_id and strpos(lower(body), lower(v.title)) > 0
+      where n.revision_id = selected_revision_id and strpos(lower(turn_body), lower(v.title)) > 0
       order by n.position limit 1;
     if reply is null then select r.explanation into reply from private.path_revisions r where r.id = selected_revision_id; end if;
-  elsif goal is not null and goal <> 'data-science' then
+  elsif retry_id is null and goal is not null and goal <> 'data-science' then
     reply := 'Mock AI: The reviewed catalogue example covers Data Science. This mock cannot produce a path for that goal.';
-  elsif goal = 'data-science' or body ~* '(data analys[ie]s|exploratory data)' or
+  elsif retry_id is not null or goal = 'data-science' or turn_body ~* '(data analys[ie]s|exploratory data)' or
     ((latest.id is not null or path.title = 'Data Science') and
-      (refresher or body ~* '(new preview|fresh preview|recommend again|try again|regenerate|update my path|generate a preview)')) then
+      (refresher or turn_body ~* '(new preview|fresh preview|recommend again|try again|regenerate|update my path|generate a preview)')) then
     perform pg_advisory_xact_lock(hashtextextended(p_student_id::text, 5250202));
     if exists (
       select 1 from private.recommendation_requests r join public.processing_jobs j on j.id = r.job_id
@@ -444,15 +501,12 @@ begin
 
   if job_id is null then result := jsonb_build_object('status', outcome, 'message', reply); end if;
   insert into private.path_turns (path_id, revision_id, role, body, request_key, request_input, request_result)
-    values (path.id, selected_revision_id, 'student', body, key, p_input, result) returning id into turn_id;
+    values (path.id, selected_revision_id, 'student', turn_body, key, p_input, result) returning id into turn_id;
   update private.learning_paths set title = path.title, updated_at = clock_timestamp() where id = path.id;
   if job_id is null then
     insert into private.path_turns (path_id, revision_id, role, body)
       values (path.id, selected_revision_id, 'assistant', reply);
   else
-    select j.id into retry_id from private.recommendation_requests r join public.processing_jobs j on j.id = r.job_id
-      where r.path_id = path.id and (j.state = 'failed' or (j.state in ('queued', 'running') and j.deadline_at <= clock_timestamp()))
-      order by j.accepted_at desc limit 1;
     admitted_at := clock_timestamp();
     insert into public.processing_jobs (id, owner_id, kind, request_key, target_version_id, ai_budget_id,
       ai_phase, accepted_at, deadline_at, retry_of_job_id)
@@ -520,6 +574,7 @@ returns text language plpgsql set search_path = '' as $$
 declare
   path private.learning_paths;
   latest_id uuid;
+  catalogue_matches boolean;
 begin
   select * into strict path from private.learning_paths where id = p_request.path_id for update;
   if not private.path_student_session(path.student_id, p_request.session_id) then return 'access_lost'; end if;
@@ -527,8 +582,10 @@ begin
   if path.deleted_at is not null or path.archived_at is not null
     or path.accepted_revision_id is distinct from p_request.expected_accepted_id
     or latest_id is distinct from p_request.expected_latest_id then return 'stale_draft'; end if;
-  if not private.path_catalogue_matches(path.student_id, (p_request.context->>'specialisationId')::uuid,
-    p_request.context->'courses') then return 'stale_draft'; end if;
+  catalogue_matches := private.path_catalogue_matches(path.student_id, (p_request.context->>'specialisationId')::uuid,
+    p_request.context->'courses');
+  if not private.path_student_session(path.student_id, p_request.session_id) then return 'access_lost'; end if;
+  if not catalogue_matches then return 'stale_draft'; end if;
   return null;
 end;
 $$;
@@ -638,7 +695,8 @@ grant execute on function public.claim_recommendation_job(),
   to service_role;
 revoke all on function private.path_student_session(uuid, uuid), private.path_catalogue(uuid, uuid, uuid[]),
   private.path_catalogue_matches(uuid, uuid, jsonb, uuid[]), private.path_context_evidence(jsonb, uuid),
-  private.path_revision_view(uuid, uuid), private.recommendation_request_failure(private.recommendation_requests)
+  private.path_revision_graph(uuid), private.path_revision_view(uuid, uuid), private.path_feedback_released(uuid, uuid),
+  private.path_job_outcome(public.processing_jobs, text), private.recommendation_request_failure(private.recommendation_requests)
   from public, anon, authenticated, service_role;
 
 notify pgrst, 'reload schema';

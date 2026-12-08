@@ -86,6 +86,29 @@ describe("FR-PATH-01 and FR-PATH-02 reviewed Data Science previews", () => {
     expect(generated(input, true).nodes.map((node) => node.course_id)).toEqual([ids.foundations, ids.exploration]);
   });
 
+  it("uses verified completion of unavailable Foundations without recommending it", () => {
+    const input = context(3, true);
+    input.courses = input.courses.filter((course) => course.courseId !== ids.foundations);
+    input.evidence = input.evidence.map((entry) => entry.kind === "completion"
+      ? { ...entry, courseTitle: "Python Foundations for Data Analysis" } : entry);
+
+    const graph = generated(input, true);
+    expect(graph.nodes.map((node) => node.course_id)).toEqual([ids.exploration]);
+    expect(graph.catalogue_gaps[0]).toMatch(/refresher.*unavailable/i);
+    expect(validateRecommendationGraph(graph, input).status).toBe("valid");
+  });
+
+  it("uses released course performance without changing the effect of verified completion", () => {
+    const input = context(3, true);
+    input.evidence.push({ ref: "e5", kind: "course_assessment", courseId: ids.foundations, passed: false });
+    const graph = generated(input);
+    expect(graph.nodes.map((node) => node.course_id)).toEqual([ids.exploration]);
+    expect(graph.nodes[0]?.reason).toContain("recent assessment result suggests reviewing the foundations");
+    expect(graph.nodes[0]?.evidence_refs).toEqual(["e4", "e5"]);
+    input.evidence.pop();
+    expect(generated(input).nodes[0]?.reason).not.toContain("recent assessment result");
+  });
+
   it("prioritises the reviewed course pair the student already has evidence for", () => {
     const input = context(3, true);
     const [foundation, exploration] = input.courses;

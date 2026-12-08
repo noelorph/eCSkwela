@@ -22,7 +22,11 @@ describe("FR-PATH-04 protected path workspace", () => {
 
   it("returns only the safe projection when a database response contains additional fields", async () => {
     const { readPathWorkspace } = await import("./path-workspace.server");
-    const value = { id: pathId, title: "Data Science", accepted: null, latest: null, turns: [], pendingJobId: null };
+    const value = {
+      id: pathId, title: "Data Science", accepted: null, latest: null, turns: [],
+      diagnosticRequired: true,
+      latestJob: { jobId: pathId, status: "failed", message: "The preview timed out.", requestText: "Data Science" },
+    };
     rpc.mockResolvedValue({ data: { status: "ready", value: { ...value, snapshot: { source_id: studentId } } } });
     await expect(readPathWorkspace(pathId)).resolves.toEqual({ status: "ready", value });
   });

@@ -12,10 +12,12 @@ export async function startPath(requestKey: string) {
 }
 
 export async function sendPathMessage(input: {
-  pathId: string; requestKey: string; text: string; displayedRevisionId: string | null; courseId: string | null;
+  pathId: string; requestKey: string; text: string; displayedRevisionId: string | null; courseId: string | null; retryJobId?: string;
 }) {
   const result = await submitPathTurn(input);
-  if (result.status === "queued" || result.status === "answered") revalidatePath(PATHS.STUDENT.PATH(input.pathId));
+  if (result.status === "queued" || result.status === "answered" || result.status === "diagnostic_required") {
+    revalidatePath(PATHS.STUDENT.PATH(input.pathId));
+  }
   return result;
 }
 

@@ -113,6 +113,8 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
 
       await send(goal);
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
       await submitAssessment(diagnostic.id, diagnostic.questions, completedFoundations.diagnosticAnswers);
       const enrollment = fixtureRow(await student.client.rpc("enroll_in_course", {
         p_course_id: foundations.course_id, p_expected_version_id: foundations.id,
