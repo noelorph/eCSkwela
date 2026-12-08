@@ -1399,6 +1399,86 @@ export type Database = {
         }
         Relationships: []
       }
+      student_claimed_skills: {
+        Row: {
+          id: string
+          student_id: string
+          text: string
+          topic_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          student_id?: string
+          text: string
+          topic_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          text?: string
+          topic_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_claimed_skills_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_claimed_skills_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_interests: {
+        Row: {
+          id: string
+          student_id: string
+          text: string
+          topic_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          student_id?: string
+          text: string
+          topic_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          text?: string
+          topic_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_interests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_interests_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           id: string
@@ -1949,6 +2029,10 @@ export type Database = {
           form_id: string
           sealed_session: string
         }[]
+      }
+      read_recommendation_evidence: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: Json
       }
       reserve_ai_dispatch: {
         Args: {

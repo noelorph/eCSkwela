@@ -10,8 +10,11 @@ import { PageHeader } from "@/src/components/ui/page-header";
 import { RetryButton } from "@/src/components/ui/retry-button";
 import { Skeleton } from "@/src/components/ui/skeleton";
 import panel from "@/src/components/ui/panel.module.css";
+import { PERSONALISATION_SECTION_ID } from "../personalisation-section-id";
+import { readPersonalisation } from "../queries/read-personalisation.server";
 import { readProfile } from "../queries/read-profile.server";
 import { AccountFactsSkeleton } from "./account-facts";
+import { PersonalisationEditor, PersonalisationHeading } from "./personalisation-editor";
 import { ProfileForm } from "./profile-form";
 import styles from "./profile.module.css";
 
@@ -87,8 +90,32 @@ export async function ProfileContent({ result }: { result: Exclude<AccessResult,
         </div>
         <ProfileForm fullName={profile.fullName} email={profile.email} role={profile.role} />
       </section>
+      {result.access.role === "student" && (
+        <section id={PERSONALISATION_SECTION_ID} className={panel.panel} aria-labelledby="interests-and-skills-heading">
+          <div className={panel.panelHeader}>
+            <PersonalisationHeading />
+          </div>
+          <div className={panel.panelBody}>
+            <Suspense fallback={<p role="status">Loading interests and skills…</p>}>
+              <ScopedPersonalisation />
+            </Suspense>
+          </div>
+        </section>
+      )}
       <ChangePasswordForm />
     </>
+  );
+}
+
+async function ScopedPersonalisation() {
+  const result = await readPersonalisation();
+  if (result.status === "read") return <PersonalisationEditor {...result.lists} />;
+  if (result.status === "denied") return <Notice>Sign in with an approved student account to view these entries.</Notice>;
+  return (
+    <div className={styles.notice}>
+      <p role="alert">Interests and skills could not be loaded.</p>
+      <RetryButton />
+    </div>
   );
 }
 

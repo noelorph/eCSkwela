@@ -67,3 +67,22 @@
   .nameValue,
   .securityRow { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 }
+
+.personalisation { display: grid; gap: var(--space-6); }
+.personalisationList { display: grid; gap: var(--space-3); }
+.personalisationList h3 { font: var(--text-title); }
+.personalisationEntries {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+.personalisationEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+}
+.personalisationEntry + .personalisationEntry { border-block-start: 1px solid var(--border); }
+.personalisationTopic { color: var(--subtle-foreground); font: var(--text-meta); }
