@@ -1934,7 +1934,12 @@ export type Database = {
         Returns: string
       }
       operate_path_workspace: {
-        Args: { p_input: Json; p_operation: string; p_session_id: string; p_student_id: string }
+        Args: {
+          p_input: Json
+          p_operation: string
+          p_session_id: string
+          p_student_id: string
+        }
         Returns: Json
       }
       finish_recommendation_job: {
@@ -2254,7 +2259,18 @@ export type Database = {
         Args: { p_course_id: string; p_saved: boolean }
         Returns: boolean
       }
-      reserve_recommendation_dispatch: Database["public"]["Functions"]["reserve_ai_dispatch"]
+      reserve_recommendation_dispatch: {
+        Args: {
+          p_claim_token: string
+          p_digest: string
+          p_input: number
+          p_job_id: string
+          p_mode: string
+          p_output: number
+          p_pricing: Json
+        }
+        Returns: string
+      }
       settle_ai_dispatch: {
         Args: {
           p_cached_input?: number
