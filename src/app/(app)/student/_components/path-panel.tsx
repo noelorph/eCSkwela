@@ -86,21 +86,20 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
               <p className={styles.stepText}>Tell eCSkwela what you want to explore and the skills you already have.</p>
             </div>
           </li>
-          <li className={styles.step} data-state="upcoming">
+          <li className={styles.step}>
             <span className={styles.stepMarker} aria-hidden="true">3</span>
             <div className={styles.stepBody}>
               <div className={styles.stepHead}>
-                <h3>Recommended path</h3>
-                <StatusChip tone="upcoming">Upcoming</StatusChip>
+                <h3>
+                  <Link href={PATHS.STUDENT.PATHS} className={text.textLink}>
+                    Recommended path<Icon name="arrow" size={16} />
+                  </Link>
+                </h3>
               </div>
               <p className={styles.stepText}>An explained course sequence with prerequisites that you can review and adopt.</p>
             </div>
           </li>
         </ol>
-        <p className={styles.pathNote}>
-          <Icon name="info" size={16} />
-          <span>Personalised paths arrive in a later release. Your diagnostic results will carry over.</span>
-        </p>
       </div>
     </section>
   );
