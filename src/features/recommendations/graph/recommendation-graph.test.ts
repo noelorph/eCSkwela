@@ -37,8 +37,8 @@ function context(correctCount: number, completed = false): RecommendationContext
       },
     ],
     evidence: [
-      { ref: "e1", kind: "interest", text: "Data Science", relevant: true },
-      { ref: "e2", kind: "claimed_skill", text: "Python", relevant: true },
+      { ref: "e1", kind: "interest", text: "Analyse library borrowing patterns", relevant: true },
+      { ref: "e2", kind: "claimed_skill", text: "Basic Python loops", relevant: true },
       { ref: "e3", kind: "diagnostic", topics: [
         { name: "Iterating over records", correctCount, questionCount: 3 },
       ] },
@@ -59,7 +59,9 @@ describe("FR-PATH-01 and FR-PATH-02 reviewed Data Science previews", () => {
     const graph = generated(input);
     expect(graph.nodes.map((node) => node.course_id)).toEqual([ids.foundations, ids.exploration]);
     expect(graph.nodes[0]?.reason).toContain("0 of 3");
-    expect(graph.explanation).toContain("self-reported");
+    expect(graph.explanation).toContain("Analyse library borrowing patterns");
+    expect(graph.explanation).toMatch(/self-reported.*Basic Python loops/);
+    expect(graph.evidence_refs).toEqual(["e1", "e2", "e3"]);
     expect(graph.edges).toEqual([{ from_course_id: ids.foundations, to_course_id: ids.exploration }]);
     expect(validateRecommendationGraph(graph, input).status).toBe("valid");
   });
@@ -127,7 +129,7 @@ describe("FR-PATH-02 and FR-PATH-03 graph validation", () => {
     ["empty sequence", { nodes: [] }],
     ["unknown specialisation", { specialisation_id: ids.external }],
     ["unknown evidence", { evidence_refs: ["e99"] }],
-    ["nonblank explanation", { explanation: "  " }],
+    ["blank explanation", { explanation: "  " }],
   ])("rejects %s", (_condition, patch) => {
     expect(validateRecommendationGraph({ ...generated(), ...patch }, context(0)).status).toBe("invalid");
   });

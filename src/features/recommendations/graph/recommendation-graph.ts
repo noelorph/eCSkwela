@@ -199,8 +199,9 @@ export function generateMockRecommendation(
   const iteration = diagnostic?.topics.find(({ name }) => name === "Iterating over records");
   const mean = diagnostic?.topics.find(({ name }) => name === "Calculating arithmetic means");
   const completion = context.evidence.find((entry) => entry.kind === "completion" && entry.courseId === foundations.courseId);
-  const profile = context.evidence.filter((entry) =>
-    (entry.kind === "interest" || entry.kind === "claimed_skill") && entry.relevant);
+  const profile = context.evidence.filter((entry) => entry.kind === "interest" || entry.kind === "claimed_skill");
+  const interest = profile.find((entry) => entry.kind === "interest" && entry.relevant);
+  const skill = profile.find((entry) => entry.kind === "claimed_skill" && entry.relevant);
   const completionReason = "Your verified Foundations completion satisfies the catalogue prerequisite.";
   const iterationReason = iteration
     ? `You answered ${iteration.correctCount} of ${iteration.questionCount} record iteration questions correctly. `
@@ -210,7 +211,7 @@ export function generateMockRecommendation(
     : "";
   const foundationsReason = optional
     ? `${completionReason} Foundations is included as optional refresher practice.`
-    : `${iterationReason}${meanReason} Foundations practises reading records and calculating means. It is the catalogue prerequisite for Exploratory Data Analysis.`;
+    : `${iterationReason}${meanReason}Foundations practises reading records and calculating means. It is the catalogue prerequisite for Exploratory Data Analysis.`;
   const explorationReason = completion
     ? `${completionReason} Exploratory Data Analysis builds on it by practising group summaries.`
     : "Exploratory Data Analysis follows Foundations and builds on its Python record practice with group summaries.";
@@ -232,12 +233,13 @@ export function generateMockRecommendation(
   );
 
   const rationale = nodes.map(({ reason }) => reason).join(" ");
-  const profileRationale = profile.some((entry) => entry.kind === "claimed_skill")
-    ? "Your profile skills are self-reported. "
-    : "";
-  const interestRationale = profile.some((entry) => entry.kind === "interest")
-    ? "The sequence supports your saved Data Science interests. "
-    : "";
+  function excerpt(value: string): string {
+    return value.length > 160 ? `${value.slice(0, 160).trimEnd()}…` : value;
+  }
+
+  const interestRationale = interest ? `The path supports your saved interest “${excerpt(interest.text)}”. ` : "";
+  const profileRationale = skill ? `You self-reported “${excerpt(skill.text)}”. ` : "";
+  const profileRefs = [interest?.ref, skill?.ref].filter((ref) => ref !== undefined);
 
   return {
     status: "ready",
@@ -246,7 +248,7 @@ export function generateMockRecommendation(
       specialisation_id: context.specialisationId,
       nodes, edges,
       explanation: interestRationale + profileRationale + rationale,
-      evidence_refs: [...new Set([...profile.map(({ ref }) => ref), ...nodes.flatMap((node) => node.evidence_refs)])],
+      evidence_refs: [...new Set([...profileRefs, ...nodes.flatMap((node) => node.evidence_refs)])],
       catalogue_gaps: [],
     },
     optionalPracticeCourseIds: optional ? [foundations.courseId] : [],
