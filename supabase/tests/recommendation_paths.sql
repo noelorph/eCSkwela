@@ -17,6 +17,8 @@ declare
   revision_id uuid;
   replacement_id uuid;
   job_id uuid;
+  expired_job_id uuid;
+  old_claim_token uuid;
   assessment_id uuid;
   assessment_version_id uuid := gen_random_uuid();
   assessment_version_number integer;
@@ -162,6 +164,30 @@ begin
   result := public.operate_path_workspace(student, session_id, 'turn', turn_args);
   job_id := (result->>'jobId')::uuid;
   claim := public.claim_recommendation_job();
+  expired_job_id := job_id;
+  old_claim_token := (claim->>'execution_token')::uuid;
+  update public.processing_jobs j set claim_expires_at = clock_timestamp() - interval '1 second',
+    execution_started_at = clock_timestamp() - interval '10 seconds' where j.id = expired_job_id;
+  claim := public.claim_recommendation_job();
+  assert (claim->>'id')::uuid = expired_job_id;
+  assert (claim->>'execution_token')::uuid <> old_claim_token;
+  assert not public.renew_recommendation_job(expired_job_id, old_claim_token);
+
+  update public.processing_jobs j set accepted_at = statement_timestamp() - interval '61 seconds',
+    deadline_at = statement_timestamp() - interval '1 second',
+    claim_expires_at = statement_timestamp() - interval '1 second',
+    execution_started_at = statement_timestamp() - interval '2 seconds' where j.id = expired_job_id;
+  assert public.operate_path_workspace(student, session_id, 'job',
+    jsonb_build_object('pathId', path_id, 'jobId', expired_job_id))->>'status' = 'failed';
+  assert public.claim_recommendation_job() is null;
+  assert exists (select 1 from public.processing_jobs j where j.id = expired_job_id and j.failure_code = 'timed_out');
+  assert public.operate_path_workspace(student, session_id, 'turn', turn_args)->>'jobId' = expired_job_id::text;
+
+  turn_args := turn_args || jsonb_build_object('requestKey', gen_random_uuid());
+  result := public.operate_path_workspace(student, session_id, 'turn', turn_args);
+  job_id := (result->>'jobId')::uuid;
+  claim := public.claim_recommendation_job();
+  assert exists (select 1 from public.processing_jobs j where j.id = job_id and j.retry_of_job_id = expired_job_id);
   assert claim->'context'->'courses' @> jsonb_build_array(jsonb_build_object('courseId', course_id,
     'courseVersionId', old_version));
 
