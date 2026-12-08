@@ -158,17 +158,21 @@ export function generateMockRecommendation(
   { refresher }: { refresher: boolean },
 ): MockRecommendation {
   // shortcut: the mock recognises the reviewed Data Science pair by title, replace when provider grounding is enabled.
-  const foundations = context.courses.find((course) => course.inSpecialisation && course.title === FOUNDATIONS
-    && context.courses.some((candidate) => candidate.inSpecialisation && candidate.title === EXPLORATION
-      && candidate.prerequisiteCourseIds.includes(course.courseId)));
-  const exploration = context.courses.find((course) => course.inSpecialisation && course.title === EXPLORATION
-    && foundations !== undefined && course.prerequisiteCourseIds.includes(foundations.courseId));
-  if (!foundations || !exploration) {
-    return { status: "coverage_gap", message: "The published catalogue is missing the reviewed Data Science course sequence." };
-  }
-
   const catalogue = catalogueCourses(context);
   const completed = completedCourses(context);
+  const foundationIds = new Set(context.courses
+    .filter((course) => course.inSpecialisation && course.title === FOUNDATIONS)
+    .map((course) => course.courseId));
+  const pairs = context.courses
+    .filter((course) => course.inSpecialisation && course.title === EXPLORATION)
+    .flatMap((course) => course.prerequisiteCourseIds
+      .filter((id) => foundationIds.has(id))
+      .map((id) => ({ exploration: course, foundations: catalogue.get(id) })));
+  const pair = pairs.find(({ foundations }) => foundations && completed.has(foundations.courseId)) ?? pairs[0];
+  if (!pair?.foundations) {
+    return { status: "coverage_gap", message: "The published catalogue is missing the reviewed Data Science course sequence." };
+  }
+  const { exploration, foundations } = pair;
   const optional = refresher && completed.has(foundations.courseId);
   const ordered = new Map<string, Course>();
   const visiting = new Set<string>();

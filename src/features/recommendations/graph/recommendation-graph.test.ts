@@ -84,6 +84,18 @@ describe("FR-PATH-01 and FR-PATH-02 reviewed Data Science previews", () => {
     expect(generated(input, true).nodes.map((node) => node.course_id)).toEqual([ids.foundations, ids.exploration]);
   });
 
+  it("prioritises the reviewed course pair the student already has evidence for", () => {
+    const input = context(3, true);
+    const [foundation, exploration] = input.courses;
+    const otherFoundations = "0198030d-8000-7000-8000-000000000008";
+    const otherExploration = "0198030d-8000-7000-8000-000000000009";
+    input.courses.unshift(
+      { ...foundation, courseId: otherFoundations },
+      { ...exploration, courseId: otherExploration, prerequisiteCourseIds: [otherFoundations] },
+    );
+    expect(generated(input).nodes.map((node) => node.course_id)).toEqual([ids.exploration]);
+  });
+
   it("uses a general rationale when topic feedback is withheld", () => {
     const input = context(0);
     input.evidence = [{ ref: "e3", kind: "diagnostic", topics: [] }];
@@ -109,7 +121,7 @@ describe("FR-PATH-01 and FR-PATH-02 reviewed Data Science previews", () => {
   });
 });
 
-describe("FR-PATH-02 graph validation", () => {
+describe("FR-PATH-02 and FR-PATH-03 graph validation", () => {
   it.each([
     ["unsupported version", { schema_version: 2 }],
     ["empty sequence", { nodes: [] }],
