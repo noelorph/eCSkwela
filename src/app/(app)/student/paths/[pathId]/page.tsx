@@ -3,5 +3,5 @@ import { PathWorkspacePage } from "@/src/features/recommendations/paths/path-wor
 export const metadata = { title: "Learning path" };
 
 export default function Page({ params }: PageProps<"/student/paths/[pathId]">) {
-  return <PathWorkspacePage params={params} />;
+  return <PathWorkspacePage pathId={params.then(({ pathId }) => pathId)} />;
 }

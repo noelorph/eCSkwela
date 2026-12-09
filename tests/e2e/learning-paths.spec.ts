@@ -117,11 +117,10 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
         await expect(page).toHaveURL(/\/student\/recommendations$/);
       }
       await openRecommendations();
-      await page.getByRole("button", { name: "New path" }).press("Enter");
-      await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
-      const message = page.getByLabel("Message", { exact: true });
+      const message = page.getByRole("textbox", { name: "Message", exact: true });
       const conversation = page.getByRole("log", { name: "Path conversation" });
       await expect(message).toBeVisible();
+      await expect(page.getByRole("link", { name: "New path", exact: true })).toHaveCount(0);
       await expect(page.getByLabel("Interest", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Save interest", exact: true })).toHaveCount(0);
       async function send(value: string) {
@@ -135,6 +134,8 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       }
 
       await send(goal);
+      await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
+      await expect(page.getByRole("link", { name: "New path", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
       await page.reload();
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
@@ -180,9 +181,9 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
       await expect(page.getByRole("link", { name: "Continue preview", exact: true })).toHaveCount(0);
       await openRecommendations();
-      await page.getByRole("link", { name: "Continue preview" }).click();
-      await expect(page).toHaveURL(firstPath);
+      await expect(conversation.getByText(goal, { exact: true }).first()).toBeVisible();
       await accept.click();
+      await expect(page).toHaveURL(firstPath);
       await expect(savedStatus).toBeVisible();
 
       await send("I would like a Python refresher");
@@ -218,8 +219,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
           await submitAssessment(candidate.client, diagnostic.id, diagnostic.questions, sample.diagnosticAnswers);
           await signIn(candidatePage, candidate.email, password);
           await candidatePage.getByRole("link", { name: "Recommended path" }).click();
-          await candidatePage.getByRole("button", { name: "New path" }).click();
-          await candidatePage.getByLabel("Message", { exact: true }).fill(goal);
+          await candidatePage.getByRole("textbox", { name: "Message", exact: true }).fill(goal);
           await candidatePage.getByRole("button", { name: "Send", exact: true }).click();
 
           const acceptCandidate = candidatePage.getByRole("button", { name: "Accept path", exact: true });
@@ -273,15 +273,70 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
         await otherPage.close();
       }
 
-      await page.getByRole("button", { name: "New path" }).click();
-      await expect(page).not.toHaveURL(firstPath);
+      await openRecommendations();
+      await expect(message).toBeVisible();
+      await expect(message).toHaveValue("");
       await expect(conversation.getByText("I would like a Python refresher", { exact: true })).toHaveCount(0);
+      await send("What can I study?");
+      await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
+      await expect(page).not.toHaveURL(firstPath);
       await page.goto(firstPath);
       await page.getByRole("button", { name: "Delete path", exact: true }).click();
       await page.getByRole("dialog", { name: "Delete path" }).getByRole("button", { name: "Delete path", exact: true }).click();
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
       const completion = await student.client.from("course_completions").select("id").eq("enrollment_id", enrollment.id);
       expect(completion).toMatchObject({ error: null, data: [expect.objectContaining({ id: expect.any(String) })] });
+    } finally {
+      await removePathFixtures(runId, student);
+    }
+  });
+});
+
+test("FR-PATH-01 opens a new chat separately and resumes an unfinished one", async ({ page }) => {
+  test.setTimeout(120_000);
+  await withCourseAuthoringFixtures(async ({ runId, createAccount, password }) => {
+    const student = await createAccount("chat-restart", "student");
+    try {
+      await signIn(page, student.email, password);
+      const nav = page.getByRole("navigation", { name: "Student", exact: true });
+      const recommendations = nav.getByRole("link", { name: "AI recommendations", exact: true });
+      const message = page.getByRole("textbox", { name: "Message", exact: true });
+      const send = page.getByRole("button", { name: "Send", exact: true });
+      const conversation = page.getByRole("log", { name: "Path conversation" });
+
+      await recommendations.click();
+      await message.fill("Hello");
+      await send.click();
+      await expect(conversation.getByText("Hello", { exact: true })).toBeVisible({ timeout: 20_000 });
+      const firstPath = page.url();
+      await nav.getByRole("link", { name: "Learning paths", exact: true }).click();
+      await expect(page.getByText("No saved paths yet.")).toBeVisible();
+      await recommendations.click();
+      await expect(page).toHaveURL(/\/student\/recommendations$/);
+      await expect(conversation.getByText("Hello", { exact: true })).toBeVisible();
+
+      await page.getByRole("link", { name: "New path", exact: true }).click();
+      await expect(page).toHaveURL(/\/student\/recommendations\?view=new$/);
+      await expect(conversation).toHaveCount(0);
+      await expect(message).toHaveValue("");
+      await message.fill("What can I study?");
+      await send.click();
+      await expect(conversation.getByText("What can I study?", { exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(page).not.toHaveURL(firstPath);
+      await expect(conversation.getByText("Hello", { exact: true })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Delete path", exact: true }).click();
+      await page.getByRole("dialog", { name: "Delete path" }).getByRole("button", { name: "Delete path", exact: true }).click();
+      await expect(page).toHaveURL(/\/student\/paths$/);
+      await recommendations.click();
+      await expect(page).toHaveURL(/\/student\/recommendations$/);
+      await expect(conversation.getByText("Hello", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Delete path", exact: true }).click();
+      await page.getByRole("dialog", { name: "Delete path" }).getByRole("button", { name: "Delete path", exact: true }).click();
+      await expect(page).toHaveURL(/\/student\/paths$/);
+      await recommendations.click();
+      await expect(page).toHaveURL(/\/student\/recommendations$/);
+      await expect(message).toHaveValue("");
     } finally {
       await removePathFixtures(runId, student);
     }
@@ -299,6 +354,8 @@ test("FR-PATH-05 confirms the new published version before enrolling from a path
       .getByRole("link", { name: "AI recommendations", exact: true });
     await recommendations.click();
     await expect(page).toHaveURL(/\/student\/recommendations$/);
+    await expect(page.getByRole("textbox", { name: "Message", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "New path", exact: true })).toHaveCount(0);
     await expect(recommendations).toHaveAttribute("aria-current", "page");
     await page.setViewportSize({ width: 375, height: 780 });
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();

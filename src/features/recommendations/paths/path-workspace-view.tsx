@@ -119,6 +119,7 @@ export function PathWorkspaceView({ workspace, workspaceHref }: { workspace: Pat
         setShowNextPreview(null);
         setPreviewId(null);
         toast(accepted ? "Saved path replaced." : "Path saved.", "success");
+        if (workspaceHref === PATHS.STUDENT.RECOMMENDATIONS) window.location.replace(PATHS.STUDENT.RECOMMENDATION(pathId));
       } else if (result.status === "stale" || result.status === "conflict") {
         setStale(result.message ?? "This preview changed or its course versions are out of date. Request a fresh preview.");
         router.refresh();
