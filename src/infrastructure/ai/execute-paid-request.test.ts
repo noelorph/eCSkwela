@@ -128,7 +128,10 @@ describe("NFR-PERF-04 live response accounting", () => {
   it("settles refusal usage with provider identifiers and no usable output", async () => {
     const deps = dependencies();
     deps.provider.generateOnce.mockResolvedValueOnce({
-      ...response, output: [{ type: "message", content: [{ type: "refusal", refusal: "Cannot proceed." }] }],
+      ...response, output: [
+        { type: "reasoning", content: null },
+        { type: "message", content: [{ type: "refusal", refusal: "Cannot proceed." }] },
+      ],
     });
     expect(await executePaidRequest(job, { ...deps, pricing: livePricing }))
       .toMatchObject({ ok: false, reason: "incomplete_response" });

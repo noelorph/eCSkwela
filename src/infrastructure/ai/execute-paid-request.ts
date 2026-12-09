@@ -59,9 +59,10 @@ const providerResponse = z.object({
     output_tokens_details: z.object({ reasoning_tokens: billedTokens }).optional(),
   }),
 });
-const outputMessages = z.array(z.object({
-  content: z.array(z.object({ type: z.string() })).optional(),
-}));
+const outputMessage = z.object({
+  type: z.literal("message"),
+  content: z.array(z.object({ type: z.string() })),
+});
 
 const creditExhaustion = z.object({ code: z.literal("insufficient_quota") });
 
@@ -159,8 +160,10 @@ export async function executePaidRequest(job: PaidJob, deps: Dependencies): Prom
   }
 
   if (isExpired()) return fail("claim_expired");
-  const messages = outputMessages.safeParse(result.output);
-  const refused = messages.success && messages.data.some(({ content }) => content?.some(({ type }) => type === "refusal"));
+  const refused = Array.isArray(result.output) && result.output.some((item: unknown) => {
+    const message = outputMessage.safeParse(item);
+    return message.success && message.data.content.some(({ type }) => type === "refusal");
+  });
   if (result.status !== "completed" || actualOutput >= prepared.outputTokens || refused) return fail("incomplete_response");
   return { ok: true, response };
 }
