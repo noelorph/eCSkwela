@@ -9,13 +9,13 @@ import { PATHS } from "@/src/config/paths";
 import { PathWorkspaceView } from "./path-workspace-view";
 import { readPathWorkspace } from "./path-workspace.server";
 
-type WorkspacePageProps = { pathId: Promise<string> | string; recommendations?: boolean; workspaceHref?: string };
+type WorkspacePageProps = { pathId: Promise<string>; recommendations?: boolean };
 
 export function PathWorkspacePage(props: WorkspacePageProps) {
   return <Suspense fallback={<PageFallback status="Loading learning path" />}><LearningPath {...props} /></Suspense>;
 }
 
-async function LearningPath({ pathId, recommendations = false, workspaceHref }: WorkspacePageProps) {
+async function LearningPath({ pathId, recommendations = false }: WorkspacePageProps) {
   await connection();
   const result = await readPathWorkspace(await pathId);
   if (result.status === "unavailable") return <AccessUnavailable />;
@@ -24,10 +24,11 @@ async function LearningPath({ pathId, recommendations = false, workspaceHref }: 
   return (
     <>
       <PageHeader title={recommendations ? "AI recommendations" : "Learning path"} actions={<>
+        {recommendations && <ButtonLink href={PATHS.STUDENT.RECOMMENDATIONS}>Conversations</ButtonLink>}
         <ButtonLink href={PATHS.STUDENT.PATHS}>Saved paths</ButtonLink>
         <ButtonLink href={`${PATHS.STUDENT.RECOMMENDATIONS}?view=new`}>New path</ButtonLink>
       </>} />
-      <PathWorkspaceView key={result.value.id} workspace={result.value} workspaceHref={workspaceHref ?? canonicalHref} />
+      <PathWorkspaceView key={result.value.id} workspace={result.value} workspaceHref={canonicalHref} />
     </>
   );
 }

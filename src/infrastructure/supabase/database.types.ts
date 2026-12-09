@@ -2034,6 +2034,10 @@ export type Database = {
         Args: { p_claim_token: string; p_job_id: string; p_outcome: Json }
         Returns: boolean
       }
+      list_path_conversations: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: Json
+      }
       navigate_assessment_attempt: {
         Args: {
           p_attempt_id: string

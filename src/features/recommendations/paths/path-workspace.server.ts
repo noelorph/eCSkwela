@@ -4,13 +4,14 @@ import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-c
 import { createPrivilegedClient } from "@/src/infrastructure/supabase/privileged";
 import type { Json } from "@/src/infrastructure/supabase/database.types";
 import { isAuthProviderUnavailable } from "@/src/infrastructure/supabase/provider-errors";
-import { acceptInput, createInput, indexView, jobInput, pathInput, turnInput, workspaceView } from "./path-workspace.schemas";
-import type { PathWorkspace, PathWorkspaceIndex } from "./path-workspace.types";
+import { acceptInput, conversationList, createInput, indexView, jobInput, pathInput, turnInput, workspaceView } from "./path-workspace.schemas";
+import type { PathListItem, PathWorkspace, PathWorkspaceIndex } from "./path-workspace.types";
 
 type ReadResult<T> = { status: "ready"; value: T } | { status: "access_denied" | "not_found" | "unavailable" };
 const readFailure = z.object({ status: z.enum(["access_denied", "not_found", "unavailable"]) });
 const sessionSchema = z.object({ sub: z.uuid(), session_id: z.uuid() });
 const indexResult = z.union([z.object({ status: z.literal("ready"), value: indexView }), readFailure]);
+const conversationResult = z.union([z.object({ status: z.literal("ready"), value: conversationList }), readFailure]);
 const workspaceResult = z.union([z.object({ status: z.literal("ready"), value: workspaceView }), readFailure]);
 const common = ["access_denied", "not_found", "unavailable"] as const;
 const createResult = z.union([
@@ -40,9 +41,11 @@ async function operate<T>(
     const session = sessionSchema.safeParse(claims.data?.claims);
     if (claims.error || !session.success || session.data.sub !== current.access.userId) return { status: "access_denied" };
 
-    const { data, error } = await createPrivilegedClient().rpc("operate_path_workspace", {
-      p_student_id: session.data.sub, p_session_id: session.data.session_id, p_operation: operation, p_input: input,
-    });
+    const client = createPrivilegedClient();
+    const identity = { p_student_id: session.data.sub, p_session_id: session.data.session_id };
+    const { data, error } = await (operation === "conversations"
+      ? client.rpc("list_path_conversations", identity)
+      : client.rpc("operate_path_workspace", { ...identity, p_operation: operation, p_input: input }));
     if (error) return { status: "unavailable" };
     const result = schema.safeParse(data);
     return result.success ? result.data : { status: "unavailable" };
@@ -53,6 +56,10 @@ async function operate<T>(
 
 export async function readPathWorkspaceIndex(): Promise<ReadResult<PathWorkspaceIndex>> {
   return operate("index", {}, indexResult);
+}
+
+export async function readPathConversations(): Promise<ReadResult<PathListItem[]>> {
+  return operate("conversations", {}, conversationResult);
 }
 
 export async function readPathWorkspace(pathId: string): Promise<ReadResult<PathWorkspace>> {

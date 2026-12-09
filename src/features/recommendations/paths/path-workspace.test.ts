@@ -38,6 +38,14 @@ describe("FR-PATH-04 protected path workspace", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("lists conversations through the verified student's session", async () => {
+    const { readPathConversations } = await import("./path-workspace.server");
+    const value = [{ id: pathId, title: "Data Science", updatedAt: "2026-12-09T02:00:00Z" }];
+    rpc.mockResolvedValue({ data: { status: "ready", value } });
+    await expect(readPathConversations()).resolves.toEqual({ status: "ready", value });
+    expect(rpc).toHaveBeenCalledWith("list_path_conversations", { p_student_id: studentId, p_session_id: sessionId });
+  });
+
   it("rejects malformed mutation input before accessing storage", async () => {
     const { acceptPathRevision } = await import("./path-workspace.server");
     await expect(acceptPathRevision({ pathId, revisionId: "", expectedAcceptedRevisionId: null }))

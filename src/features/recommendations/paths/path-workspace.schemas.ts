@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const listItem = z.object({ id: z.uuid(), title: z.string(), updatedAt: z.iso.datetime({ offset: true }) });
+export const conversationList = z.array(listItem);
 export const indexView = z.object({ saved: z.array(listItem), latestPreview: listItem.nullable() });
 export const revisionView = z.object({
   id: z.uuid(),
