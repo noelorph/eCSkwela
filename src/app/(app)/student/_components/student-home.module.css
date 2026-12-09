@@ -156,17 +156,6 @@
 .resultScore { font: 500 1.5rem/2rem var(--font-geist-mono), monospace; font-variant-numeric: tabular-nums; }
 .resultScore small { color: var(--subtle-foreground); font: 400 0.9375rem/0 var(--font-geist-sans), sans-serif; }
 
-.pathNote {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-control);
-  color: var(--subtle-foreground);
-  font: var(--text-meta);
-}
-
-.pathNote > svg { margin-block-start: 0.125rem; }
 
 /* Badges */
 .count { color: var(--subtle-foreground); font: var(--text-label); }

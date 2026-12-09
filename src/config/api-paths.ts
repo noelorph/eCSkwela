@@ -15,6 +15,10 @@ export const API_PATHS = {
     JOB: (jobId: string): string => `${AUTHORING_JOBS}/${encodeURIComponent(jobId)}`,
     LATEST_JOB: (draftId: string): string => `${AUTHORING_JOBS}?${new URLSearchParams({ draftId })}`,
   },
+  RECOMMENDATIONS: {
+    JOB: (pathId: string, jobId: string): string =>
+      `/api/recommendations/paths/${encodeURIComponent(pathId)}/jobs/${encodeURIComponent(jobId)}`,
+  },
   FILES: {
     DOWNLOAD: downloadPath,
     MEDIA: (fileId: string, lessonId: string, enrollmentId?: string): string => {

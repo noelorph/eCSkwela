@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { executePaidRequest } from "../src/infrastructure/ai/execute-paid-request.ts";
+import { createOpenAIProvider } from "../src/infrastructure/ai/openai-responses.ts";
+import { LUNA_STANDARD_PRICING } from "../src/infrastructure/ai/paid-request.ts";
 import type { Database } from "../src/infrastructure/supabase/database.types.ts";
 
 const claimSchema = z.object({
   id: z.uuid(),
   execution_token: z.uuid(),
   kind: z.enum(["recommendation", "course_draft", "assessment_draft", "chat"]),
+  dispatch_mode: z.enum(["simulated", "live"]).default("simulated"),
   claim_expires_at: z.iso.datetime({ offset: true }),
   deadline_at: z.iso.datetime({ offset: true }),
 });
@@ -17,7 +20,7 @@ const decisionSchema = z.enum([
 type ExecutorOptions = Parameters<typeof executePaidRequest>[1];
 
 type LedgerFunctions = Pick<Database["public"]["Functions"],
-  "reserve_ai_dispatch" | "settle_ai_dispatch" | "suspend_ai_dispatch_for_credits">;
+  "reserve_ai_dispatch" | "settle_ai_dispatch" | "settle_live_ai_dispatch" | "suspend_ai_dispatch_for_credits">;
 
 type WorkerDatabase = {
   rpc: <Name extends keyof LedgerFunctions>(
@@ -25,6 +28,20 @@ type WorkerDatabase = {
     args: LedgerFunctions[Name]["Args"],
   ) => PromiseLike<{ data: unknown; error: unknown }>;
 };
+
+function isLiveDispatchEnabled(): boolean {
+  const env = process.env;
+  return env.ECSKWELA_LIVE_AI === "1" && env.ECSKWELA_AUTHORING_TEST !== "1" &&
+    env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") === "https://mabcyssdrnklhzvizoof.supabase.co" &&
+    env.ECSKWELA_LIVE_AI_PRICING_VERSION === LUNA_STANDARD_PRICING.version;
+}
+
+export function livePaidProvider(): (ExecutorOptions["provider"] & { mode: "live" }) | null {
+  if (!isLiveDispatchEnabled()) return null;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return { ...createOpenAIProvider({ apiKey }), mode: "live" };
+}
 
 export async function executeClaimedPaidJob(
   database: WorkerDatabase,
@@ -40,8 +57,10 @@ export async function executeClaimedPaidJob(
   },
 ): Promise<Awaited<ReturnType<typeof executePaidRequest>>> {
   const claim = claimSchema.parse(receipt);
-  // Issue #21 verifies live counting, rates, and transport before live mode is enabled.
-  if (options.provider.mode !== "simulated") {
+  const mode = claim.dispatch_mode;
+  const live = mode === "live";
+  if (options.provider.mode !== mode || (live && (!options.reserve || !isLiveDispatchEnabled() ||
+      !["course_draft", "recommendation"].includes(claim.kind)))) {
     return { ok: false, jobId: claim.id, reason: "dispatch_disabled" };
   }
 
@@ -63,11 +82,11 @@ export async function executeClaimedPaidJob(
     signal: options.signal,
   }, {
     provider: options.provider,
-    pricing: options.pricing,
+    pricing: live ? LUNA_STANDARD_PRICING : options.pricing,
     ledger: {
       async reserve({ jobId, claimToken }, prepared) {
         const args = {
-          p_job_id: jobId, p_claim_token: claimToken, p_mode: "simulated",
+          p_job_id: jobId, p_claim_token: claimToken, p_mode: mode,
           p_digest: prepared.requestDigest, p_input: prepared.inputTokens, p_output: prepared.outputTokens,
           p_pricing: prepared.pricing,
         };
@@ -77,6 +96,19 @@ export async function executeClaimedPaidJob(
         return decisionSchema.parse(data);
       },
       async settle(jobId, usage) {
+        if (live) {
+          if (usage.cachedInputTokens === undefined || usage.cacheWriteTokens === undefined) {
+            throw new Error("Live settlement requires both cache usage categories.");
+          }
+          await rpc("settle_live_ai_dispatch", {
+            p_job_id: jobId, p_input: usage.inputTokens, p_output: usage.outputTokens,
+            p_cached_input: usage.cachedInputTokens, p_cache_write: usage.cacheWriteTokens,
+            ...(usage.reasoningTokens === undefined ? {} : { p_reasoning: usage.reasoningTokens }),
+            ...(usage.providerRequestId ? { p_provider_request_id: usage.providerRequestId } : {}),
+            ...(usage.providerResponseId ? { p_provider_response_id: usage.providerResponseId } : {}),
+          });
+          return;
+        }
         await rpc("settle_ai_dispatch", {
           p_job_id: jobId, p_input: usage.inputTokens, p_output: usage.outputTokens,
           ...(usage.cachedInputTokens === undefined ? {} : { p_cached_input: usage.cachedInputTokens }),

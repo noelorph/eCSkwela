@@ -169,6 +169,14 @@ test("FR-COURSE-05 displays a restored generation status with the existing manua
   expect(html).toContain(">Import teaching materials</button>");
 });
 
+test("FR-COURSE-05 labels a restored live drafting job without relabelling revision chat", () => {
+  const html = renderToStaticMarkup(<CourseEditor draft={blankCourse} initialImport={null}
+    initialGeneration={{ job: { id: blankCourse.course.id, state: "running", failure_code: null, dispatch_mode: "live" },
+      chat: { revision: 1, types: ["true_false"], turns: [] } }} />);
+  expect(html).toContain("Generating draft with OpenAI.");
+  expect(html).toContain("Draft chat (mock)");
+});
+
 test("FR-COURSE-05 exposes revision tools only for generated items without adding a save action", () => {
   const draft = { ...blankCourse, lessons: [savedLesson] };
   const initialGeneration = {

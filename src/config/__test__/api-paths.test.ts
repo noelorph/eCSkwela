@@ -15,6 +15,7 @@ test("NFR-MAINT-02 the API URL registry matches the App Router handlers", () => 
   const urls = [
     API_PATHS.AUTHORING.JOB(id),
     API_PATHS.AUTHORING.LATEST_JOB(id),
+    API_PATHS.RECOMMENDATIONS.JOB(id, id),
     API_PATHS.FILES.DOWNLOAD(id),
     API_PATHS.FILES.MEDIA(id, id),
     API_PATHS.FILES.UPLOAD_DOCUMENT(id),
@@ -45,4 +46,8 @@ test("NFR-MAINT-02 media delivery encodes the file ID and query values", () => {
 
 test.each([undefined, ""])("NFR-MAINT-02 media delivery omits an absent enrollment (%s)", (enrollmentId) => {
   expect(API_PATHS.FILES.MEDIA("file", "lesson", enrollmentId)).toBe("/api/files/file/media?lessonId=lesson");
+});
+
+test("FR-PATH-03 recommendation status encodes both path and job IDs", () => {
+  expect(API_PATHS.RECOMMENDATIONS.JOB("a/b", "job#1")).toBe("/api/recommendations/paths/a%2Fb/jobs/job%231");
 });

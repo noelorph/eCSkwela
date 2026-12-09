@@ -24,7 +24,7 @@ const proposal = (page: Page) => chat(page).getByRole("region", { name: /^Sugges
 async function send(page: Page, message: string): Promise<void> {
   await composer(page).fill(message);
   await button(page, "Send").press("Enter");
-  await expect(composer(page)).toHaveValue("");
+  await expect(composer(page)).toHaveValue("", { timeout: 20_000 });
 }
 
 async function save(page: Page): Promise<void> {
@@ -36,7 +36,9 @@ async function save(page: Page): Promise<void> {
 
 async function openFigureQuestion(page: Page): Promise<void> {
   await tab(page, "Assessments").press("Enter");
-  const outline = await openEditorCompanion(editor(page, "Assessments"), "Question outline");
+  const assessments = editor(page, "Assessments");
+  await expect(assessments.getByRole("combobox", { name: "Assessment to edit" })).toBeEnabled({ timeout: 20_000 });
+  const outline = await openEditorCompanion(assessments, "Question outline");
   await outline.getByRole("button", { name: /Which statement reflects the source at page 3, Figure 3/ }).press("Enter");
 }
 

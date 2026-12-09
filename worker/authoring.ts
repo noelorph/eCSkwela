@@ -8,6 +8,7 @@ import { runCourseGeneration } from "./course-generation.ts";
 import { reserveAuthoringLane } from "./authoring-lane.ts";
 import { reconcileExpiredCourseFileUploads } from "./file-reconciliation.ts";
 import { runDocumentSlot } from "./pdf-slot.ts";
+import { runRecommendationLane } from "./recommendation.ts";
 
 type Transition = Database["public"]["Functions"]["transition_extraction_job"]["Args"];
 const CLAIM_MS = 30_000;
@@ -198,6 +199,7 @@ async function run(): Promise<void> {
   const stop = () => shutdown.abort();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  const recommendations = runRecommendationLane(client, shutdown.signal);
   let generationFirst = false;
   async function serviceGeneration(): Promise<boolean> {
     try {
@@ -251,6 +253,8 @@ async function run(): Promise<void> {
       await sleep(1_000, undefined, { signal: shutdown.signal }).catch(() => {});
     }
   } finally {
+    shutdown.abort();
+    await recommendations;
     process.off("SIGINT", stop);
     process.off("SIGTERM", stop);
     await new Promise<void>((resolve) => lane.close(() => resolve()));

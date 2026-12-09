@@ -13,7 +13,7 @@ const textFormat = z.discriminatedUnion("type", [
   }),
 ]);
 
-const requestSchema = z.strictObject({
+export const paidRequestSchema = z.strictObject({
   model: z.literal("gpt-6-luna"),
   reasoning: z.strictObject({ effort: z.literal("low") }),
   service_tier: z.literal("default").optional(),
@@ -22,15 +22,20 @@ const requestSchema = z.strictObject({
   max_output_tokens: tokenCount,
   text: z.strictObject({ format: textFormat }).optional(),
   store: z.literal(false).optional(),
+  truncation: z.literal("disabled").optional(),
 });
 
 const price = z.string().regex(/^\d{1,8}(?:\.\d{1,6})?$/).refine((value) => /[1-9]/.test(value));
 const pricingSchema = z.strictObject({
   version: z.string().trim().min(1),
-  model: requestSchema.shape.model,
+  model: paidRequestSchema.shape.model,
   inputUsdPerMillion: price,
   outputUsdPerMillion: price,
   cachedInputUsdPerMillion: price.optional(),
+  cacheWriteUsdPerMillion: price.optional(),
+  context: z.literal("standard-global-30m").optional(),
+  verifiedOn: z.iso.date().optional(),
+  reference: z.url().optional(),
 });
 
 const boundsSchema = z.strictObject({ inputTokens: tokenCount, outputTokens: tokenCount });
@@ -43,6 +48,18 @@ const boundsByWorkflow = {
 };
 
 type Pricing = z.infer<typeof pricingSchema>;
+
+export const LUNA_STANDARD_PRICING = {
+  version: "luna-standard-global-2026-12-09",
+  model: "gpt-6-luna",
+  context: "standard-global-30m",
+  verifiedOn: "2026-12-09",
+  reference: "https://developers.openai.com/api/docs/models/gpt-6-luna#pricing",
+  inputUsdPerMillion: "0.10",
+  cachedInputUsdPerMillion: "0.01",
+  cacheWriteUsdPerMillion: "0.125",
+  outputUsdPerMillion: "0.50",
+} as const satisfies Pricing;
 export type PreparedRequest = {
   request: string;
   requestDigest: string;
@@ -58,7 +75,7 @@ type Preparation =
 function parseRequest(request: string) {
   try {
     const json: unknown = JSON.parse(request);
-    return requestSchema.safeParse(json);
+    return paidRequestSchema.safeParse(json);
   } catch {
     return undefined;
   }
@@ -69,9 +86,12 @@ function millionths(value: string): bigint {
   return BigInt(whole + fraction.padEnd(6, "0"));
 }
 
-function pricePaidUsage(pricing: Pricing, inputTokens: number, outputTokens: number): string {
+function reserveMaximumUsd(pricing: Pricing, inputTokens: number, outputTokens: number): string {
+  const ordinaryRate = millionths(pricing.inputUsdPerMillion);
+  const cacheWriteRate = millionths(pricing.cacheWriteUsdPerMillion ?? pricing.inputUsdPerMillion);
+  const maximumInputRate = ordinaryRate > cacheWriteRate ? ordinaryRate : cacheWriteRate;
   const trillionths =
-    BigInt(inputTokens) * millionths(pricing.inputUsdPerMillion) +
+    BigInt(inputTokens) * maximumInputRate +
     BigInt(outputTokens) * millionths(pricing.outputUsdPerMillion);
   const digits = trillionths.toString().padStart(13, "0");
   const fraction = digits.slice(-12).replace(/0+$/, "");
@@ -112,6 +132,6 @@ export function preparePaidRequest(input: {
     inputTokens: count.data,
     outputTokens,
     pricing: pricing.data,
-    reservedUsd: pricePaidUsage(pricing.data, count.data, outputTokens),
+    reservedUsd: reserveMaximumUsd(pricing.data, count.data, outputTokens),
   };
 }

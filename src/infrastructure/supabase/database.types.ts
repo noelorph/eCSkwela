@@ -24,6 +24,7 @@ export type Database = {
           reviewed_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -70,6 +71,7 @@ export type Database = {
           submitted_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer_revision?: number
           assessment_version_id: string
@@ -155,6 +157,7 @@ export type Database = {
           updated_at: string
           version_number: number
         }
+        ComputedFields: never
         Insert: {
           assessment_id: string
           course_id?: string | null
@@ -240,6 +243,7 @@ export type Database = {
           id: string
           purpose: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           course_id?: string | null
@@ -281,6 +285,7 @@ export type Database = {
           selected_option_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assessment_version_id: string
           attempt_id: string
@@ -326,6 +331,7 @@ export type Database = {
           question_count: number
           topic_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
           correct_count: number
@@ -364,13 +370,14 @@ export type Database = {
           enrollment_id: string
           passed: boolean | null
         }
+        ComputedFields: never
         Insert: {
           assessment_version_id: string
           attempt_id: string
           completion_id: string
           course_version_id: string
           enrollment_id: string
-          passed?: boolean | null
+          passed?: never
         }
         Update: {
           assessment_version_id?: string
@@ -378,7 +385,7 @@ export type Database = {
           completion_id?: string
           course_version_id?: string
           enrollment_id?: string
-          passed?: boolean | null
+          passed?: never
         }
         Relationships: [
           {
@@ -420,6 +427,7 @@ export type Database = {
           created_at: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -456,6 +464,7 @@ export type Database = {
           id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           course_id: string
@@ -498,6 +507,7 @@ export type Database = {
           course_version_id: string
           prerequisite_course_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           course_version_id: string
@@ -530,6 +540,7 @@ export type Database = {
           course_id: string
           specialisation_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           specialisation_id: string
@@ -560,6 +571,7 @@ export type Database = {
           course_version_id: string
           topic_id: string
         }
+        ComputedFields: never
         Insert: {
           course_version_id: string
           topic_id: string
@@ -603,6 +615,7 @@ export type Database = {
           updated_at: string
           version_number: number
         }
+        ComputedFields: never
         Insert: {
           completion_policy?: Json | null
           course_id: string
@@ -673,6 +686,7 @@ export type Database = {
           professor_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           availability?: string
           created_at?: string
@@ -724,6 +738,7 @@ export type Database = {
           course_version_id: string
           specialisation_id: string
         }
+        ComputedFields: never
         Insert: {
           course_version_id: string
           specialisation_id: string
@@ -757,6 +772,7 @@ export type Database = {
           id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           course_version_id: string
@@ -813,6 +829,7 @@ export type Database = {
           started_at: string
           warnings: string[]
         }
+        ComputedFields: never
         Insert: {
           additions?: NonNullable<Json>
           confirmed_at?: string | null
@@ -871,6 +888,7 @@ export type Database = {
           enrollment_id: string
           lesson_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_at?: string
           course_version_id: string
@@ -910,6 +928,7 @@ export type Database = {
           source_review_revision: number
           source_segment_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_at: string
           confirmed_by: string
@@ -964,6 +983,7 @@ export type Database = {
           transcript_markdown: string | null
           video_file_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body_markdown?: string | null
           caption_file_id?: string | null
@@ -1037,6 +1057,7 @@ export type Database = {
           state: string
           target_version_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at: string
           active_time?: string
@@ -1151,6 +1172,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -1172,6 +1194,7 @@ export type Database = {
           lesson_id: string
           question_id: string
         }
+        ComputedFields: never
         Insert: {
           assessment_version_id: string
           course_version_id: string
@@ -1215,6 +1238,7 @@ export type Database = {
           question_id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           position: number
@@ -1242,6 +1266,7 @@ export type Database = {
           question_id: string
           topic_id: string
         }
+        ComputedFields: never
         Insert: {
           question_id: string
           topic_id: string
@@ -1275,6 +1300,7 @@ export type Database = {
           prompt: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           assessment_version_id: string
           id?: string
@@ -1312,6 +1338,7 @@ export type Database = {
           original_filename: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           bucket_id?: string
           byte_size: number
@@ -1357,6 +1384,7 @@ export type Database = {
           text: string
           warnings: string[]
         }
+        ComputedFields: never
         Insert: {
           extraction_run_id: string
           id?: string
@@ -1393,6 +1421,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -1491,6 +1520,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -1514,10 +1544,15 @@ export type Database = {
           student_id: string | null
           title: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
+      administrator_setup_status: {
+        Args: { target_id: string }
+        Returns: string
+      }
       admit_course_generation: {
         Args: {
           p_additions: Json
@@ -1531,65 +1566,10 @@ export type Database = {
         }
         Returns: Json
       }
-      claim_course_generation: {
+      applicant_rejection_reason: {
         Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      course_generation_chat: {
-        Args: {
-          p_message?: string
-          p_request_key?: string
-          p_revision?: number
-          p_version_id: string
-        }
-        Returns: Json
-      }
-      course_generation_status: {
-        Args: { p_version_id: string }
-        Returns: Json
-      }
-      course_revision_operation: {
-        Args: { p_claims: Json; p_operation: Json; p_version: string }
-        Returns: Json
-      }
-      finish_course_generation: {
-        Args: {
-          p_changes?: Json
-          p_failure?: string
-          p_job_id: string
-          p_token: string
-        }
-        Returns: boolean
-      }
-      owned_course_generation_citations: {
-        Args: { p_version_id: string }
-        Returns: Json
-      }
-      prepare_course_generation: {
-        Args: { p_job_id: string; p_token: string }
-        Returns: Json
-      }
-      renew_course_generation: {
-        Args: { p_job_id: string; p_token: string }
-        Returns: boolean
-      }
-      reserve_course_generation: {
-        Args: {
-          p_claim_token: string
-          p_digest: string
-          p_input: number
-          p_job_id: string
-          p_mode: string
-          p_output: number
-          p_pricing: Json
-        }
         Returns: string
       }
-      administrator_setup_status: {
-        Args: { target_id: string }
-        Returns: string
-      }
-      applicant_rejection_reason: { Args: never; Returns: string }
       assessment_author_keys: {
         Args: { p_version_id: string }
         Returns: {
@@ -1654,14 +1634,18 @@ export type Database = {
           object_key: string
         }[]
       }
+      claim_course_generation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       claim_expired_course_file_uploads: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           object_key: string
         }[]
       }
       claim_extraction_job: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           accepted_at: string
           active_time: string
@@ -1734,6 +1718,10 @@ export type Database = {
         Args: { target_form_id: string; target_handle_digest: string }
         Returns: boolean
       }
+      claim_recommendation_job: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       confirm_extraction_for_generation: {
         Args: {
           p_additions?: Json
@@ -1765,6 +1753,23 @@ export type Database = {
           p_expected_review_revision: number
           p_run_id: string
         }
+        Returns: Json
+      }
+      course_generation_chat: {
+        Args: {
+          p_message?: string
+          p_request_key?: string
+          p_revision?: number
+          p_version_id: string
+        }
+        Returns: Json
+      }
+      course_generation_status: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
+      course_revision_operation: {
+        Args: { p_claims: Json; p_operation: Json; p_version: string }
         Returns: Json
       }
       create_assessment_draft: {
@@ -1879,7 +1884,7 @@ export type Database = {
             }
           }
       create_diagnostic_draft: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assessment_id: string
           course_id: string | null
@@ -1906,10 +1911,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      current_access_role: { Args: never; Returns: string }
-      current_administrator_factor: { Args: never; Returns: string }
+      current_access_role: { Args: Record<PropertyKey, never>; Returns: string }
+      current_administrator_factor: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       current_application_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           approved_role: string
           rejection_reason: string
@@ -1917,7 +1925,10 @@ export type Database = {
           status: string
         }[]
       }
-      current_auth_session_is_live: { Args: never; Returns: boolean }
+      current_auth_session_is_live: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       delete_assessment_draft: {
         Args: { p_expected_revision: number; p_version_id: string }
         Returns: string
@@ -2010,6 +2021,23 @@ export type Database = {
         }
         Returns: string
       }
+      finish_course_generation: {
+        Args: {
+          p_changes?: Json
+          p_failure?: string
+          p_job_id: string
+          p_token: string
+        }
+        Returns: boolean
+      }
+      finish_recommendation_job: {
+        Args: { p_claim_token: string; p_job_id: string; p_outcome: Json }
+        Returns: boolean
+      }
+      list_path_conversations: {
+        Args: { p_session_id: string; p_student_id: string }
+        Returns: Json
+      }
       navigate_assessment_attempt: {
         Args: {
           p_attempt_id: string
@@ -2029,7 +2057,24 @@ export type Database = {
         }
         Returns: Json
       }
+      operate_path_workspace: {
+        Args: {
+          p_input: Json
+          p_operation: string
+          p_session_id: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      owned_course_generation_citations: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
       owned_lesson_sources: { Args: { p_version_id: string }; Returns: Json }
+      prepare_course_generation: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: Json
+      }
       professor_course_roster: {
         Args: { p_course_id: string }
         Returns: {
@@ -2106,7 +2151,7 @@ export type Database = {
         }
       }
       published_course_catalogue: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           course_id: string
           course_version_id: string
@@ -2125,7 +2170,39 @@ export type Database = {
         Args: { p_session_id: string; p_student_id: string }
         Returns: Json
       }
+      renew_course_generation: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: boolean
+      }
+      renew_recommendation_job: {
+        Args: { p_claim_token: string; p_job_id: string }
+        Returns: boolean
+      }
       reserve_ai_dispatch: {
+        Args: {
+          p_claim_token: string
+          p_digest: string
+          p_input: number
+          p_job_id: string
+          p_mode: string
+          p_output: number
+          p_pricing: Json
+        }
+        Returns: string
+      }
+      reserve_course_generation: {
+        Args: {
+          p_claim_token: string
+          p_digest: string
+          p_input: number
+          p_job_id: string
+          p_mode: string
+          p_output: number
+          p_pricing: Json
+        }
+        Returns: string
+      }
+      reserve_recommendation_dispatch: {
         Args: {
           p_claim_token: string
           p_digest: string
@@ -2348,7 +2425,23 @@ export type Database = {
         }
         Returns: undefined
       }
-      sign_in_access_state: { Args: never; Returns: string }
+      settle_live_ai_dispatch: {
+        Args: {
+          p_cache_write: number
+          p_cached_input: number
+          p_input: number
+          p_job_id: string
+          p_output: number
+          p_provider_request_id?: string
+          p_provider_response_id?: string
+          p_reasoning?: number
+        }
+        Returns: undefined
+      }
+      sign_in_access_state: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       start_assessment_attempt: {
         Args: { p_enrollment_id?: string; p_version_id: string }
         Returns: {
@@ -2395,7 +2488,7 @@ export type Database = {
         Returns: string
       }
       student_diagnostic_overview: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           question_count: number
