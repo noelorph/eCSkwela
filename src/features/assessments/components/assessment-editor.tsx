@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Field } from "@/src/components/ui/field";
 import type { DraftQuestionInput } from "../schemas/assessment-draft.schema";
@@ -88,7 +89,7 @@ function optionValue(index: number) {
 }
 
 export function AssessmentEditor({
-  fields, selectedQuestionId, onSelect, onChange, onReorder, topicalChoices, lessonChoices, errors, disabled = false,
+  fields, selectedQuestionId, onSelect, onChange, onReorder, topicalChoices, lessonChoices, errors, questionTools, disabled = false,
 }: {
   fields: AssessmentFields;
   selectedQuestionId?: string;
@@ -99,6 +100,7 @@ export function AssessmentEditor({
   topicalChoices: ReadonlyArray<{ id: string; name: string }>;
   lessonChoices: ReadonlyArray<{ id: string; name: string }>;
   errors?: Record<string, string>;
+  questionTools?: (questionId: string) => ReactNode;
 }) {
   const { questions } = fields;
   const selectedIndex = Math.max(0, questions.findIndex(({ id }) => id === selectedQuestionId));
@@ -133,6 +135,7 @@ export function AssessmentEditor({
             <span aria-hidden="true">/ {Math.max(1, questions.length)}</span>
           </div>
         </div>
+        {question.id && questionTools?.(question.id)}
         <Field id="assessment-title" label="Assessment title" value={fields.title} error={errors?.title}
           onChange={(event) => onChange({ title: event.target.value })} />
         {errors?.questions && <p className={styles.warning}>{errors.questions}</p>}

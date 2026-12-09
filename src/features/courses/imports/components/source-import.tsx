@@ -9,7 +9,7 @@ import { PendingStatus, useDelayedPending } from "@/src/components/ui/pending-st
 import { Field, formClasses } from "@/src/components/ui/field";
 import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import type {
-  CourseImport, ExtractionJobStatus, ImportError, retryImportInput, startImportInput,
+  CourseImport, ExtractionJobStatus, ImportError, SourceAddition, retryImportInput, startImportInput,
 } from "@/src/infrastructure/processing/import-contract";
 import { cancelCourseImport } from "../actions/cancel-course-import";
 import { retryCourseImport } from "../actions/retry-course-import";
@@ -22,7 +22,8 @@ import {
 } from "../api/upload-import-document";
 import { ImportRecovery, ImportWarnings } from "./import-feedback";
 import {
-  ImportReview, type ImportCorrections, type ImportReviewIntent, type ImportSourceReference, type UseImportSource,
+  ImportReview, type GenerationConfirmation, type ImportCorrections, type ImportReviewIntent,
+  type ImportSourceReference, type UseImportSource,
 } from "./import-review";
 
 type Admission = z.infer<typeof startImportInput>;
@@ -65,7 +66,8 @@ function moveFocusIfNeeded(from: HTMLElement | null, to: HTMLElement | null) {
 }
 
 export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
-  sourceConflictId, sourceToUpdate, onUseSource, isSavingDraft, beginAdmission, endAdmission }: {
+  sourceConflictId, sourceToUpdate, onUseSource, isSavingDraft, beginAdmission, endAdmission, generation,
+  needsDraftRefresh, isRefreshingDraft, onRefreshDraft }: {
   draftId: string;
   draftRevision: number;
   initialImport: CourseImport | ImportError | null;
@@ -76,6 +78,10 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   isSavingDraft: boolean;
   beginAdmission: () => boolean;
   endAdmission: () => void;
+  generation?: GenerationConfirmation;
+  needsDraftRefresh: boolean;
+  isRefreshingDraft: boolean;
+  onRefreshDraft: () => void;
 }) {
   const headingId = useId();
   const fileId = useId();
@@ -100,11 +106,13 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   const starting = busy === "uploading" || busy === "queuing";
   const showStartProgress = useDelayedPending(starting);
   const [reviewPending, setReviewPending] = useState<ImportReviewIntent | null>(null);
+  const [reviewNeedsReload, setReviewNeedsReload] = useState(false);
   const [error, setError] = useState<ActionTrouble | null>(null);
   const [isRechecking, setIsRechecking] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<ImportRequestError | null>(null);
   const [edits, setEdits] = useState<ImportCorrections>({});
+  const [additions, setAdditions] = useState<SourceAddition[] | null>(null);
   const [refreshedSourceConflict, setRefreshedSourceConflict] = useState<string>();
   useActionToast(error, error?.fileError ? undefined : error?.message, "error");
   useActionToast(downloadError, downloadError?.message, "error");
@@ -112,17 +120,19 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
   const state = snapshot?.job.state ?? (tracked ? "queued" : null);
   const isActive = state === "queued" || state === "running";
   const requiresRecheck = statusError?.requiresRecheck ?? false;
-  const hasEdits = Object.keys(edits).length > 0;
-  const isMutating = Boolean(busy || reviewPending);
+  const hasEdits = Object.keys(edits).length > 0 || additions !== null;
+  const isMutating = Boolean(busy || reviewPending || generation?.isUnconfirmed);
   const needsSourceRefresh = Boolean(sourceConflictId && refreshedSourceConflict !== sourceConflictId);
-  const canStart = Boolean(file) && !isSavingDraft && !isMutating && !isActive && !requiresRecheck &&
+  const draftRefreshPending = needsDraftRefresh || isRefreshingDraft;
+  const canStart = Boolean(file) && !isSavingDraft && !draftRefreshPending && !isMutating && !isActive && !requiresRecheck &&
     !hasEdits && !deferredLatest && !isDownloading;
   const failure = snapshot?.job.failure_code;
   const review = snapshot?.review;
   const offersRetry = failure === "temporary_failure" || failure === "timed_out" ||
     failure === "stale_draft" || failure === "cancelled";
   const offersReplacement = failure === "invalid_input" || failure === "unreadable";
-  const canRetry = offersRetry && !isSavingDraft && !isMutating && !requiresRecheck && !hasEdits && !deferredLatest && !isDownloading;
+  const canRetry = offersRetry && !isSavingDraft && !draftRefreshPending && !isMutating && !requiresRecheck &&
+    !hasEdits && !deferredLatest && !isDownloading;
   const deferLatest = useEffectEvent((latest: CourseImport | null): DeferredLatest | null => {
     if (!hasEdits) return null;
     if (latest?.job.id !== jobId) return "new-import";
@@ -130,7 +140,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
         latest?.review?.confirmed_revision !== review?.confirmed_revision) return "review-changed";
     return null;
   });
-  const canReceiveStatus = useEffectEvent(() => isVisible && !isMutating);
+  const canReceiveStatus = useEffectEvent(() => isVisible && !isMutating && !draftRefreshPending);
 
   useEffect(() => {
     if (!isVisible) {
@@ -138,7 +148,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       needsLatest.current = true;
       return;
     }
-    if (isMutating || (requiresRecheck && !isRechecking)) return;
+    if (isMutating || draftRefreshPending || (requiresRecheck && !isRechecking)) return;
     if ((deferredLatest && !hasEdits) || (needsSourceRefresh && !deferredLatest)) needsLatest.current = true;
     if (!needsLatest.current && (!jobId || !isActive)) return;
 
@@ -178,6 +188,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
           const pendingLatest = checkingLatest ? deferLatest(latest) : null;
           if (checkingLatest) {
             needsLatest.current = false;
+            setReviewNeedsReload(false);
             setDeferredLatest(pendingLatest);
             if (sourceConflictId) setRefreshedSourceConflict(sourceConflictId);
           }
@@ -238,8 +249,8 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       window.removeEventListener("online", updatePolling);
       window.removeEventListener("offline", updatePolling);
     };
-  }, [deferredLatest, draftId, hasEdits, isActive, isMutating, isRechecking, isVisible, jobId,
-    needsSourceRefresh, requiresRecheck, showToast, sourceConflictId]);
+  }, [deferredLatest, draftId, draftRefreshPending, hasEdits, isActive, isMutating, isRechecking, isVisible,
+    jobId, needsSourceRefresh, requiresRecheck, showToast, sourceConflictId]);
 
   async function cancelImport(button: HTMLButtonElement) {
     if (!jobId || !isActive || requiresRecheck || busy) return;
@@ -429,6 +440,12 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       {statusError && <ImportRecovery trouble={statusError.trouble} guidance={statusError.needsSignIn
         ? "Sign in again with the professor account that started this import, then recheck its status."
         : requiresRecheck ? "Recheck the import to retrieve its current state." : "Last known status shown while reconnecting."} />}
+      {needsDraftRefresh && !isRefreshingDraft && <div>
+        <button type="button" data-variant="secondary" className={buttonClass} onClick={onRefreshDraft}>
+          Recheck saved draft
+        </button>
+      </div>}
+      <PendingStatus message={isRefreshingDraft ? "Checking the saved draft" : undefined} />
       {requiresRecheck && <div>
         <button ref={recheckButton} type="button" aria-disabled={isRechecking} data-variant="secondary"
           className={`${buttonClass} aria-disabled:opacity-60`} onClick={() => setIsRechecking(true)}>
@@ -478,12 +495,21 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
       {downloadError && <ImportRecovery trouble={downloadError} />}
       {review && (review.outcome === "succeeded" || failure === "unreadable") && (
         <ImportReview key={review.id} review={review} draftRevision={draftRevision} edits={edits} setEdits={setEdits}
+          additions={additions} setAdditions={setAdditions} isVisible={isVisible}
+          generation={generation && deferredLatest ? {
+            ...generation, blockedReason: "Review the latest saved extraction before generating a draft.",
+          } : generation}
           regionRef={reviewRegion} pending={reviewPending} setPending={setReviewPending}
           isImporting={Boolean(busy)}
-          canWrite={!requiresRecheck && !needsSourceRefresh && deferredLatest !== "review-changed"}
+          canWrite={!isSavingDraft && !draftRefreshPending && !requiresRecheck && !needsSourceRefresh && !reviewNeedsReload
+            && deferredLatest !== "review-changed"}
           sourceToUpdate={sourceToUpdate}
           onUseSource={!deferredLatest && !needsSourceRefresh && !isSavingDraft ? onUseSource : undefined}
-          onStale={() => { needsLatest.current = true; }}
+          onStale={() => {
+            needsLatest.current = true;
+            setReviewNeedsReload(true);
+            onRefreshDraft();
+          }}
           onSaved={(updated) => setTracked((current) => current?.snapshot?.review?.id === updated.id
             ? { ...current, snapshot: { ...current.snapshot, review: updated } } : current)} />
       )}

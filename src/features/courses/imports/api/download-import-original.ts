@@ -42,7 +42,7 @@ async function readOriginalDocument(response: Response): Promise<{ filename: str
   return { filename, blob };
 }
 
-export async function downloadImportOriginal(fileId: string): Promise<ImportDownloadResult> {
+export async function downloadImportOriginal(fileId: string, signal?: AbortSignal): Promise<ImportDownloadResult> {
   const request = new AbortController();
   const fallback = { message: IMPORT_DOWNLOAD_ERROR };
   try {
@@ -50,7 +50,7 @@ export async function downloadImportOriginal(fileId: string): Promise<ImportDown
       cache: "no-store",
       credentials: "same-origin",
       redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(60_000), ...(signal ? [signal] : [])]),
     });
     if (response.status !== 200) {
       return { status: "unavailable", trouble: readImportRequestError(await response.json().catch(() => null), fallback) };

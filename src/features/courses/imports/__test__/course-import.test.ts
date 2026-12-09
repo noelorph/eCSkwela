@@ -81,6 +81,7 @@ test("NFR-MAINT-03 cancellation and polling return the saved review when extract
     id: runId, job_id: jobId, source_file_id: fileId, extractor_version: "fixture-parser",
     outcome: "succeeded", warnings: [], started_at: "2026-11-24T00:00:01Z",
     finished_at: "2026-11-24T00:00:30Z", review_revision: 0, corrected_text: {},
+    original_filename: "Handout.pdf", media_type: "application/pdf", additions: [],
     confirmed_revision: null, confirmed_by: null, confirmed_at: null,
     segments: [{
       id: "00c7327d-d638-440f-9574-a319cc6a608e", position: 1, text: "Imported lesson",

@@ -1,5 +1,7 @@
 import { expect, test, vi } from "vitest";
-import { courseWorkspaceSaveRequest, firstSaveReceipt, keepPendingSave, markWorkingCopyEntry, parseWorkingCopy, readWorkingCopy, workingCopyKey, writeWorkingCopy, type WorkingCopy } from "./course-working-copy";
+import { courseWorkspaceSaveRequest, firstSaveReceipt, keepPendingSave, markWorkingCopyEntry, parseWorkingCopy, readWorkingCopy, revisionContextMatches, revisionPatch, workingCopyKey, writeWorkingCopy, type WorkingCopy } from "./course-working-copy";
+
+import type { RevisionProposal } from "../generation/revision-contract";
 
 const id = "00000000-0000-4000-8000-000000000001";
 
@@ -118,5 +120,59 @@ test("FR-COURSE-01 remembers the active view in a first-save receipt and resolve
   expect(parseWorkingCopy(JSON.stringify(receipt))).toEqual({
     savedVersionId: id,
     location: { ...selection, assessmentId: storedAssessment },
+  });
+});
+
+test("FR-COURSE-04 restores the extraction tab after the first draft save", () => {
+  expect(parseWorkingCopy(JSON.stringify({
+    savedVersionId: id, location: { tab: "Upload and extract text" },
+  }))).toEqual({ savedVersionId: id, location: { tab: "Upload and extract text" } });
+});
+
+test("FR-COURSE-05 keeps the original revision on full-list edits after a generated draft is saved", () => {
+  const working: WorkingCopy = {
+    format: "text", version_id: id, draft_revision: 2, assessments: [], assessment_revisions: {},
+    deleted_assessment_ids: [], files: {}, pending: { requestKey: id, includePrerequisites: true },
+    course: {
+      title: "Pending title", summary: "", lessons: [{
+        id, title: "Pending lesson", body_markdown: "The professor's local edit.", required_for_completion: null,
+      }],
+      lesson_confirmation: "", topic_ids: [], specialisation_ids: [], prerequisite_course_ids: [],
+    },
+  };
+  const restored = parseWorkingCopy(JSON.stringify(working));
+  expect(restored && "format" in restored && courseWorkspaceSaveRequest(restored, id))
+    .toMatchObject({ draft_revision: 2, course: { lessons: [{ title: "Pending lesson" }] } });
+});
+
+test("FR-COURSE-05 refreshes a changed dependency and patches only the compared fields", () => {
+  const before = {
+    prompt: "Which rule applies?",
+    options: [{ id, text: "Either scholarship qualifies." }],
+    correct_option_id: id,
+    explanation: "The student also needs both other requirements.",
+  };
+  const proposal: RevisionProposal = {
+    id, target: { kind: "question", assessmentId: id, questionId: id }, status: "pending",
+    before, after: { ...before, explanation: "Both other requirements still apply." },
+    changedFields: ["explanation"], dependsOn: ["explanation", "correct_option_id", "options"],
+    draftRevision: 3, assessmentRevision: 4, references: [],
+  };
+  expect(revisionContextMatches({ ...before, prompt: "Manual prompt revision" }, proposal)).toBe(true);
+  expect(revisionContextMatches({ ...before, explanation: "New local explanation" }, proposal)).toBe(false);
+  expect(revisionContextMatches({ ...before, options: [{ id, text: "Manual answer" }] }, proposal)).toBe(false);
+  expect(revisionPatch(proposal)).toEqual({ explanation: "Both other requirements still apply." });
+});
+
+test("FR-COURSE-05 restores applied association and the unchanged receipt retry payload", () => {
+  const copy: WorkingCopy = {
+    format: "text", version_id: id, draft_revision: 3, course: null, assessments: [],
+    assessment_revisions: { [id]: 4 }, deleted_assessment_ids: [], files: {},
+    applied_proposal_ids: [id], pending: { requestKey: id, includePrerequisites: false },
+  };
+  const restored = parseWorkingCopy(JSON.stringify(copy));
+  expect(restored).toEqual(copy);
+  expect(restored && "pending" in restored && courseWorkspaceSaveRequest(restored, id)).toMatchObject({
+    request_key: id, draft_revision: 3, assessment_revisions: { [id]: 4 }, applied_proposal_ids: [id],
   });
 });

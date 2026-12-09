@@ -42,6 +42,7 @@ const workspace = z.object({
     assessment_required: z.string().pipe(z.union([z.literal(""), explicitBoolean])),
   })),
   deleted_assessment_ids: distinctIds,
+  applied_proposal_ids: z.array(z.uuid()).max(250).refine((ids) => new Set(ids).size === ids.length).optional(),
 }).superRefine((input, context) => {
   if (input.version_id === null && !input.course?.title) {
     context.addIssue({ code: "custom", path: ["course", "title"], message: "Enter a working title." });
@@ -60,6 +61,7 @@ const receipt = z.object({
   draft_revision: revision,
   assessment_revisions: revisions,
   assessment_ids: z.record(z.uuid(), z.uuid()),
+  saved_proposal_ids: z.array(z.uuid()).optional(),
 });
 
 export type CourseWorkspaceSaveInput = z.input<typeof workspace>;
@@ -74,7 +76,7 @@ export async function saveCourseWorkspace(input: CourseWorkspaceSaveInput): Prom
   const result = await runCourseMutation("professor", workspace, input,
     "Check the course, lesson, and assessment fields.",
     "The saved draft has changed. Your working copy is still in this tab. Open the saved draft in a separate tab to compare.",
-    (client, { request_key, version_id, draft_revision, format, course, assessment_revisions, assessments, deleted_assessment_ids }) => client.rpc("save_course_workspace", {
+    (client, { request_key, version_id, draft_revision, format, course, assessment_revisions, assessments, deleted_assessment_ids, applied_proposal_ids }) => client.rpc("save_course_workspace", {
       p_request_key: request_key,
       p_workspace: {
         version_id,
@@ -84,6 +86,7 @@ export async function saveCourseWorkspace(input: CourseWorkspaceSaveInput): Prom
         assessment_revisions,
         assessments: assessments.map(({ id, ...fields }) => ({ id, changes: assessmentDraftChanges(fields) })),
         deleted_assessment_ids,
+        ...(applied_proposal_ids === undefined ? {} : { applied_proposal_ids }),
       },
     }), {
       expectedUserId: (validated) => validated.professor_id,

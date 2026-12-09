@@ -32,10 +32,11 @@ test.setTimeout(240_000);
 
 async function signIn(page: Page, email: string, password: string, role: "professor" | "student") {
   await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeFocused();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/${role}$`));
+  await expect(page).toHaveURL(new RegExp(`/${role}$`), { timeout: STATUS_TIMEOUT });
 }
 
 async function holdRequest(page: Page, url: string, matches: (request: Request) => boolean, check: (waitForRequest: () => Promise<void>) => Promise<void>) {
@@ -91,12 +92,14 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
       z.union([counts, z.object({ rows: counts })]).parse(JSON.parse(stdout));
 
       await signIn(page, owner.email, password, "professor");
-      await createSavedCourse(page, `${runId} document review`);
+      const courseTitle = `${runId} document review`;
+      await createSavedCourse(page, courseTitle);
       await expect(page).toHaveURL(/\/professor\/courses\/[a-f0-9-]{36}$/);
       const editorPath = new URL(page.url()).pathname;
       const draftId = z.uuid().parse(editorPath.split("/").at(-1));
       const lessons = page.getByRole("tabpanel", { name: "Lessons", exact: true });
-      const importPanel = lessons.getByRole("region", { name: "Import document", exact: true });
+      const importTab = page.getByRole("tab", { name: "Upload and extract text", exact: true });
+      const importPanel = page.getByRole("tabpanel", { name: "Upload and extract text", exact: true }).getByRole("region", { name: "Import document", exact: true });
       const importStatus = importPanel.getByRole("status").first();
       const importAlert = page.locator('[data-tone="error"]').getByRole("alert")
         .or(importPanel.getByRole("alert")).first();
@@ -111,6 +114,11 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
       const saveDraft = page.getByRole("button", { name: "Save draft", exact: true });
       const reviewTab = page.getByRole("tab", { name: "Review", exact: true });
       const lessonsTab = page.getByRole("tab", { name: "Lessons", exact: true });
+
+      async function reloadEditor() {
+        await page.reload();
+        await expect(page.getByRole("heading", { name: courseTitle, exact: true })).toBeFocused({ timeout: STATUS_TIMEOUT });
+      }
 
       async function readDraft() {
         const draft = await owner.client.from("course_versions").select("draft_revision,reviewed_revision").eq("id", draftId).single();
@@ -127,10 +135,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
 
       const saved = page.getByRole("status").filter({ hasText: /^Draft saved\.$/ });
       async function startSave() {
-        if (await saved.isVisible()) {
-          await page.getByRole("button", { name: "Dismiss notification" }).click();
-          await expect(saved).toHaveCount(0);
-        }
+        await expect(saved).toHaveCount(0, { timeout: STATUS_TIMEOUT });
         await expect(saveDraft).toBeEnabled();
         await saveDraft.press("Enter");
       }
@@ -142,7 +147,8 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
 
       async function importDocument(name: string, mimeType: string, buffer: Buffer, segments: Json,
         warnings: string[] = [], outcome: "succeeded" | "unreadable" = "succeeded") {
-        const fileId = await test.step("Upload the original through Lessons", async () => {
+        await importTab.press("Enter");
+        const fileId = await test.step("Upload the original through the extraction tab", async () => {
           const picker = importPanel.getByLabel("Document file", { exact: true });
           const start = importPanel.getByRole("button", { name: "Start import", exact: true });
           await expect(picker).toBeEnabled();
@@ -254,10 +260,12 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         { position: 2, page_number: 1, text: "FIFO CHART", method: "ocr" },
         { position: 3, page_number: 2, text: "", method: "unreadable", warnings: ["unreadable_page"] },
       ], ["fixture_warning"]);
-      await test.step("Reopen the warned result from the saved Lessons view", async () => {
-        await page.reload();
+      await test.step("Reopen the warned result in the extraction tab", async () => {
+        await reloadEditor();
+        await importTab.press("Enter");
         const rows = extraction.getByRole("list", { name: "Extracted source text" }).locator(":scope > li");
-        await expect(rows).toHaveCount(3);
+        await expect(importTab).toHaveAttribute("aria-selected", "true");
+        await expect(rows).toHaveCount(3, { timeout: STATUS_TIMEOUT });
         await expect(rows.nth(0).getByRole("textbox", { name: /Page 1 · Native text/ })).toHaveValue("Native queue lesson");
         await expect(rows.nth(1).getByRole("textbox", { name: /Page 1 · OCR text/ })).toHaveValue("FIFO CHART");
         await expect(rows.nth(2)).toContainText("Page 2 has no readable text.");
@@ -280,15 +288,16 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await correction.fill("An unsaved correction from this tab.");
         expect((await concurrentCorrection(0, "A correction from another editor.")).error).toBeNull();
         await saveCorrections.press("Enter");
-        await expect(page.getByRole("alert").filter({ hasText: "Copy your unsaved corrections first." })).toBeVisible();
+        await expect(page.getByRole("alert").filter({ hasText: "The saved draft or extraction changed." })).toBeVisible();
         await expect(correction).toHaveValue("An unsaved correction from this tab.");
         await extraction.getByRole("button", { name: "Discard corrections", exact: true }).press("Enter");
         await expect(correction).toHaveValue("A correction from another editor.");
         expect((await concurrentCorrection(1, "The second saved correction.")).error).toBeNull();
         await confirm.press("Enter");
-        await expect(page.getByRole("alert").filter({ hasText: "Reload the draft and import review" })).toBeVisible();
+        await expect(page.getByRole("alert").filter({ hasText: "The saved draft or extraction changed." })).toBeVisible();
         await expect(useButtons).toHaveCount(0);
         await expect(correction).toHaveValue("The second saved correction.");
+        await expect(confirm).toBeEnabled();
         await confirm.press("Enter");
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 2.");
         await expect(useButtons).toHaveCount(2);
@@ -297,6 +306,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await saveCorrections.press("Enter");
         await expect(page.getByRole("status").filter({ hasText: /^Corrections saved\.$/ })).toBeVisible();
         await expect(useButtons).toHaveCount(0);
+        await expect(confirm).toBeEnabled();
         await confirm.press("Enter");
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 3.");
         await expect(useButtons).toHaveCount(2);
@@ -311,6 +321,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         expect(await readDraft()).toEqual(beforeUse);
         await lessonTitle.fill(importedTitle);
         await markdown.fill(lessonText);
+        await importTab.press("Enter");
         const replacement = docxFixture([replacementText]);
         const picker = importPanel.getByLabel("Document file", { exact: true });
         const start = importPanel.getByRole("button", { name: "Start import", exact: true });
@@ -334,11 +345,13 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         const result = await importDocument(`${runId}-replacement.docx`, DOCUMENT_MEDIA_TYPES.docx, replacement, [
           { position: 1, text: replacementText, method: "native" },
         ]);
-        await page.reload();
+        await reloadEditor();
+        await importTab.press("Enter");
         await expect(extraction.getByRole("textbox", { name: "Section 1", exact: true })).toHaveValue(replacementText);
         await expect(extraction.getByText("Native text", { exact: true })).toBeVisible();
         await expect(extraction.getByRole("textbox", { name: /Page 1/ })).toHaveCount(0);
         await downloadImportOriginal(result.source_file_id, `${runId}-replacement.docx`, replacement);
+        await lessonsTab.press("Enter");
 
         await openEditorCompanion(lessons, "Lesson outline");
         await lessons.getByRole("button", { name: `2. ${importedTitle}`, exact: true }).press("Enter");
@@ -379,12 +392,17 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
 
         async function expectSaveConflict(title: string) {
           await saveDraft.press("Enter");
-          await expect(conflict).toBeFocused();
+          await expect(conflict).toBeFocused({ timeout: STATUS_TIMEOUT });
+          await expect(importTab).toHaveAttribute("aria-selected", "true");
+          await lessonsTab.press("Enter");
           await expect(lessonTitle).toHaveValue(title);
           await expect(markdown).toHaveText(authoredText);
+          await importTab.press("Enter");
           await expect(page.getByRole("button", { name: "Discard unsaved changes and reload", exact: true })).toHaveCount(0);
         }
 
+        await importTab.press("Enter");
+        await expect(confirm).toBeEnabled();
         await confirm.press("Enter");
         await useSection.click();
         await expect(lessonTitle).toHaveValue("");
@@ -404,6 +422,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await expect(conflict).toHaveCount(0);
         await saveCourse();
 
+        await importTab.press("Enter");
         await useSection.click();
         await expect(lessonTitle).toHaveValue("");
         await lessonTitle.fill(detachedTitle);
@@ -411,6 +430,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await markdown.fill(authoredText);
         await changeSource(1, "Try another stack example.");
         await expectSaveConflict(detachedTitle);
+        await lessonsTab.press("Enter");
         await removeSource.press("Enter");
         await expect(lessonTitle).toBeFocused();
         await expect(markdown).toHaveText(authoredText);
@@ -418,7 +438,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await saveCourse();
         await markdown.fill(`${authoredText} Compare the results.`);
         await saveCourse();
-        await page.reload();
+        await reloadEditor();
         await openEditorCompanion(lessons, "Lesson outline");
         await lessons.getByRole("button", { name: `4. ${detachedTitle}`, exact: true }).press("Enter");
         await expect(markdown).toHaveText(`${authoredText} Compare the results.`);
@@ -430,7 +450,46 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         ] });
       });
 
-      await test.step("Inspect entirely unreadable PDF pages and slides after reopening Lessons", async () => {
+      await test.step("Inspect page three and save a source-linked figure explanation with the keyboard", async () => {
+        const figurePdf = pdfFixture(["native", "empty", "and-or"]);
+        const figureReview = await importDocument(`${runId}-figure.pdf`, DOCUMENT_MEDIA_TYPES.pdf, figurePdf, [
+          { position: 1, page_number: 1, method: "native", text: "Higher learning eligibility" },
+          { position: 2, page_number: 2, method: "unreadable", text: "", warnings: ["unreadable_page"] },
+          { position: 3, page_number: 3, method: "unreadable", text: "", warnings: ["unreadable_page"] },
+        ]);
+        const explanation = "Either a partial or full scholarship satisfies the scholarship branch. The student must also make arrangements for higher learning and meet the other higher-learning requirements.";
+        await extraction.getByRole("button", { name: "Add professor-supplied text: Page 3", exact: true }).press("Enter");
+        const supplied = extraction.getByRole("textbox", { name: "Professor-supplied text", exact: true });
+        await expect(supplied).toBeFocused();
+        await supplied.fill(explanation);
+        await extraction.getByLabel("Figure label (optional)").fill("Figure 3");
+        const openPage = extraction.getByRole("button", { name: "Open page 3", exact: true });
+        await openPage.press("Enter");
+        const original = page.getByRole("dialog", { name: "Original PDF · Page 3" });
+        await expect(original.getByRole("img", { name: "Page 3 of the original PDF" })).toBeVisible({ timeout: TRANSFER_TIMEOUT });
+        await expect(original).toBeInViewport();
+        await original.getByRole("button", { name: "Close original" }).press("Escape");
+        await expect(openPage).toBeFocused();
+        await lessonsTab.press("Enter");
+        await importTab.press("Enter");
+        await expect(supplied).toHaveValue(explanation);
+        await saveCorrections.press("Enter");
+        await expect(page.getByRole("status").filter({ hasText: /^Corrections saved\.$/ })).toBeVisible();
+        await confirm.press("Enter");
+        await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 1.");
+        await reloadEditor();
+        await importTab.press("Enter");
+        await expect(supplied).toHaveValue(explanation);
+        await expect(extraction.getByText("Supplemented by the professor.")).toBeVisible();
+        const result = await owner.client.rpc("review_extraction", { p_run_id: figureReview.id });
+        expect(result).toMatchObject({ error: null, data: {
+          confirmed_revision: 1,
+          additions: [{ segment_id: figureReview.segments.find((segment) => segment.page_number === 3)?.id,
+            text: explanation, figure_label: "Figure 3" }],
+        } });
+      });
+
+      await test.step("Inspect entirely unreadable PDF pages and slides after reopening the extraction tab", async () => {
         const unreadableDocuments = [
           { format: "pdf", buffer: pdfFixture(["empty", "empty"]), location: "Page", locationField: "page_number", warning: "unreadable_page" },
           { format: "pptx", buffer: pptxFixture([3, 4]), location: "Slide", locationField: "slide_number", warning: "unreadable_slide" },
@@ -440,7 +499,8 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
           const unreadable = await importDocument(unreadableFilename, DOCUMENT_MEDIA_TYPES[format], buffer, [1, 2].map((position) => ({
             position, [locationField]: position, text: "", method: "unreadable", warnings: [warning],
           })), [], "unreadable");
-          await page.reload();
+          await reloadEditor();
+          await importTab.press("Enter");
           await expect(importPanel.getByRole("status")).toContainText("No readable text was found.");
           await expect(importPanel.getByRole("button", { name: "Choose another file", exact: true })).toBeEnabled();
           const rows = extraction.getByRole("list", { name: "Extracted source text" }).locator(":scope > li");
@@ -450,7 +510,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
             await expect(rows.nth(position - 1)).toContainText(`Text could not be recovered from this ${location.toLowerCase()}.`);
           }
           await expect(extraction.getByRole("textbox")).toHaveCount(0);
-          await expect(extraction.getByRole("button")).toHaveCount(0);
+          await expect(extraction.getByRole("button", { name: "Confirm extraction" })).toHaveCount(0);
           await downloadImportOriginal(unreadable.source_file_id, unreadableFilename, buffer);
         }
       });
@@ -463,7 +523,9 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         const cancel = importPanel.getByRole("button", { name: "Cancel import", exact: true });
         const editorURL = new URL(editorPath, page.url()).href;
         const uploadURL = new URL(API_PATHS.FILES.UPLOAD_DOCUMENT(draftId), page.url()).href;
+        await lessonsTab.press("Enter");
         await lessonTitle.fill("Edit while importing");
+        await importTab.press("Enter");
         await picker.setInputFiles({ name: filename, mimeType: DOCUMENT_MEDIA_TYPES.pdf, buffer: pdf });
         await expect(saveDraft).toBeEnabled();
         await holdRequest(page, uploadURL, (request) => request.method() === "POST", async (waitForRequest) => {
@@ -480,7 +542,7 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
             intent.remove();
           });
         });
-        await expect(importStatus).toHaveText("Waiting for an extraction worker");
+        await expect(importStatus).toHaveText("Waiting for an extraction worker", { timeout: STATUS_TIMEOUT });
         await expect(saveDraft).toBeEnabled();
         const readLatestJob = async () => {
           const response = await page.request.get(API_PATHS.AUTHORING.LATEST_JOB(draftId), { timeout: STATUS_TIMEOUT });
@@ -502,13 +564,15 @@ test("FR-COURSE-04 confirms warned extraction and preserves the original source 
         await expect(saved).toBeVisible({ timeout: STATUS_TIMEOUT });
         expect((await readDraft()).draft_revision).toBe(initialRevision + 1);
         expect((await readLatestJob()).id).toBe(first.id);
+        await lessonsTab.press("Enter");
         await lessonTitle.fill("Edit while retrying");
+        await importTab.press("Enter");
         await holdRequest(page, editorURL, (request) => Boolean(request.headers()["next-action"]), async (waitForRequest) => {
           await retry.press("Enter");
           await waitForRequest();
           await expect(saveDraft).toBeDisabled();
         });
-        await expect(importStatus).toHaveText("Waiting for an extraction worker");
+        await expect(importStatus).toHaveText("Waiting for an extraction worker", { timeout: STATUS_TIMEOUT });
         await expect(saveDraft).toBeEnabled();
         expect(await readLatestJob()).toMatchObject({
           retry_of_job_id: first.id, input_draft_revision: initialRevision + 1, state: "queued",

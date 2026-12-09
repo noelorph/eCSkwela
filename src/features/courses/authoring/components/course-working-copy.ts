@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CourseWorkspaceSaveInput } from "../actions/save-course-workspace";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
+import type { RevisionField, RevisionFields, RevisionProposal } from "../generation/revision-contract";
 import { draftLesson } from "../schemas/draft-lesson.schema";
 import { draftQuestion } from "@/src/features/assessments/schemas/draft-question.schema";
 
@@ -36,15 +37,17 @@ const workspaceFields = z.object({
   deleted_assessment_ids: z.array(z.uuid()),
 });
 const fileSelection = z.object({ name: z.string(), uploadedId: z.uuid().optional() });
-const workingCopy = workspaceFields.extend({
-  files: z.record(z.uuid(), z.object({ video: fileSelection.optional(), caption: fileSelection.optional() })),
-  pending: z.object({ requestKey: z.uuid(), includePrerequisites: z.boolean() }).optional(),
-});
 const editorLocation = z.object({
-  tab: z.enum(["Lessons", "Assessments", "Review"]),
+  tab: z.enum(["Lessons", "Upload and extract text", "Assessments", "Review"]),
   lessonId: z.uuid().optional(),
   assessmentId: z.uuid().optional(),
   questionId: z.uuid().optional(),
+});
+const workingCopy = workspaceFields.extend({
+  files: z.record(z.uuid(), z.object({ video: fileSelection.optional(), caption: fileSelection.optional() })),
+  location: editorLocation.optional(),
+  applied_proposal_ids: z.array(z.uuid()).optional(),
+  pending: z.object({ requestKey: z.uuid(), includePrerequisites: z.boolean() }).optional(),
 });
 const savedCopy = z.object({ savedVersionId: z.uuid(), location: editorLocation.optional() });
 const storedCopy = z.union([workingCopy, savedCopy]);
@@ -109,7 +112,8 @@ export function courseWorkspaceSaveRequest(copy: WorkingCopy, professorId: strin
   const courseToSave: CourseWorkspaceSaveInput["course"] = course && { ...course };
   if (courseToSave && !pending.includePrerequisites) delete courseToSave.prerequisite_course_ids;
   return { request_key: pending.requestKey, professor_id: professorId, format, version_id, draft_revision, course: courseToSave,
-    assessment_revisions, assessments, deleted_assessment_ids };
+    assessment_revisions, assessments, deleted_assessment_ids,
+    ...(copy.applied_proposal_ids?.length ? { applied_proposal_ids: copy.applied_proposal_ids } : {}) };
 }
 
 export function keepPendingSave(
@@ -130,4 +134,23 @@ export function firstSaveReceipt(
       assessmentId: location.assessmentId ? result.assessment_ids[location.assessmentId] ?? location.assessmentId : undefined,
     },
   };
+}
+
+function fieldValue(fields: RevisionFields, key: RevisionField): unknown {
+  if ("title" in fields) {
+    if (key === "title" || key === "body_markdown") return fields[key];
+  } else if (key !== "title" && key !== "body_markdown") {
+    return fields[key];
+  }
+}
+
+export function revisionContextMatches(fields: RevisionFields, proposal: RevisionProposal): boolean {
+  return [...proposal.dependsOn, ...proposal.changedFields].every((key) => {
+    const before = fieldValue(proposal.before, key);
+    return before !== undefined && JSON.stringify(fieldValue(fields, key)) === JSON.stringify(before);
+  }) && proposal.changedFields.every((key) => fieldValue(proposal.after, key) !== undefined);
+}
+
+export function revisionPatch(proposal: RevisionProposal): Partial<RevisionFields> {
+  return Object.fromEntries(proposal.changedFields.map((key) => [key, fieldValue(proposal.after, key)]));
 }

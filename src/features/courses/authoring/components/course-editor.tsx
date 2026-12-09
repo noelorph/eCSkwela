@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { reviewAssessmentDraft } from "@/src/features/assessments/actions/review-assessment-draft";
@@ -19,6 +19,7 @@ import text from "@/src/components/ui/text.module.css";
 import { CourseFailureReference } from "@/src/features/courses/shared/components/course-action-form";
 import { LessonSourceDetails } from "@/src/features/courses/imports/components/lesson-source-details";
 import { SourceImport } from "@/src/features/courses/imports/components/source-import";
+import type { GenerationConfirmation } from "@/src/features/courses/imports/components/import-review";
 import type { CourseActionState } from "@/src/features/courses/shared/types/action-state";
 import type { CourseImport, ImportError } from "@/src/infrastructure/processing/import-contract";
 import { publishCourse } from "../actions/publish-course";
@@ -26,6 +27,7 @@ import { reviewCourseDraft } from "../actions/review-course-draft";
 import { saveCourseWorkspace } from "../actions/save-course-workspace";
 import type { readCourseDraft, readCourseDraftChoices } from "../queries/get-course-draft.server";
 import type { DraftLessonInput } from "../schemas/course-draft.schema";
+import { draftQuestion } from "@/src/features/assessments/schemas/draft-question.schema";
 import { COURSE_WORKSPACE_TOO_LARGE, courseWorkspaceFitsSave } from "../schemas/course-workspace-limit";
 import { CourseReview, type EditorDestination, type EditorTab, type ReviewAssessment } from "./course-review";
 import { CourseStudentPreview } from "./course-student-preview";
@@ -33,15 +35,29 @@ import { CourseDetailsFields } from "./course-details-fields";
 import { EditorLayout } from "./editor-layout";
 import { LessonEditor } from "./lesson-editor";
 import { LessonOutline } from "./lesson-outline";
-import { courseWorkspaceSaveRequest, firstSaveReceipt, keepPendingSave, markWorkingCopyEntry, readWorkingCopy, workingCopyKey, writeWorkingCopy, type CourseDetails, type EditorLocation, type WorkingCopy, type WorkspaceCourseFields } from "./course-working-copy";
+import { courseWorkspaceSaveRequest, firstSaveReceipt, keepPendingSave, markWorkingCopyEntry, readWorkingCopy, revisionContextMatches, revisionPatch, workingCopyKey, writeWorkingCopy, type CourseDetails, type EditorLocation, type WorkingCopy, type WorkspaceCourseFields } from "./course-working-copy";
 import { uploadLessonMedia, VideoLessonEditor, type LessonMedia, type PendingLessonMedia } from "./video-lesson-editor";
 import layout from "./editor-layout.module.css";
+import { admitDraftGeneration } from "../generation/actions";
+import { DraftGenerationChat } from "../generation/chat";
+import { revisionDisplayFields } from "../generation/proposal-card";
+import { readDraftRevisionSource } from "../generation/revision-actions";
+import type { RevisionFields, RevisionProposal, RevisionTarget, RevisionWorkingTarget } from "../generation/revision-contract";
+import { sameRevisionTarget } from "../generation/revision-target";
+import { GenerationSourcePanel } from "../generation/source-panel";
+import { GenerationWorkspace } from "../generation/workspace";
+import { useGenerationStatus } from "../generation/use-generation-status";
+import type { GenerationChat, GenerationInput, GenerationStatus, QuestionType } from "../generation/contract";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof readCourseDraft>>>;
 type DraftChoices = NonNullable<Awaited<ReturnType<typeof readCourseDraftChoices>>>;
+type InitialGeneration = { chat?: GenerationChat; job?: GenerationStatus | null };
 type PendingMedia = Record<string, Partial<Record<LessonMedia, PendingLessonMedia>>>;
 
-const tabs: readonly EditorTab[] = ["Lessons", "Assessments", "Review"];
+const importTab = "Upload and extract text";
+const textTabs: readonly EditorTab[] = ["Lessons", importTab, "Assessments", "Review"];
+const videoTabs: readonly EditorTab[] = ["Lessons", "Assessments", "Review"];
+const importPanelId = "editor-panel-Upload-and-extract-text";
 const idle = { status: "idle" } as const;
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
@@ -97,29 +113,36 @@ function LocalCourseEditor({ localId, choices }: { localId: string; choices: Dra
   return <CourseWorkspace draft={draft} initialImport={null} storageKey={storageKey} initialWork={local} isNew />;
 }
 
-export function CourseEditor({ draft, initialImport }: { draft: Draft; initialImport: CourseImport | ImportError | null }) {
+export function CourseEditor({ draft, initialImport, confirmForGeneration, initialGeneration }: {
+  draft: Draft;
+  initialImport: CourseImport | ImportError | null;
+  confirmForGeneration?: GenerationConfirmation["confirm"];
+  initialGeneration?: InitialGeneration;
+}) {
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const storageKey = workingCopyKey(draft.professorId, draft.course.id);
   const available = hydrated ? readWorkingCopy(storageKey) : null;
   return <CourseWorkspace key={String(hydrated)} draft={draft} initialImport={initialImport} storageKey={storageKey}
+    confirmForGeneration={confirmForGeneration} initialGeneration={initialGeneration}
     initialWork={available && "format" in available ? available : null}
-    initialLocation={hydrated ? savedCourseLocations.get(storageKey) : undefined} />;
+    initialLocation={hydrated ? savedCourseLocations.get(storageKey) ?? (available && "format" in available ? available.location : undefined) : undefined} />;
 }
 
-function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, isNew = false, storageKey }: {
+function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, isNew = false, storageKey, confirmForGeneration, initialGeneration }: {
   draft: Draft;
   initialImport: CourseImport | ImportError | null;
   initialWork: WorkingCopy | null;
   initialLocation?: EditorLocation;
   isNew?: boolean;
   storageKey: string;
+  confirmForGeneration?: GenerationConfirmation["confirm"];
+  initialGeneration?: InitialGeneration;
 }) {
   const { course, lessons, assessments } = draft;
   const router = useRouter();
   const showToast = useToast();
   const [tab, setTab] = useState<EditorTab>(initialLocation?.tab ?? "Lessons");
   const [companionOpen, setCompanionOpen] = useState(false);
-  const [isImportOpen, setIsImportOpen] = useState(Boolean(initialImport));
   const [previewLessonId, setPreviewLessonId] = useState<string>();
   const [selectedLessonId, setSelectedLessonId] = useState(initialLocation?.lessonId);
   const [selectedAssessmentId, setSelectedAssessmentId] = useState(initialLocation?.assessmentId);
@@ -132,6 +155,8 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
   const [resolvedSourceConflict, setResolvedSourceConflict] = useState<string>();
   const [dialogDetails, setDialogDetails] = useState<CourseDetails>();
   const [importAdmissionPending, setImportAdmissionPending] = useState(false);
+  const [draftBeforeImportRefresh, setDraftBeforeImportRefresh] = useState<Draft["course"]>();
+  const [isRefreshingImportDraft, startImportDraftRefresh] = useTransition();
   const draftOperationPending = useRef(false);
   const tabButtons = useRef<Partial<Record<EditorTab, HTMLButtonElement>>>({});
   const detailsDialog = useRef<HTMLDialogElement>(null);
@@ -154,7 +179,84 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
     id, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown,
   }));
   const editedLessons: DraftLessonInput[] = courseEdits?.lessons ?? savedLessons;
+  const generationBlockedReason = lessons.length || assessments.length
+    ? "Draft generation is available before a lesson or assessment is saved."
+    : editedLessons.length || working?.assessments.length
+      ? "Resolve unsaved lesson or assessment edits before generating a draft."
+      : undefined;
+  const incomingChat = initialGeneration?.chat;
+  const [chatUpdate, setChatUpdate] = useState<{ chat: GenerationChat; serverSnapshot: GenerationChat | undefined }>();
+  const chat = incomingChat && incomingChat !== chatUpdate?.serverSnapshot &&
+    incomingChat.revision >= (chatUpdate?.chat.revision ?? -1) ? incomingChat : chatUpdate?.chat;
+
+  function setChat(next: GenerationChat) {
+    setChatUpdate((previous) => {
+      if (next.revision < Math.max(previous?.chat.revision ?? -1, incomingChat?.revision ?? -1)) return previous;
+      return { chat: next, serverSnapshot: incomingChat };
+    });
+  }
+  const chatPanel = useRef<HTMLElement>(null);
+  const [chatTarget, setChatTarget] = useState<RevisionTarget>();
+  const [revisionDecisionPending, setRevisionDecisionPending] = useState(false);
+  const [draftPane, setDraftPane] = useState<"chat" | "editor">("editor");
+  const focusChat = useRef(false);
+  useLayoutEffect(() => {
+    if (draftPane !== "chat" || !focusChat.current) return;
+    focusChat.current = false;
+    (chatPanel.current?.querySelector<HTMLTextAreaElement>("textarea:enabled") ?? chatPanel.current?.querySelector("h2"))?.focus();
+  }, [draftPane]);
+  const [unconfirmedGeneration, setUnconfirmedGeneration] = useState<{
+    input: GenerationInput;
+    types: readonly QuestionType[];
+  }>();
+  const { job, setJob, statusUnavailable, retryStatus } = useGenerationStatus(
+    course.id, initialGeneration?.job, initialGeneration !== undefined, lessons.length > 0 || assessments.length > 0,
+  );
+  const activeGeneration = job?.state === "queued" || job?.state === "running";
+  const hasOlderEdits = dirty && working?.draft_revision !== course.draft_revision;
+  const generationConfig: GenerationConfirmation | undefined = initialGeneration ? {
+    async confirm(changes) {
+      const request = unconfirmedGeneration ?? (chat?.types.length ? {
+        input: { ...changes, draftId: course.id, preferenceRevision: chat.revision, requestKey: crypto.randomUUID() },
+        types: chat.types,
+      } : undefined);
+      if (!request) return {
+        status: "error", code: "INVALID_INPUT", request_id: crypto.randomUUID(),
+        message: "Choose question types in mock chat before generating a draft.",
+      };
+      try {
+        const result = await admitDraftGeneration(request.input);
+        if (result.status === "success") {
+          setJob(result.job);
+          setUnconfirmedGeneration(undefined);
+          return { status: "saved", review: result.review };
+        }
+        setUnconfirmedGeneration(result.code === "UNAVAILABLE" ? request : undefined);
+        if (result.code === "STALE_REVISION") void retryStatus();
+        return result;
+      } catch {
+        setUnconfirmedGeneration(request);
+        return {
+          status: "error", code: "UNAVAILABLE", request_id: request.input.requestKey,
+          message: "This generation request could not be confirmed.",
+        };
+      }
+    },
+    blockedReason: generationBlockedReason ?? (activeGeneration ? "Mock draft generation is in progress." : undefined),
+    types: unconfirmedGeneration?.types ?? chat?.types ?? [],
+    isUnconfirmed: Boolean(unconfirmedGeneration),
+    retry: job?.state === "failed",
+    onChooseTypes() {
+      if (draftPane === "editor") {
+        focusChat.current = true;
+        setDraftPane("chat");
+      } else {
+        (chatPanel.current?.querySelector<HTMLTextAreaElement>("textarea:enabled") ?? chatPanel.current?.querySelector("h2"))?.focus();
+      }
+    },
+  } : confirmForGeneration && { confirm: confirmForGeneration, blockedReason: generationBlockedReason };
   const format = course.format === "video" ? "video" : "text";
+  const tabs = format === "text" ? textTabs : videoTabs;
   const courseFields: WorkspaceCourseFields = courseEdits ?? {
     title: course.title ?? "", summary: course.summary ?? "", lessons: savedLessons,
     lesson_confirmation: lessonConfirmation(lessons), topic_ids: draft.topicIds,
@@ -191,6 +293,17 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
   const assessment = currentAssessments.find(({ id }) => id === selectedAssessmentId) ?? currentAssessments.at(-1);
   const assessmentFields = assessment?.fields;
   const savedAssessment = assessments.find(({ id }) => id === assessment?.id);
+  const generatedTargets = chat?.generatedTargets ?? incomingChat?.generatedTargets ?? [];
+  const canRevise = (job?.state === "succeeded" || generatedTargets.length > 0) && (lessons.length > 0 || assessments.length > 0);
+  const generatedLabels = generatedTargets.flatMap((target) => {
+    const fields = targetFields(target);
+    if (!fields) return [];
+    const label = "title" in fields ? fields.title : fields.prompt;
+    const savedLabel = target.kind === "lesson" ? lessons.find(({ id }) => id === target.lessonId)?.title
+      : assessments.find(({ id }) => id === target.assessmentId)?.questions.find(({ id }) => id === target.questionId)?.prompt;
+    const isOverride = Boolean(label?.trim() && label !== savedLabel);
+    return [{ target, isOverride, label: (label?.trim() || (target.kind === "lesson" ? "Untitled lesson" : "Untitled question")).slice(0, 2_000) }];
+  });
   useLayoutEffect(() => {
     currentLocation.current = { tab, lessonId: lesson?.id, assessmentId: assessment?.id, questionId: selectedQuestionId || undefined };
   }, [tab, lesson?.id, assessment?.id, selectedQuestionId]);
@@ -200,6 +313,82 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
       label: `${fields.title || "Untitled assessment"} · ${questionLabel(question, index)}`,
     })),
   ));
+
+  function targetFields(target: RevisionTarget): RevisionFields | undefined {
+    if (target.kind === "lesson") {
+      const item = editedLessons.find(({ id }) => id === target.lessonId);
+      if (item) return { title: item.title, body_markdown: item.body_markdown ?? null };
+      return;
+    }
+    const item = currentAssessments.find(({ id }) => id === target.assessmentId)?.fields.questions
+      .find(({ id }) => id === target.questionId);
+    if (item) return {
+      prompt: item.prompt, options: item.options.map(({ id, text }) => ({ id, text })),
+      correct_option_id: item.correct_option_id, explanation: item.explanation,
+    };
+  }
+
+  function getRevisionWorking(target: RevisionTarget): RevisionWorkingTarget | undefined {
+    const fields = targetFields(target);
+    if (!fields) return;
+    const assessmentRevision = target.kind === "lesson" ? null
+      : working ? working.assessment_revisions[target.assessmentId]
+        : assessments.find(({ id }) => id === target.assessmentId)?.draft_revision;
+    if (assessmentRevision === undefined) return;
+    return { target, fields, draftRevision: working?.draft_revision ?? course.draft_revision, assessmentRevision };
+  }
+
+  function applyRevision(proposal: RevisionProposal): boolean {
+    const { target } = proposal;
+    const context = getRevisionWorking(target);
+    if (working?.pending || !context || context.draftRevision !== proposal.draftRevision ||
+        context.assessmentRevision !== proposal.assessmentRevision || !revisionContextMatches(context.fields, proposal)) return false;
+
+    const copy = working ?? initialWorkingCopy();
+    const applied = { ...copy, applied_proposal_ids: [...new Set([...(copy.applied_proposal_ids ?? []), proposal.id])] };
+    const patch = revisionPatch(proposal);
+    if (target.kind === "lesson") {
+      const next = editedLessons.map((item) => item.id === target.lessonId ? { ...item, ...patch } : item);
+      keepWorkingCopy({ ...applied, location: { tab: "Lessons", lessonId: target.lessonId }, course: { ...courseFields, lessons: next } });
+      flushSync(() => setDraftPane("editor"));
+      requestDestination({ tab: "Lessons", lessonId: target.lessonId, focusId: "lesson-title" });
+    } else {
+      const destination = currentAssessments.find(({ id }) => id === target.assessmentId);
+      const previous = destination?.fields.questions.find(({ id }) => id === target.questionId);
+      if (!destination || !previous) return false;
+      const updated = draftQuestion.safeParse({ ...previous, ...patch });
+      if (!updated.success) return false;
+      const next = { ...destination.fields, id: destination.id, questions: destination.fields.questions.map((item) =>
+        item.id === target.questionId ? updated.data : item) };
+      const exists = copy.assessments.some(({ id }) => id === next.id);
+      keepWorkingCopy({ ...applied, location: { tab: "Assessments", assessmentId: next.id, questionId: target.questionId }, assessments: exists
+        ? copy.assessments.map((item) => item.id === next.id ? next : item) : [...copy.assessments, next] });
+      flushSync(() => setDraftPane("editor"));
+      requestDestination({ tab: "Assessments", assessmentId: target.assessmentId,
+        questionId: target.questionId, focusId: "question-editor-heading" });
+    }
+    showToast("Applied to draft · Unsaved", "success");
+    return true;
+  }
+
+  function revisionControls(target: RevisionTarget) {
+    if (!canRevise || !generatedTargets.some((generated) => sameRevisionTarget(target, generated))) return;
+    const fields = targetFields(target);
+    if (!fields) return;
+    const itemId = target.kind === "lesson" ? target.lessonId : target.questionId;
+    return (
+      <div className="flex flex-wrap gap-2">
+        <GenerationSourcePanel key={itemId} fields={revisionDisplayFields(fields)} load={async () => {
+          const result = await readDraftRevisionSource({ draftId: course.id, target });
+          return result.status === "success" ? { details: result.source } : { message: result.message };
+        }} />
+        <Button type="button" onClick={() => {
+          setChatTarget(target);
+          generationConfig?.onChooseTypes?.();
+        }}>Ask chat</Button>
+      </div>
+    );
+  }
 
   function initialWorkingCopy(): WorkingCopy {
     return {
@@ -299,16 +488,8 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
     else focusAfterSwitch.current = "lesson-title";
   }
 
-  function toggleImport(open: boolean) {
-    setIsImportOpen(open);
-    if (open === isImportOpen) {
-      document.getElementById("course-material-import")?.focus();
-    } else if (open) {
-      focusAfterSwitch.current = "course-material-import";
-    } else {
-      const toggleVisible = document.getElementById("toggle-material-import")?.getClientRects().length;
-      focusAfterSwitch.current = toggleVisible ? "toggle-material-import" : "lesson-outline-toggle";
-    }
+  function openImport() {
+    requestDestination({ tab: importTab, focusId: importPanelId });
   }
 
   function addLesson(changes?: Partial<Pick<DraftLessonInput, "title" | "body_markdown" | "transcript_markdown" | "source_ref">>) {
@@ -347,8 +528,8 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
     const changesSelection = (target.lessonId && target.lessonId !== lesson?.id) ||
       (target.assessmentId && target.assessmentId !== assessment?.id) ||
       (target.questionId && target.questionId !== selectedQuestionId);
-    const focusId = target.focusId ?? `editor-tab-${target.tab}`;
-    if (target.tab === tab && !changesSelection) document.getElementById(focusId)?.focus();
+    const focusId = target.focusId ?? `editor-tab-${target.tab.replaceAll(" ", "-")}`;
+    if (target.tab === tab && !changesSelection && !revisionDecisionPending && !draftOperationPending.current) document.getElementById(focusId)?.focus();
     else focusAfterSwitch.current = focusId;
     setTab(target.tab);
   }
@@ -422,8 +603,7 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
       }
       if (result.code === "STALE_REVISION" && (fieldErrors.source_ref || fieldErrors["course.source_ref"])) {
         setSelectedLessonId(copy.course?.lessons.find(({ source_ref }) => source_ref)?.id);
-        setTab("Lessons");
-        setIsImportOpen(true);
+        setTab(importTab);
       }
       return result;
     }
@@ -439,6 +619,15 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
     } else {
       if (assessment) setSelectedAssessmentId(result.assessment_ids[assessment.id] ?? assessment.id);
       keepWorkingCopy(null);
+    }
+    if (canRevise) {
+      const included = new Set(result.saved_proposal_ids ?? []);
+      if (chat && included.size) setChat({ ...chat, turns: chat.turns.map((turn) => {
+        const proposal = turn.revisionReply?.proposal;
+        return proposal && turn.revisionReply && included.has(proposal.id)
+          ? { ...turn, revisionReply: { ...turn.revisionReply, proposal: { ...proposal, status: "saved" } } } : turn;
+      }) });
+      router.refresh();
     }
     showToast(result.message, "success");
     return result;
@@ -471,9 +660,9 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
   }
 
   const [state, act, pending] = useActionState(async (previous: CourseActionState, form: FormData): Promise<CourseActionState> => {
+    if (draftOperationPending.current) return previous;
     switch (form.get("intent")) {
       case "save-workspace":
-        if (draftOperationPending.current) return previous;
         draftOperationPending.current = true;
         try {
           return await saveWorkspace();
@@ -511,16 +700,16 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
   }, idle);
 
   useEffect(() => {
-    if (pending || !focusAfterSwitch.current) return;
+    if (pending || revisionDecisionPending || !focusAfterSwitch.current) return;
     const target = document.getElementById(focusAfterSwitch.current);
     if (!target || target.matches(":disabled")) return;
     target.focus();
     focusAfterSwitch.current = undefined;
-  }, [pending, tab, dirty, isImportOpen, previewLessonId, selectedLessonId, selectedAssessmentId, selectedQuestionId, assessment?.id]);
+  }, [pending, revisionDecisionPending, tab, dirty, previewLessonId, selectedLessonId, selectedAssessmentId, selectedQuestionId, assessment?.id]);
 
   if (hasSavedFirst) return <PageFallback status="Opening saved draft" />;
 
-  const editingDisabled = pending || Boolean(working?.pending);
+  const editingDisabled = pending || revisionDecisionPending || Boolean(working?.pending);
 
   function beginImportAdmission() {
     if (editingDisabled || draftOperationPending.current) return false;
@@ -576,14 +765,40 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
             <button type="button" className={buttonClass} data-variant="secondary" aria-haspopup="dialog"
               disabled={editingDisabled} onClick={(event) => openDetails(event.currentTarget)}>Edit course details</button>
             <Button id="save-course-workspace" type="submit" name="intent" value="save-workspace" variant="primary"
-              disabled={!dirty || pending || importAdmissionPending} pending={pending && dirty} pendingMessage="Saving draft">Save draft</Button>
+              disabled={!dirty || pending || importAdmissionPending || revisionDecisionPending} pending={pending && dirty} pendingMessage="Saving draft">Save draft</Button>
           </form>
         </div>
+        {initialGeneration && <div className="mb-4 grid gap-2">
+          {job && <p role="status">{generationMessage(job, hasOlderEdits)}</p>}
+          {statusUnavailable && <div>
+            <p role="status">Generation status could not be loaded.</p>
+            <Button type="button" onClick={() => void retryStatus()}>Check generation status</Button>
+          </div>}
+        </div>}
+      </div>
+      <GenerationWorkspace enabled={Boolean(initialGeneration)} hidden={Boolean(previewLessonId)}
+        pane={draftPane} onPaneChange={setDraftPane}
+        chat={<DraftGenerationChat draftId={course.id} chat={chat} onChange={setChat} panelRef={chatPanel}
+          revision={canRevise ? {
+            target: chatTarget, labels: generatedLabels, appliedIds: working?.applied_proposal_ids ?? [],
+            disabled: editingDisabled || importAdmissionPending,
+            getWorking: getRevisionWorking, onClearTarget: () => setChatTarget(undefined), onApply: applyRevision,
+            onBeginDecision: () => {
+              if (editingDisabled || draftOperationPending.current) return false;
+              draftOperationPending.current = true;
+              setRevisionDecisionPending(true);
+              return true;
+            },
+            onEndDecision: () => {
+              draftOperationPending.current = false;
+              setRevisionDecisionPending(false);
+            },
+          } : undefined} />}>
         <div role="tablist" aria-label="Course editor" className={layout.tabs}>
           {tabs.map((item) => (
-            <button key={item} id={`editor-tab-${item}`}
+            <button key={item} id={`editor-tab-${item.replaceAll(" ", "-")}`}
               ref={(element) => { if (element) tabButtons.current[item] = element; }}
-              type="button" role="tab" aria-selected={item === tab} aria-controls={`editor-panel-${item}`}
+              type="button" role="tab" aria-selected={item === tab} aria-controls={`editor-panel-${item.replaceAll(" ", "-")}`}
               tabIndex={item === tab ? 0 : -1} onClick={(event) => requestDestination({ tab: item }, event.currentTarget)}
               onKeyDown={(event) => handleTabKey(event, item)}
               className={layout.tab}>
@@ -675,8 +890,8 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
                       <button type="button" className={buttonClass} data-variant="secondary" onClick={() => addLesson()}>Add lesson</button>
                       {course.format === "text" && (
                         <button type="button" id="toggle-material-import" className={buttonClass} data-variant="secondary"
-                          aria-controls="course-material-import" aria-expanded={isImportOpen}
-                          onClick={() => toggleImport(!isImportOpen)}>Import materials</button>
+                          aria-controls={importPanelId}
+                          onClick={openImport}>Import materials</button>
                       )}
                     </div>
                   </>,
@@ -707,11 +922,12 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
                           <button type="button" id="write-first-lesson" className={buttonClass} data-variant="primary"
                             onClick={() => addLesson()}>Write a lesson</button>
                           <button type="button" className={buttonClass} data-variant="secondary"
-                            aria-controls="course-material-import" aria-expanded={isImportOpen}
-                            onClick={() => toggleImport(true)}>Import teaching materials</button>
+                            aria-controls={importPanelId}
+                            onClick={openImport}>Import teaching materials</button>
                         </div>
                       </div>
                     )}
+                    {lesson && format === "text" && revisionControls({ kind: "lesson", lessonId: lesson.id })}
                     {lessonSources && lessonSources.length > 0 &&
                         <LessonSourceDetails key={`source-${savedLesson?.id}`} sources={lessonSources} />}
                     {pendingSource && <div className="flex flex-wrap items-center gap-x-3">
@@ -735,14 +951,22 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
                 </EditorLayout>
               </fieldset>
             )}
-            {course.format === "text" && (
-              <div id="course-material-import" hidden={!isImportOpen} tabIndex={-1} role="group" aria-label="Import materials">
-                <button type="button" className={buttonClass} data-variant="secondary"
-                  onClick={() => toggleImport(false)}>Close import materials</button>
-                {isNew ? <p className="mt-3 text-sm">Save draft to import teaching materials.</p>
-                  : <SourceImport key={course.id} draftId={course.id}
+          </div>
+          {format === "text" && (
+            <div role="tabpanel" id={importPanelId} aria-labelledby="editor-tab-Upload-and-extract-text"
+              hidden={tab !== importTab} tabIndex={-1}>
+              {isNew ? <p className="mt-3 text-sm">Save draft to import teaching materials.</p>
+                : <SourceImport key={course.id} draftId={course.id}
                   draftRevision={course.draft_revision} initialImport={initialImport}
-                  isVisible={tab === "Lessons" && isImportOpen && !previewLessonId}
+                  isVisible={tab === importTab && !previewLessonId}
+                  needsDraftRefresh={draftBeforeImportRefresh === course}
+                  isRefreshingDraft={isRefreshingImportDraft}
+                  onRefreshDraft={() => {
+                    // A completed transition alone does not establish that fresh draft data arrived.
+                    setDraftBeforeImportRefresh(course);
+                    startImportDraftRefresh(() => router.refresh());
+                  }}
+                  generation={generationConfig}
                   sourceConflictId={sourceConflictId} sourceToUpdate={hasSourceConflict ? pendingSource : undefined}
                   isSavingDraft={editingDisabled} beginAdmission={beginImportAdmission} endAdmission={endImportAdmission}
                   onUseSource={(text, segmentId, reviewRevision) => {
@@ -751,14 +975,14 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
                     if (hasSourceConflict && pendingSource?.segment_id === segmentId && pendingSource.review_revision !== reviewRevision) {
                       editLesson({ source_ref });
                       setResolvedSourceConflict(sourceConflictId);
-                      document.getElementById("lesson-title")?.focus();
                     } else {
                       addLesson({ body_markdown: text, source_ref });
                     }
+                    setTab("Lessons");
+                    focusAfterSwitch.current = "lesson-title";
                   }} />}
-              </div>
-            )}
-          </div>
+            </div>
+          )}
           <div role="tabpanel" id="editor-panel-Assessments" aria-labelledby="editor-tab-Assessments" hidden={tab !== "Assessments"}>
             {tab === "Assessments" && (
               <form action={act} className={layout.assessmentStack}>
@@ -786,7 +1010,9 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
                       onSelect={selectQuestion} onReorder={setSelectedQuestionId} onChange={changeAssessment} disabled={editingDisabled}
                       topicalChoices={draft.topicChoices}
                       lessonChoices={editedLessons.map(({ id, title }, index) => ({ id, name: title || `Untitled lesson ${index + 1}` }))}
-                      errors={assessmentErrors} />
+                      errors={assessmentErrors}
+                      questionTools={assessment && ((questionId) =>
+                        revisionControls({ kind: "question", assessmentId: assessment.id, questionId }))} />
                   )}
                 </fieldset>
                 {assessment && <div className={layout.headerActions}>
@@ -818,38 +1044,56 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
               onResolve={requestDestination} checklistOpen={companionOpen} onToggleChecklist={toggleCompanion} act={act} pending={pending} dirty={dirty} />}
           </div>
         </div>
-        <Dialog ref={detailsDialog} aria-labelledby="edit-course-details-heading" onClose={() => dialogOpener.current?.focus()}>
-          {dialogDetails && <form className={formClasses.form} onSubmit={(event) => {
-            event.preventDefault();
-            changeCourse(dialogDetails);
-            detailsDialog.current?.close();
-          }}>
-            <h2 id="edit-course-details-heading">Edit course details</h2>
-            <CourseDetailsFields details={dialogDetails} choices={draft} titleError={errors?.["course.title"]}
-              onChange={(change) => setDialogDetails({ ...dialogDetails, ...change })} />
-            <DialogActions>
-              <button type="submit" className={buttonClass} data-variant="primary">Apply changes</button>
-              <button type="button" className={buttonClass} data-variant="secondary"
-                onClick={() => detailsDialog.current?.close()}>Cancel</button>
-            </DialogActions>
-          </form>}
-        </Dialog>
-        <Dialog ref={deletionDialog} aria-labelledby="delete-assessment-heading" onClose={() => dialogOpener.current?.focus()}>
-          <div className={formClasses.form}>
-            <h2 id="delete-assessment-heading">Delete assessment draft “{assessmentTitle}”?</h2>
-            <p className={dialogClasses.context}>The assessment and its questions will be removed when you save the course draft.</p>
-            <DialogActions>
-              <button id="cancel-assessment-deletion" type="button" className={buttonClass} data-variant="secondary"
-                onClick={() => deletionDialog.current?.close()}>Cancel</button>
-              <button type="button" className={buttonClass} data-variant="destructive" onClick={deleteAssessment}>Delete assessment draft</button>
-            </DialogActions>
-          </div>
-        </Dialog>
-      </div>
+      </GenerationWorkspace>
+      <Dialog ref={detailsDialog} aria-labelledby="edit-course-details-heading" onClose={() => dialogOpener.current?.focus()}>
+        {dialogDetails && <form className={formClasses.form} onSubmit={(event) => {
+          event.preventDefault();
+          changeCourse(dialogDetails);
+          detailsDialog.current?.close();
+        }}>
+          <h2 id="edit-course-details-heading">Edit course details</h2>
+          <CourseDetailsFields details={dialogDetails} choices={draft} titleError={errors?.["course.title"]}
+            onChange={(change) => setDialogDetails({ ...dialogDetails, ...change })} />
+          <DialogActions>
+            <button type="submit" className={buttonClass} data-variant="primary">Apply changes</button>
+            <button type="button" className={buttonClass} data-variant="secondary"
+              onClick={() => detailsDialog.current?.close()}>Cancel</button>
+          </DialogActions>
+        </form>}
+      </Dialog>
+      <Dialog ref={deletionDialog} aria-labelledby="delete-assessment-heading" onClose={() => dialogOpener.current?.focus()}>
+        <div className={formClasses.form}>
+          <h2 id="delete-assessment-heading">Delete assessment draft “{assessmentTitle}”?</h2>
+          <p className={dialogClasses.context}>The assessment and its questions will be removed when you save the course draft.</p>
+          <DialogActions>
+            <button id="cancel-assessment-deletion" type="button" className={buttonClass} data-variant="secondary"
+              onClick={() => deletionDialog.current?.close()}>Cancel</button>
+            <button type="button" className={buttonClass} data-variant="destructive" onClick={deleteAssessment}>Delete assessment draft</button>
+          </DialogActions>
+        </div>
+      </Dialog>
       {previewLessonId && <CourseStudentPreview versionId={course.id} lessonId={previewLessonId} onBack={() => {
         focusAfterSwitch.current = "preview-as-student";
         setPreviewLessonId(undefined);
       }} />}
     </>
   );
+}
+
+function generationMessage(job: GenerationStatus, hasOlderEdits: boolean): string {
+  if (job.state === "queued") return "Mock draft generation queued.";
+  if (job.state === "running") return "Generating draft with the mock provider.";
+  if (job.state === "succeeded") return hasOlderEdits
+    ? "The generated draft was saved. Your unsaved edits still use an earlier draft revision."
+    : "The generated draft was saved. Review the lessons and assessment separately.";
+  switch (job.failure_code) {
+    case "stale_draft": return "Generation stopped because the saved draft or source changed.";
+    case "access_lost": return "Generation stopped because professor access or course availability changed.";
+    case "timed_out":
+    case "claim_expired": return "Mock draft generation timed out. Review the source to try again.";
+    case "invalid_input":
+    case "request_bounds": return "The source or topic catalogue could not be used for this request. Review the source before trying again.";
+    case "incomplete_response": return "The mock provider returned an incomplete or invalid draft. Your saved work was preserved.";
+    default: return "Mock draft generation failed. Review the source to try again.";
+  }
 }

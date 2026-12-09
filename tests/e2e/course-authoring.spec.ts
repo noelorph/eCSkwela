@@ -133,7 +133,8 @@ test("FR-COURSE-01 drags the first lesson to the end using viewport edge scrolli
   await page.setViewportSize({ width: 1280, height: 600 });
   await withCourseAuthoringFixtures(async ({ runId, owner, password }) => {
     await signIn(page, owner.email, password, "professor");
-    await createSavedCourse(page, `${runId}-Long lesson outline`);
+    const courseTitle = `${runId}-Long lesson outline`;
+    await createSavedCourse(page, courseTitle);
     await expect(page).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}$/);
     const version = await owner.client.from("course_versions").select("id, draft_revision").single();
     if (version.error) throw new Error("Expected the created draft.");
@@ -144,6 +145,7 @@ test("FR-COURSE-01 drags the first lesson to the end using viewport edge scrolli
       p_version_id: version.data.id, p_expected_revision: version.data.draft_revision, p_changes: { lessons },
     })).error).toBeNull();
     await page.reload();
+    await expect(page.getByRole("heading", { name: courseTitle, exact: true })).toBeFocused();
 
     await expect(page.getByRole("tab", { name: "Course details" })).toHaveCount(0);
     const outline = page.getByRole("region", { name: "Lesson outline", exact: true });
@@ -591,8 +593,10 @@ test("FR-COURSE-06 keeps the compact checklist and working policies available ac
     const lessons = page.getByRole("tabpanel", { name: "Lessons", exact: true });
     const lessonDisclosure = lessons.getByRole("button", { name: "Lesson outline · 0 lessons", exact: true });
     await lessons.getByRole("button", { name: "Import teaching materials", exact: true }).press("Enter");
-    await lessons.getByRole("button", { name: "Close import materials", exact: true }).press("Enter");
-    await expect(lessonDisclosure).toBeFocused();
+    await expect(page.getByRole("tabpanel", { name: "Upload and extract text" })).toBeFocused();
+    const lessonTab = page.getByRole("tab", { name: "Lessons", exact: true });
+    await lessonTab.press("Enter");
+    await expect(lessonTab).toBeFocused();
     await lessonDisclosure.press("Enter");
     await lessons.getByRole("button", { name: "Add lesson", exact: true }).press("Enter");
     const lessonTitle = lessons.getByLabel("Lesson title", { exact: true });
