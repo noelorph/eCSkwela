@@ -18,6 +18,7 @@ import { PageTitle } from "@/src/components/ui/page-title";
 import { readCourseDraft } from "@/src/features/courses/authoring/queries/get-course-draft.server";
 import { actionFailure } from "@/src/features/courses/shared/mutations/course-mutation.server";
 import { readLatestCourseImport } from "@/src/features/courses/imports/queries/course-import-status.server";
+import { readDraftGenerationChat, readDraftGenerationStatus } from "@/src/features/courses/authoring/generation/actions";
 import { CourseEditor } from "@/src/features/courses/authoring/components/course-editor";
 import text from "@/src/components/ui/text.module.css";
 
@@ -36,10 +37,13 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
   const { versionId } = await params;
   const draft = await readCourseDraft(versionId);
   if (!draft) notFound();
-  const initialImport = draft.course.published_at || draft.course.format !== "text" ? null
-    : await readLatestCourseImport(draft.course.id).catch(() =>
-      actionFailure("UNAVAILABLE", "The latest import could not be loaded. Reload Lessons to check your saved import."),
-    );
+  const supportsGeneration = !draft.course.published_at && draft.course.format === "text";
+  const [initialImport, chat, status] = supportsGeneration ? await Promise.all([
+    readLatestCourseImport(draft.course.id).catch(() =>
+      actionFailure("UNAVAILABLE", "The latest import could not be loaded. Reload Lessons to check your saved import.")),
+    readDraftGenerationChat(draft.course.id),
+    readDraftGenerationStatus(draft.course.id),
+  ]) : [null, null, null];
   const isCurrentVersion = draft.publishedVersion?.id === draft.course.id;
   const availabilityMessage = draft.availability === "unpublished"
     ? "Study is paused. Student learning records are kept."
@@ -87,7 +91,11 @@ async function CoursePage({ params }: Pick<PageProps<"/professor/courses/[versio
             </div>
           </div>
         </section>
-      ) : <CourseEditor key={`${draft.professorId}:${draft.course.id}`} draft={draft} initialImport={initialImport} />}
+      ) : <CourseEditor key={`${draft.professorId}:${draft.course.id}`} draft={draft} initialImport={initialImport}
+        initialGeneration={supportsGeneration ? {
+          chat: chat?.status === "success" ? chat.chat : undefined,
+          job: status?.status === "success" ? status.job : undefined,
+        } : undefined} />}
     </>
   );
 }

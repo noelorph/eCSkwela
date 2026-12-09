@@ -16,6 +16,16 @@ vi.mock("@/src/features/courses/imports/actions/cancel-course-import", () => ({ 
 vi.mock("@/src/features/courses/imports/actions/confirm-course-import", () => ({ confirmCourseImport: vi.fn() }));
 vi.mock("@/src/features/courses/imports/actions/save-course-import-corrections", () => ({ saveCourseImportCorrections: vi.fn() }));
 
+vi.mock("../../generation/actions", () => ({
+  admitDraftGeneration: vi.fn(), readDraftGenerationStatus: vi.fn(),
+  readDraftGenerationChat: vi.fn(), sendDraftGenerationChat: vi.fn(),
+}));
+
+vi.mock("../../generation/revision-actions", () => ({
+  readDraftRevisionSource: vi.fn(), resolveDraftRevisionTarget: vi.fn(),
+  sendDraftRevisionChat: vi.fn(), decideDraftRevisionProposal: vi.fn(),
+}));
+
 const blankCourse: ComponentProps<typeof CourseEditor>["draft"] = {
   professorId: "00000000-0000-4000-8000-000000000009",
   course: {
@@ -48,19 +58,20 @@ const blankCourse: ComponentProps<typeof CourseEditor>["draft"] = {
   },
 };
 
-test("FR-COURSE-01 gives a blank text draft one save action, course details dialog and three tabs", () => {
+test("FR-COURSE-01 gives a blank text draft one save action, course details dialog and an extraction tab", () => {
   const html = renderToStaticMarkup(<CourseEditor draft={blankCourse} initialImport={null} />);
 
   const tabs = Array.from(html.matchAll(/role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^<]+)<\/button>/g),
     ([, selected, label]) => ({ label, selected: selected === "true" }));
   expect(tabs).toEqual([
     { label: "Lessons", selected: true },
+    { label: "Upload and extract text", selected: false },
     { label: "Assessments", selected: false },
     { label: "Review", selected: false },
   ]);
   expect(html).toMatch(/<button[^>]*>Write a lesson<\/button>/);
   expect(html).toMatch(/<button[^>]*>Import teaching materials<\/button>/);
-  expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Import materials<\/button>/);
+  expect(html).toMatch(/<button[^>]*aria-controls="editor-panel-Upload-and-extract-text"[^>]*>Import materials<\/button>/);
   expect(html).toMatch(/aria-expanded="false" aria-controls="lesson-outline"><span>Lesson outline · 0 lessons<\/span>/);
   expect(html).toMatch(/<button[^>]*>Edit course details<\/button>/);
   expect(html.match(/>Save draft<\/button>/g)).toHaveLength(1);
@@ -145,4 +156,34 @@ test.each([
   fixContent?.({ currentTarget: opener });
 
   expect(onResolve).toHaveBeenCalledExactlyOnceWith(destination, opener);
+});
+
+test("FR-COURSE-05 displays a restored generation status with the existing manual authoring controls", () => {
+  const html = renderToStaticMarkup(<CourseEditor draft={blankCourse} initialImport={null}
+    initialGeneration={{ job: { id: blankCourse.course.id, state: "running", failure_code: null },
+      chat: { revision: 1, types: ["true_false"], turns: [] } }} />);
+  expect(html).toContain("Generating draft with the mock provider.");
+  expect(html).toContain("Question types: True/false");
+  expect(html).toContain("Draft chat (mock)");
+  expect(html).toContain(">Write a lesson</button>");
+  expect(html).toContain(">Import teaching materials</button>");
+});
+
+test("FR-COURSE-05 exposes revision tools only for generated items without adding a save action", () => {
+  const draft = { ...blankCourse, lessons: [savedLesson] };
+  const initialGeneration = {
+    job: { id: draft.course.id, state: "succeeded", failure_code: null } as const,
+    chat: { revision: 1, types: [], turns: [], generatedTargets: [{ kind: "lesson" as const, lessonId: savedLesson.id }] },
+  };
+  const generated = renderToStaticMarkup(<CourseEditor draft={draft} initialImport={null}
+    initialGeneration={initialGeneration} />);
+
+  expect(generated).toContain(">View source</button>");
+  expect(generated).toContain(">Ask chat</button>");
+  expect(generated.match(/>Save draft<\/button>/g)).toHaveLength(1);
+
+  const manual = renderToStaticMarkup(<CourseEditor draft={draft} initialImport={null}
+    initialGeneration={{ ...initialGeneration, chat: { ...initialGeneration.chat, generatedTargets: [] } }} />);
+  expect(manual).not.toContain(">View source</button>");
+  expect(manual).not.toContain(">Ask chat</button>");
 });

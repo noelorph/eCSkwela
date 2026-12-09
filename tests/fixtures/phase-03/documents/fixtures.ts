@@ -49,7 +49,7 @@ function imagePng(): Buffer {
   ]);
 }
 
-type PdfPage = "native" | "scan" | "mixed" | "empty";
+type PdfPage = "native" | "scan" | "mixed" | "empty" | "and-or";
 
 export function pdfFixture(pages: PdfPage[], exactBytes?: number): Buffer {
   function stream(source: Buffer, prefix = "") {
@@ -66,7 +66,15 @@ export function pdfFixture(pages: PdfPage[], exactBytes?: number): Buffer {
     objects.push(Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 400] /Contents ${6 + index * 2} 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R >> >> >>`));
     const text = kind === "native" || kind === "mixed" ? "BT /F1 24 Tf 50 300 Td (Native queue lesson) Tj ET\n" : "";
     const image = kind === "scan" || kind === "mixed" ? "q 520 0 0 96 40 100 cm /Im1 Do Q" : "";
-    objects.push(stream(Buffer.from(text + image)));
+    const figure = kind === "and-or" ? [
+      "BT /F1 18 Tf 50 352 Td (Figure 3: Higher learning eligibility) Tj ET",
+      "BT /F1 14 Tf 242 304 Td (AND) Tj ET",
+      "242 300 m 100 258 l 242 300 m 250 258 l 274 300 m 455 258 l S",
+      "BT /F1 12 Tf 50 240 Td (Make arrangements) Tj 187 0 Td (OR) Tj 145 0 Td (Meet other requirements) Tj ET",
+      "240 230 m 172 190 l 250 230 m 310 190 l S",
+      "BT /F1 12 Tf 112 170 Td (Partial scholarship) Tj 150 0 Td (Full scholarship) Tj ET",
+    ].join("\n") : "";
+    objects.push(stream(Buffer.from(text + image + figure)));
   }
 
   function encode(padding: number): Buffer {

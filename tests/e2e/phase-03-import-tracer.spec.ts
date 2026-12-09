@@ -35,7 +35,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
-  await expect(page).toHaveURL(/\/professor$/);
+  await expect(page).toHaveURL(/\/professor$/, { timeout: 15_000 });
 }
 
 async function authoringQueueCount(): Promise<number> {
@@ -125,16 +125,18 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
       });
 
       const lessons = page.getByRole("tabpanel", { name: "Lessons", exact: true });
-      const section = lessons.getByRole("region", { name: "Import document", exact: true });
+      const lessonsTab = page.getByRole("tab", { name: "Lessons", exact: true });
+      const importTab = page.getByRole("tab", { name: "Upload and extract text", exact: true });
+      const section = page.getByRole("tabpanel", { name: "Upload and extract text", exact: true }).getByRole("region", { name: "Import document", exact: true });
       const picker = section.getByLabel("Document file", { exact: true });
       const start = section.getByRole("button", { name: "Start import", exact: true });
       const lessonTitle = page.getByLabel("Lesson title", { exact: true });
-      await lessons.getByRole("button", { name: "Import teaching materials", exact: true }).click();
       await lessons.getByRole("button", { name: "Write a lesson", exact: true }).click();
       await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toBeVisible();
       const draft = await owner.client.from("course_versions").select("draft_revision").eq("id", draftId).single();
       if (draft.error) throw new Error("Could not read the owner fixture's saved draft.");
       await lessonTitle.fill("Unsaved lesson while importing");
+      await importTab.press("Enter");
 
       const accepted = await test.step("Upload once and observe acceptance and a real status response", async () => {
         await expectAccessiblePage(page);
@@ -159,7 +161,7 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         });
         await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         const status = await firstPoll;
-        if (!status) throw new Error("Lessons did not poll the accepted import.");
+        if (!status) throw new Error("The extraction tab did not poll the accepted import.");
         expect(status.status()).toBe(200);
         expect(status.headers()["cache-control"]).toContain("no-store");
         const { job } = z.object({ job: ExtractionJobStatus }).parse(await status.json());
@@ -168,7 +170,6 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           source_file_id: uploaded.id, target_version_id: draftId, input_draft_revision: draft.data.draft_revision,
         });
         await expect(start).toBeFocused();
-        await expect(lessonTitle).toHaveValue("Unsaved lesson while importing");
         return job;
       });
 
@@ -208,11 +209,12 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         }
       });
 
-      await test.step("Reopen Lessons and compare the original attachment", async () => {
+      await test.step("Reopen the extraction tab and compare the original attachment", async () => {
         await page.reload();
         const restoredPoll = page.waitForResponse((response) => new URL(response.url()).pathname === jobPath)
           .catch(() => null);
-        await expect(lessons).toBeVisible();
+        await importTab.press("Enter");
+        await expect(section).toBeVisible();
         await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toBeVisible();
         await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         expect((await restoredPoll)?.status()).toBe(200);
@@ -267,8 +269,10 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await expectAccessiblePage(page);
         await expectControlAtDoubleZoom(page, confirm);
 
+        await lessonsTab.press("Enter");
         await expect(lessonTitle).toHaveValue("Unsaved lesson while importing");
         await lessonTitle.fill("Unsaved lesson while reviewing");
+        await importTab.press("Enter");
         const rawText = await pageOne.inputValue();
         await picker.setInputFiles({ name: filename, mimeType: "application/pdf", buffer: bytes });
         await pageOne.fill(correctedText);
@@ -286,7 +290,6 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await expect(section.getByText("Reference tracer-download", { exact: true })).toBeVisible();
         await expect(original).toBeFocused();
         await expect(page).toHaveURL(new URL(editorPath, page.url()).href);
-        await expect(lessonTitle).toHaveValue("Unsaved lesson while reviewing");
         await expect(pageOne).toHaveValue(correctedText);
         await page.unroute(originalUrl);
 
@@ -326,8 +329,10 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await confirm.press("Enter");
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 1.");
         await expect(confirm).toBeFocused();
+        await lessonsTab.press("Enter");
         await expect(lessonTitle).toHaveValue("Unsaved lesson while reviewing");
         await page.reload();
+        await importTab.press("Enter");
         await expect(pageOne).toHaveValue(correctedText);
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 1.");
 

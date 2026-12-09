@@ -797,12 +797,14 @@ export type Database = {
       }
       extraction_runs: {
         Row: {
+          additions: NonNullable<Json>
           confirmed_at: string | null
           confirmed_by: string | null
           confirmed_revision: number | null
-          corrected_text: Json
+          corrected_text: NonNullable<Json>
           extractor_version: string
           finished_at: string
+          generation_draft_revision: number | null
           id: string
           job_id: string
           outcome: string
@@ -812,12 +814,14 @@ export type Database = {
           warnings: string[]
         }
         Insert: {
+          additions?: NonNullable<Json>
           confirmed_at?: string | null
           confirmed_by?: string | null
           confirmed_revision?: number | null
-          corrected_text?: Json
+          corrected_text?: NonNullable<Json>
           extractor_version: string
           finished_at: string
+          generation_draft_revision?: number | null
           id?: string
           job_id: string
           outcome: string
@@ -827,12 +831,14 @@ export type Database = {
           warnings?: string[]
         }
         Update: {
+          additions?: NonNullable<Json>
           confirmed_at?: string | null
           confirmed_by?: string | null
           confirmed_revision?: number | null
-          corrected_text?: Json
+          corrected_text?: NonNullable<Json>
           extractor_version?: string
           finished_at?: string
+          generation_draft_revision?: number | null
           id?: string
           job_id?: string
           outcome?: string
@@ -1512,6 +1518,73 @@ export type Database = {
       }
     }
     Functions: {
+      admit_course_generation: {
+        Args: {
+          p_additions: Json
+          p_corrections: Json
+          p_draft_revision: number
+          p_preference_revision: number
+          p_request_key: string
+          p_review_revision: number
+          p_run_id: string
+          p_version_id: string
+        }
+        Returns: Json
+      }
+      claim_course_generation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      course_generation_chat: {
+        Args: {
+          p_message?: string
+          p_request_key?: string
+          p_revision?: number
+          p_version_id: string
+        }
+        Returns: Json
+      }
+      course_generation_status: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
+      course_revision_operation: {
+        Args: { p_claims: Json; p_operation: Json; p_version: string }
+        Returns: Json
+      }
+      finish_course_generation: {
+        Args: {
+          p_changes?: Json
+          p_failure?: string
+          p_job_id: string
+          p_token: string
+        }
+        Returns: boolean
+      }
+      owned_course_generation_citations: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
+      prepare_course_generation: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: Json
+      }
+      renew_course_generation: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: boolean
+      }
+      reserve_course_generation: {
+        Args: {
+          p_claim_token: string
+          p_digest: string
+          p_input: number
+          p_job_id: string
+          p_mode: string
+          p_output: number
+          p_pricing: Json
+        }
+        Returns: string
+      }
       administrator_setup_status: {
         Args: { target_id: string }
         Returns: string
@@ -1622,10 +1695,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      claim_password_recovery: {
-        Args: { target_form_id: string; target_handle_digest: string }
-        Returns: boolean
-      }
       claim_paid_job: {
         Args: { p_job_id: string }
         Returns: {
@@ -1661,6 +1730,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_password_recovery: {
+        Args: { target_form_id: string; target_handle_digest: string }
+        Returns: boolean
+      }
+      confirm_extraction_for_generation: {
+        Args: {
+          p_additions?: Json
+          p_corrected_text?: Json
+          p_expected_draft_revision: number
+          p_expected_review_revision: number
+          p_run_id: string
+        }
+        Returns: Json
+      }
       confirm_lesson: {
         Args: { p_enrollment_id: string; p_lesson_id: string }
         Returns: {
@@ -1675,6 +1758,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      confirmed_generation_source: {
+        Args: {
+          p_expected_draft_revision: number
+          p_expected_review_revision: number
+          p_run_id: string
+        }
+        Returns: Json
       }
       create_assessment_draft: {
         Args: {
@@ -2232,6 +2323,16 @@ export type Database = {
       }
       save_course_workspace: {
         Args: { p_request_key: string; p_workspace: Json }
+        Returns: Json
+      }
+      save_extraction_review: {
+        Args: {
+          p_additions: Json
+          p_corrected_text: Json
+          p_expected_draft_revision: number
+          p_expected_review_revision: number
+          p_run_id: string
+        }
         Returns: Json
       }
       set_course_bookmark: {

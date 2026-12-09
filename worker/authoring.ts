@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DOCUMENT_MAX_BYTES } from "../src/infrastructure/files/pdf.ts";
 import { documentFormat } from "../src/infrastructure/files/document-format.ts";
 import type { Database } from "../src/infrastructure/supabase/database.types.ts";
+import { runCourseGeneration } from "./course-generation.ts";
 import { reserveAuthoringLane } from "./authoring-lane.ts";
 import { reconcileExpiredCourseFileUploads } from "./file-reconciliation.ts";
 import { runDocumentSlot } from "./pdf-slot.ts";
@@ -197,28 +198,50 @@ async function run(): Promise<void> {
   const stop = () => shutdown.abort();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  let generationFirst = false;
+  async function serviceGeneration(): Promise<boolean> {
+    try {
+      const { error, data } = await client.rpc("claim_course_generation").retry(false);
+      if (error) warn("generation_claim_unavailable");
+      if (error || !data || shutdown.signal.aborted) return false;
+      await runCourseGeneration(client, data, shutdown.signal);
+      return true;
+    } catch {
+      warn("generation_operation_failed");
+      return true;
+    }
+  }
+  async function serviceExtraction(): Promise<boolean> {
+    try {
+      const requestedAt = performance.now();
+      const response = await client.rpc("claim_extraction_job").maybeSingle().retry(false);
+      if (response.error) warn(response.status === 0 ? "claim_transport_error" : "claim_unavailable");
+      else if (!shutdown.signal.aborted) {
+        const result: unknown = response.data;
+        // PostgREST may represent a null composite as a row of null fields.
+        if (result !== null && !z.object({ id: z.null() }).safeParse(result).success) {
+          const claim = timing.safeParse(result);
+          if (claim.success) {
+            await processClaim(client, claim.data, requestedAt, shutdown.signal);
+            return true;
+          } else {
+            warn(claim.error.issues.some(({ path }) => path[0] === "active_time")
+              ? "claim_interval_invalid" : "claim_response_invalid");
+          }
+        }
+      }
+    } catch {
+      warn("worker_operation_failed");
+    }
+    return false;
+  }
   let nextFileCleanupAt = performance.now();
   try {
     while (!shutdown.signal.aborted) {
-      try {
-        const requestedAt = performance.now();
-        const response = await client.rpc("claim_extraction_job").maybeSingle().retry(false);
-        if (response.error) warn(response.status === 0 ? "claim_transport_error" : "claim_unavailable");
-        else if (!shutdown.signal.aborted) {
-          const result: unknown = response.data;
-          // PostgREST may represent a null composite as a row of null fields.
-          if (result !== null && !z.object({ id: z.null() }).safeParse(result).success) {
-            const claim = timing.safeParse(result);
-            if (claim.success) {
-              await processClaim(client, claim.data, requestedAt, shutdown.signal);
-            } else {
-              warn(claim.error.issues.some(({ path }) => path[0] === "active_time")
-                ? "claim_interval_invalid" : "claim_response_invalid");
-            }
-          }
-        }
-      } catch {
-        warn("worker_operation_failed");
+      const lanes = generationFirst ? [serviceGeneration, serviceExtraction] : [serviceExtraction, serviceGeneration];
+      generationFirst = !generationFirst;
+      for (const service of lanes) {
+        if (shutdown.signal.aborted || await service()) break;
       }
       if (!shutdown.signal.aborted && performance.now() >= nextFileCleanupAt) {
         const reconciled = await reconcileExpiredCourseFileUploads(client).catch(() => false);
