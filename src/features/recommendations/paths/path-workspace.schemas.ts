@@ -44,7 +44,6 @@ export const turnInput = pathInput.extend({
   requestKey: z.uuid(), text: z.string().trim().min(1).max(2000),
   displayedRevisionId: z.uuid().nullable(), courseId: z.uuid().nullable(), retryJobId: z.uuid().optional(),
 });
-export const startConversationInput = turnInput.pick({ requestKey: true, text: true }).extend({ createRequestKey: z.uuid() });
 export const acceptInput = pathInput.extend({
   revisionId: z.uuid(), expectedAcceptedRevisionId: z.uuid().nullable(),
 });

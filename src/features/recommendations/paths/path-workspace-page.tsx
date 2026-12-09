@@ -6,6 +6,7 @@ import { ButtonLink } from "@/src/components/ui/button";
 import { PageFallback } from "@/src/components/ui/page-fallback";
 import { PageHeader } from "@/src/components/ui/page-header";
 import { PATHS } from "@/src/config/paths";
+import { NewPathButton } from "./new-path-button";
 import { PathWorkspaceView } from "./path-workspace-view";
 import { readPathWorkspace } from "./path-workspace.server";
 
@@ -26,7 +27,7 @@ async function LearningPath({ pathId, recommendations = false }: WorkspacePagePr
       <PageHeader title={recommendations ? "AI recommendations" : "Learning path"} actions={<>
         {recommendations && <ButtonLink href={PATHS.STUDENT.RECOMMENDATIONS}>Conversations</ButtonLink>}
         <ButtonLink href={PATHS.STUDENT.PATHS}>Saved paths</ButtonLink>
-        <ButtonLink href={`${PATHS.STUDENT.RECOMMENDATIONS}?view=new`}>New path</ButtonLink>
+        <NewPathButton key={result.value.id} label="New path" />
       </>} />
       <PathWorkspaceView key={result.value.id} workspace={result.value} workspaceHref={canonicalHref} />
     </>

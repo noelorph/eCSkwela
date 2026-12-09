@@ -117,11 +117,13 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
         await expect(page).toHaveURL(/\/student\/recommendations$/);
       }
       await openRecommendations();
-      await page.getByRole("link", { name: "Start a new conversation", exact: true }).click();
+      await page.getByRole("button", { name: "Start a new conversation", exact: true }).click();
+      await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
+      const firstPath = page.url();
       const message = page.getByRole("textbox", { name: "Message", exact: true });
       const conversation = page.getByRole("log", { name: "Path conversation" });
       await expect(message).toBeVisible();
-      await expect(page.getByRole("link", { name: "New path", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Path preview", exact: true })).toBeVisible();
       await expect(page.getByLabel("Interest", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Save interest", exact: true })).toHaveCount(0);
       async function send(value: string) {
@@ -136,7 +138,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
 
       await send(goal);
       await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
-      await expect(page.getByRole("link", { name: "New path", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "New path", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
       await page.reload();
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
@@ -163,7 +165,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await expect(accept).toBeVisible({ timeout: 65_000 });
       await expect(pathPreview).toContainText(`saved interest “${interest}”`);
       await expect(pathPreview).toContainText(`self-reported “${skill}”`);
-      const firstPath = page.url();
+      await expect(page).toHaveURL(firstPath);
       await page.getByRole("button", { name: "Path diagram", exact: true }).press("Enter");
       await page.getByRole("button", { name: /1\. Exploratory Data Analysis with Python/ }).press("Enter");
       await expect(page.getByRole("link", { name: exploration.title, exact: true })).toBeVisible();
@@ -221,7 +223,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
           await submitAssessment(candidate.client, diagnostic.id, diagnostic.questions, sample.diagnosticAnswers);
           await signIn(candidatePage, candidate.email, password);
           await candidatePage.getByRole("link", { name: "Recommended path" }).click();
-          await candidatePage.getByRole("link", { name: "Start a new conversation", exact: true }).click();
+          await candidatePage.getByRole("button", { name: "Start a new conversation", exact: true }).click();
           await candidatePage.getByRole("textbox", { name: "Message", exact: true }).fill(goal);
           await candidatePage.getByRole("button", { name: "Send", exact: true }).click();
 
@@ -277,7 +279,7 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       }
 
       await openRecommendations();
-      await page.getByRole("link", { name: "Start a new conversation", exact: true }).click();
+      await page.getByRole("button", { name: "Start a new conversation", exact: true }).click();
       await expect(message).toBeVisible();
       await expect(message).toHaveValue("");
       await expect(conversation.getByText("I would like a Python refresher", { exact: true })).toHaveCount(0);
@@ -311,11 +313,13 @@ test("FR-PATH-01 opens a new chat separately and resumes an unfinished one", asy
       const history = page.getByRole("region", { name: "Previous conversations" });
       await recommendations.click();
       await expect(history.getByText("No conversations yet.")).toBeVisible();
-      await page.getByRole("link", { name: "Start a new conversation", exact: true }).click();
+      await page.getByRole("button", { name: "Start a new conversation", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Path preview", exact: true })).toBeVisible();
+      const firstPath = page.url();
       await message.fill("Hello");
       await send.click();
       await expect(conversation.getByText("Hello", { exact: true })).toBeVisible({ timeout: 20_000 });
-      const firstPath = page.url();
+      await expect(page).toHaveURL(firstPath);
       await nav.getByRole("link", { name: "Learning paths", exact: true }).click();
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
       await recommendations.click();
@@ -323,14 +327,15 @@ test("FR-PATH-01 opens a new chat separately and resumes an unfinished one", asy
       await history.getByRole("link", { name: "Hello", exact: true }).click();
       await expect(conversation.getByText("Hello", { exact: true })).toBeVisible();
 
-      await page.getByRole("link", { name: "New path", exact: true }).click();
-      await expect(page).toHaveURL(/\/student\/recommendations\?view=new$/);
-      await expect(conversation).toHaveCount(0);
+      await page.getByRole("button", { name: "New path", exact: true }).click();
+      await expect(page).not.toHaveURL(firstPath);
+      await expect(page.getByRole("region", { name: "Path preview", exact: true })).toBeVisible();
+      const secondPath = page.url();
       await expect(message).toHaveValue("");
       await message.fill("What can I study?");
       await send.click();
       await expect(conversation.getByText("What can I study?", { exact: true })).toBeVisible({ timeout: 20_000 });
-      await expect(page).not.toHaveURL(firstPath);
+      await expect(page).toHaveURL(secondPath);
       await expect(conversation.getByText("Hello", { exact: true })).toHaveCount(0);
       await recommendations.click();
       await expect(history.getByRole("link")).toHaveText(["What can I study?", "Hello"]);
@@ -366,8 +371,8 @@ test("FR-PATH-05 confirms the new published version before enrolling from a path
       .getByRole("link", { name: "AI recommendations", exact: true });
     await recommendations.click();
     await expect(page).toHaveURL(/\/student\/recommendations$/);
-    await expect(page.getByRole("link", { name: "Start a new conversation", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "New path", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start a new conversation", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New path", exact: true })).toHaveCount(0);
     await expect(recommendations).toHaveAttribute("aria-current", "page");
     await page.setViewportSize({ width: 375, height: 780 });
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
