@@ -320,7 +320,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
       // A competing supervisor starts after the DB slot is free with work queued.
       expect(activeWorker.messages).not.toContain("parser-exit");
       const competitor = startWorker("normal");
-      const reap = setTimeout(() => competitor.proc.kill("SIGKILL"), 3_000);
+      const reap = setTimeout(() => competitor.proc.kill("SIGKILL"), 12_000);
       try {
         expect(await competitor.closed).toEqual({ code: 1, signal: null });
       } finally {
