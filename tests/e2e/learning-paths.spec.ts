@@ -67,6 +67,10 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
   }) => {
     const student = await createAccount("path-owner", "student");
     const other = await createAccount("other-student", "student");
+    const interest = "Visualise public transport data with Python";
+    const skill = "I can write Python loops";
+    expect((await student.client.from("student_interests").insert({ text: interest })).error).toBeNull();
+    expect((await student.client.from("student_claimed_skills").insert({ text: skill })).error).toBeNull();
     await commissionDiagnostic();
     const topics = { rows: await createTopic(topicNames.rows), mean: await createTopic(topicNames.mean), groups: await createTopic(topicNames.groups) };
     const example = buildDataScienceExample(topics);
@@ -110,6 +114,9 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await page.getByRole("button", { name: "New path" }).press("Enter");
       const message = page.getByLabel("Message", { exact: true });
       const conversation = page.getByRole("log", { name: "Path conversation" });
+      await expect(message).toBeVisible();
+      await expect(page.getByLabel("Interest", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Save interest", exact: true })).toHaveCount(0);
       async function send(value: string) {
         const sent = conversation.getByText(value, { exact: true });
         const previousCount = await sent.count();
@@ -145,6 +152,8 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       const pathPreview = page.getByRole("region", { name: "Data Science", exact: true });
       const savedStatus = pathPreview.getByText("Saved", { exact: true });
       await expect(accept).toBeVisible({ timeout: 65_000 });
+      await expect(pathPreview).toContainText(`saved interest “${interest}”`);
+      await expect(pathPreview).toContainText(`self-reported “${skill}”`);
       const firstPath = page.url();
       await page.getByRole("button", { name: "Path diagram", exact: true }).press("Enter");
       await page.getByRole("button", { name: /1\. Exploratory Data Analysis with Python/ }).press("Enter");
@@ -165,11 +174,6 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await accept.click();
       await expect(savedStatus).toBeVisible();
 
-      await page.getByLabel("Interest", { exact: true }).fill("Practice Python for data analysis");
-      await page.getByRole("button", { name: "Save interest", exact: true }).click();
-      await expect.poll(async () => await student.client.from("student_interests").select("text")).toMatchObject({
-        error: null, data: [{ text: "Practice Python for data analysis" }],
-      });
       await send("I would like a Python refresher");
       const replace = page.getByRole("button", { name: "Replace saved path", exact: true });
       await expect(replace).toBeVisible({ timeout: 65_000 });

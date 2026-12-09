@@ -38,7 +38,7 @@
 
 .turn p:last-child { white-space: pre-wrap; }
 
-.form input, .form textarea {
+.form textarea {
   width: 100%;
   border: 1px solid var(--input);
   border-radius: var(--radius-panel);

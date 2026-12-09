@@ -11,7 +11,7 @@ import actions from "@/src/components/ui/actions.module.css";
 import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import { PATHS } from "@/src/config/paths";
-import { removePath, savePathInterest, savePathRevision, sendPathMessage } from "./path-actions";
+import { removePath, savePathRevision, sendPathMessage } from "./path-actions";
 import { PathCourseDetails, PathCourseList } from "./path-course-list";
 import { PathDiagram } from "./path-diagram";
 import { displayedRevision, displayedSequence } from "./path-presentation";
@@ -27,9 +27,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   const confirmDelete = useRef<HTMLDialogElement>(null);
   const cancelDelete = useRef<HTMLButtonElement>(null);
   const request = useRef<{ input: string; key: string } | null>(null);
-  const interestRequest = useRef<{ input: string; key: string } | null>(null);
   const [message, setMessage] = useState("");
-  const [interest, setInterest] = useState("");
   const [view, setView] = useState<"list" | "diagram">("diagram");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [showNextPreview, setShowNextPreview] = useState<{ previousId: string | null } | null>(null);
@@ -130,23 +128,6 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
     }, "Saving the path could not be confirmed. Try again.");
   }
 
-  function saveInterest() {
-    const input = interest.trim();
-    if (!input) return;
-    if (interestRequest.current?.input !== input) interestRequest.current = { input, key: crypto.randomUUID() };
-    const key = interestRequest.current.key;
-    run(async () => {
-      const result = await savePathInterest(key, input);
-      if (result.status === "saved") {
-        setInterest("");
-        interestRequest.current = null;
-        toast("Interest saved to your profile.", "success");
-      } else {
-        toast("message" in result ? result.message : "Saving the interest could not be confirmed. Try again.", "error");
-      }
-    }, "Saving the interest could not be confirmed. Try again.");
-  }
-
   function remove() {
     startTransition(async () => {
       try {
@@ -183,7 +164,9 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
               </div>
             ))}
           </div>
-          {turns.length === 0 && <p>Describe what you want to learn to get started.</p>}
+          {turns.length === 0 && (
+            <p>Describe what you want to learn. Recommendations use your saved profile, diagnostic results, and course progress.</p>
+          )}
           <div role="status">
             {jobId && (outage ? "Checking preview status is temporarily unavailable. We’ll check again shortly."
               : latestJob?.jobId === jobId && latestJob.dispatchMode === "live" ? "Preparing your OpenAI preview…" : "Preparing your preview…")}
@@ -204,11 +187,6 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
                 <Button onClick={() => send("I would like a refresher for this path.")} disabled={!canSend}>Ask for a refresher</Button>
               )}
             </div>
-          </form>
-          <form className={styles.form} action={saveInterest}>
-            <label htmlFor={`${id}-interest`}>Interest</label>
-            <input id={`${id}-interest`} value={interest} onChange={(event) => setInterest(event.target.value)} required />
-            <div><Button type="submit" disabled={pending}>Save interest</Button></div>
           </form>
         </div>
       </section>
