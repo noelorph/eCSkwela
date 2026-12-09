@@ -15,29 +15,54 @@ type PaidJob = {
   signal?: AbortSignal;
 };
 
+export type PaidUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
+};
+
+type Settlement = PaidUsage & { providerRequestId?: string; providerResponseId?: string };
+
 export type PaidLedger = {
   reserve: (claim: Pick<PaidJob, "jobId" | "claimToken">, prepared: PreparedRequest) => Promise<DispatchDecision>;
-  settle: (jobId: string, usage: { inputTokens: number; outputTokens: number; cachedInputTokens?: number }) => Promise<void>;
+  settle: (jobId: string, usage: Settlement) => Promise<void>;
   suspendForCredits: (jobId: string) => Promise<void>;
+};
+
+export type PaidProvider = {
+  countInput: (request: string, signal: AbortSignal) => Promise<unknown>;
+  generateOnce: (request: string, signal: AbortSignal) => Promise<unknown>;
 };
 
 type Dependencies = {
   pricing: unknown;
   ledger: PaidLedger;
-  provider: {
-    countInput: (request: string, signal: AbortSignal) => Promise<unknown>;
-    generateOnce: (request: string, signal: AbortSignal) => Promise<unknown>;
-  };
+  provider: PaidProvider;
 };
 
+const billedTokens = z.int().nonnegative();
 const providerResponse = z.object({
-  status: z.unknown(),
+  status: z.unknown().optional(),
+  model: z.unknown().optional(),
+  service_tier: z.unknown().optional(),
+  id: z.string().min(1).max(255).optional(),
+  providerRequestId: z.string().min(1).max(255).optional(),
+  output: z.unknown().optional(),
   usage: z.object({
-    input_tokens: z.int().nonnegative(),
-    output_tokens: z.int().nonnegative(),
-    input_tokens_details: z.object({ cached_tokens: z.int().nonnegative() }).optional(),
+    input_tokens: billedTokens,
+    output_tokens: billedTokens,
+    input_tokens_details: z.object({
+      cached_tokens: billedTokens, cache_write_tokens: billedTokens.optional(),
+    }).optional(),
+    output_tokens_details: z.object({ reasoning_tokens: billedTokens }).optional(),
   }),
 });
+const outputMessages = z.array(z.object({
+  content: z.array(z.object({ type: z.string() })).optional(),
+}));
+
 const creditExhaustion = z.object({ code: z.literal("insufficient_quota") });
 
 type Failure = Exclude<DispatchDecision, "granted"> |
@@ -101,23 +126,41 @@ export async function executePaidRequest(job: PaidJob, deps: Dependencies): Prom
   const parsed = providerResponse.safeParse(response);
   if (!parsed.success) return fail("charge_unknown");
 
-  const { input_tokens: actualInput, output_tokens: actualOutput, input_tokens_details: details } = parsed.data.usage;
+  const result = parsed.data;
+  const usage = result.usage;
+  const actualInput = usage.input_tokens;
+  const actualOutput = usage.output_tokens;
+  const details = usage.input_tokens_details;
   const cachedInputTokens = details?.cached_tokens ?? 0;
-  if (cachedInputTokens > actualInput || (cachedInputTokens > 0 && !prepared.pricing.cachedInputUsdPerMillion)) {
-    return fail("charge_unknown");
-  }
+  const cacheWriteTokens = details?.cache_write_tokens;
+  const reasoningTokens = usage.output_tokens_details?.reasoning_tokens;
+  const { pricing } = prepared;
+  if (pricing.cacheWriteUsdPerMillion && (
+    result.model !== pricing.model || result.service_tier !== "default" ||
+    !details || cacheWriteTokens === undefined
+  )) return fail("charge_unknown");
+  if (cachedInputTokens + (cacheWriteTokens ?? 0) > actualInput ||
+      (cachedInputTokens > 0 && !pricing.cachedInputUsdPerMillion) ||
+      (cacheWriteTokens && !pricing.cacheWriteUsdPerMillion) ||
+      (reasoningTokens ?? 0) > actualOutput) return fail("charge_unknown");
 
   try {
     await retryLedgerWrite(() => deps.ledger.settle(job.jobId, {
       inputTokens: actualInput,
       outputTokens: actualOutput,
-      ...(cachedInputTokens > 0 ? { cachedInputTokens } : {}),
+      ...(cachedInputTokens > 0 || cacheWriteTokens !== undefined ? { cachedInputTokens } : {}),
+      ...(cacheWriteTokens !== undefined ? { cacheWriteTokens } : {}),
+      ...(reasoningTokens !== undefined ? { reasoningTokens } : {}),
+      ...(result.providerRequestId ? { providerRequestId: result.providerRequestId } : {}),
+      ...(result.id ? { providerResponseId: result.id } : {}),
     }));
   } catch {
     return fail("ledger_unavailable");
   }
 
   if (isExpired()) return fail("claim_expired");
-  if (parsed.data.status !== "completed" || actualOutput >= prepared.outputTokens) return fail("incomplete_response");
+  const messages = outputMessages.safeParse(result.output);
+  const refused = messages.success && messages.data.some(({ content }) => content?.some(({ type }) => type === "refusal"));
+  if (result.status !== "completed" || actualOutput >= prepared.outputTokens || refused) return fail("incomplete_response");
   return { ok: true, response };
 }

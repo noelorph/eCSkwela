@@ -109,3 +109,58 @@ describe("NFR-PERF-04 paid request execution", () => {
     expect(deps.ledger.settle).toHaveBeenCalledWith(job.jobId, { inputTokens: 24000, outputTokens: 50 });
   });
 });
+
+describe("NFR-PERF-04 live response accounting", () => {
+  const livePricing = {
+    version: "standard-luna-test", model: "gpt-6-luna", inputUsdPerMillion: "0.10", outputUsdPerMillion: "0.50",
+    cachedInputUsdPerMillion: "0.01", cacheWriteUsdPerMillion: "0.125",
+  };
+  const response = {
+    status: "completed", model: "gpt-6-luna", service_tier: "default",
+    id: "resp_example", providerRequestId: "req_example",
+    usage: {
+      input_tokens: 1000, output_tokens: 200,
+      input_tokens_details: { cached_tokens: 100, cache_write_tokens: 300 },
+      output_tokens_details: { reasoning_tokens: 50 },
+    },
+  };
+
+  it("settles refusal usage with provider identifiers and no usable output", async () => {
+    const deps = dependencies();
+    deps.provider.generateOnce.mockResolvedValueOnce({
+      ...response, output: [{ type: "message", content: [{ type: "refusal", refusal: "Cannot proceed." }] }],
+    });
+    expect(await executePaidRequest(job, { ...deps, pricing: livePricing }))
+      .toMatchObject({ ok: false, reason: "incomplete_response" });
+    expect(deps.ledger.settle).toHaveBeenCalledExactlyOnceWith(job.jobId, {
+      inputTokens: 1000, outputTokens: 200, cachedInputTokens: 100, cacheWriteTokens: 300,
+      reasoningTokens: 50, providerRequestId: "req_example", providerResponseId: "resp_example",
+    });
+  });
+
+  it.each([
+    { ...response, model: "another-model" },
+    { ...response, service_tier: "priority" },
+    { ...response, usage: { ...response.usage, input_tokens_details: { cached_tokens: 100 } } },
+    { ...response, usage: { ...response.usage, input_tokens_details: { cached_tokens: 100, cache_write_tokens: "300" } } },
+    { ...response, usage: { ...response.usage, input_tokens_details: { cached_tokens: 800, cache_write_tokens: 300 } } },
+  ])("retains reservations when the billing basis cannot be determined (%j)", async (result) => {
+    const deps = dependencies();
+    deps.provider.generateOnce.mockResolvedValueOnce(result);
+
+    expect(await executePaidRequest(job, { ...deps, pricing: livePricing }))
+      .toMatchObject({ ok: false, reason: "charge_unknown" });
+    expect(deps.ledger.settle).not.toHaveBeenCalled();
+  });
+
+  it("settles an over-cap output before refusing it", async () => {
+    const deps = dependencies();
+    deps.provider.generateOnce.mockResolvedValueOnce({
+      ...response, usage: { ...response.usage, output_tokens: 6001 },
+    });
+
+    expect(await executePaidRequest(job, { ...deps, pricing: livePricing }))
+      .toMatchObject({ ok: false, reason: "incomplete_response" });
+    expect(deps.ledger.settle).toHaveBeenCalledExactlyOnceWith(job.jobId, expect.objectContaining({ outputTokens: 6001 }));
+  });
+});

@@ -136,3 +136,65 @@ test("NFR-PERF-04 serializes simulated reservations and settles only the paid jo
       commit;`, "--yes");
   }
 }, 45_000);
+
+test("NFR-PERF-04 settles a live cache-weighted charge exactly once", async () => {
+  await queryTest(`
+    begin;
+    do $settlement$
+    declare
+      job uuid := gen_random_uuid();
+      real_budget uuid;
+      original_status text;
+      settlement regprocedure := to_regprocedure('public.settle_live_ai_dispatch(uuid,bigint,bigint,bigint,bigint,bigint,text,text)');
+    begin
+      if settlement is null
+        or not has_function_privilege('service_role', settlement, 'EXECUTE')
+        or has_function_privilege('anon', settlement, 'EXECUTE')
+        or has_function_privilege('authenticated', settlement, 'EXECUTE')
+      then raise exception 'Expected worker-only live settlement'; end if;
+
+      if private.ai_reservation_price(
+        '{"inputUsdPerMillion":"0.10","outputUsdPerMillion":"0.50","cacheWriteUsdPerMillion":"0.125"}', 1000, 200
+      ) <> 0.000225 then raise exception 'Incorrect maximum reservation'; end if;
+
+      select id, dispatch_status into strict real_budget, original_status
+        from private.ai_budgets where scope = 'real' and not simulated for update;
+      insert into private.ai_calls (job_id, budget_id, phase, request_digest, input_tokens, output_cap, pricing, reserved_usd)
+        values (job, real_budget, 'test', repeat('a', 64), 1000, 200,
+          '{"model":"gpt-6-luna","inputUsdPerMillion":"0.10","outputUsdPerMillion":"0.50","cachedInputUsdPerMillion":"0.01","cacheWriteUsdPerMillion":"0.125"}', 0.000225);
+
+      begin
+        perform public.settle_ai_dispatch(job, 1000, 200, 100);
+        raise exception 'Simulated settlement accepted a live reservation';
+      exception when invalid_parameter_value then null;
+      end;
+
+      begin
+        perform public.settle_live_ai_dispatch(job, 1000, 200, 100, null, 50, 'req_example', 'resp_example');
+        raise exception 'Live settlement accepted missing cache usage';
+      exception when invalid_parameter_value then null;
+      end;
+      if exists (select 1 from private.ai_calls where job_id = job and actual_usd is not null)
+      then raise exception 'Unknown cache usage released the reservation'; end if;
+
+      perform public.settle_live_ai_dispatch(job, 1000, 200, 100, 300, 50, 'req_example', 'resp_example');
+      perform public.settle_live_ai_dispatch(job, 1000, 200, 100, 300, 50, 'req_example', 'resp_example');
+      if not exists (
+        select 1 from private.ai_calls where job_id = job and reserved_usd = 0.000225
+          and actual_usd = 0.0001985 and actual_cache_write_tokens = 300
+          and actual_reasoning_tokens = 50 and provider_request_id = 'req_example'
+          and provider_response_id = 'resp_example'
+      ) then raise exception 'Incorrect cache-weighted charge or missing usage evidence'; end if;
+      if (select dispatch_status from private.ai_budgets where id = real_budget) <> original_status
+      then raise exception 'An in-estimate settlement suspended dispatch'; end if;
+
+      begin
+        perform public.settle_live_ai_dispatch(job, 1000, 200, 100, 301, 50, 'req_example', 'resp_example');
+        raise exception 'Live settlement accepted a conflicting replay';
+      exception when invalid_parameter_value then null;
+      end;
+    end
+    $settlement$;
+    rollback;
+  `, "--yes");
+}, 35_000);

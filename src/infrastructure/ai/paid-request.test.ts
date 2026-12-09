@@ -62,3 +62,30 @@ describe("NFR-PERF-04 paid request preflight", () => {
     })).toMatchObject({ ok: true, reservedUsd: "0.0108" });
   });
 });
+
+describe("NFR-PERF-04 Standard Luna reservations", () => {
+  const livePricing = {
+    ...pricing, version: "standard-luna-test",
+    cachedInputUsdPerMillion: "0.01", cacheWriteUsdPerMillion: "0.125",
+  };
+  const boundedRequest = request.replace("6000", "200");
+
+  it("reserves for the most expensive possible input category", () => {
+    expect(preparePaidRequest({
+      workflow: "recommendation", request: boundedRequest, inputTokens: 1000, pricing: livePricing,
+    })).toMatchObject({ ok: true, reservedUsd: "0.000225" });
+  });
+
+  it("reserves the ordinary rate when it exceeds the cache write rate", () => {
+    expect(preparePaidRequest({
+      workflow: "recommendation", request: boundedRequest, inputTokens: 1000,
+      pricing: { ...livePricing, cacheWriteUsdPerMillion: "0.05" },
+    })).toMatchObject({ ok: true, reservedUsd: "0.0002" });
+  });
+
+  it("refuses a drafting request one token above its input cap", () => {
+    expect(preparePaidRequest({
+      workflow: "course_draft", request: boundedRequest, inputTokens: 48001, pricing: livePricing,
+    })).toEqual({ ok: false, reason: "request_bounds" });
+  });
+});
