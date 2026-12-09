@@ -60,7 +60,7 @@ async function removePathFixtures(runId: string, student: { id: string; email: s
 
 test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worker on mobile", async ({ page, browser }) => {
   test.skip(process.env.ECSKWELA_TEST_RECOMMENDATION_MOCK !== "1", "Requires the guarded hosted recommendation mock worker and an available fixture diagnostic slot.");
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
 
   await withCourseAuthoringFixtures(async ({
     runId, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability, setCourseAvailability, password,
@@ -78,23 +78,27 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
     const exploration = await publishStudentCourse(owner.client, example.exploration.title, [foundations.course_id], {
       ...policy, content: example.exploration, topicIds: [topics.groups, topics.mean],
     });
-    const diagnostic = await publishDiagnosticFixture(owner.client, `${runId}-${example.diagnostic.title}`, topics.rows, example.diagnostic.questions);
+    // The mock may cite only released scores in its student-facing explanation.
+    const diagnostic = await publishDiagnosticFixture(
+      owner.client, `${runId}-${example.diagnostic.title}`, topics.rows, example.diagnostic.questions, "immediate",
+    );
     await setDiagnosticAvailability(diagnostic.id);
 
     async function submitAssessment(
-      versionId: string, questions: typeof diagnostic.questions, answers: readonly boolean[], enrollmentId?: string,
+      client: typeof student.client, versionId: string, questions: typeof diagnostic.questions,
+      answers: readonly boolean[], enrollmentId?: string,
     ) {
-      const attempt = fixtureRow(await student.client.rpc("start_assessment_attempt", {
+      const attempt = fixtureRow(await client.rpc("start_assessment_attempt", {
         p_version_id: versionId, p_enrollment_id: enrollmentId,
       }), id);
       expect(answers).toHaveLength(questions.length);
       for (const [position, question] of questions.entries()) {
-        expect(await student.client.rpc("save_attempt_answer", {
+        expect(await client.rpc("save_attempt_answer", {
           p_attempt_id: attempt.id, p_expected_answer_revision: position, p_question_id: question.id,
           p_selected_option_id: question.options[answers[position] ? 0 : 1].id,
         })).toMatchObject({ error: null, data: attempt.id });
       }
-      expect((await student.client.rpc("finalize_assessment_attempt", {
+      expect((await client.rpc("finalize_assessment_attempt", {
         p_attempt_id: attempt.id, p_expected_answer_revision: questions.length,
       })).error).toBeNull();
     }
@@ -120,14 +124,14 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
       await page.reload();
       await expect(page.getByRole("link", { name: "Go to diagnostic" })).toBeVisible();
-      await submitAssessment(diagnostic.id, diagnostic.questions, completedFoundations.diagnosticAnswers);
+      await submitAssessment(student.client, diagnostic.id, diagnostic.questions, completedFoundations.diagnosticAnswers);
       const enrollment = fixtureRow(await student.client.rpc("enroll_in_course", {
         p_course_id: foundations.course_id, p_expected_version_id: foundations.id,
       }), id);
       for (const lesson of foundations.lessons) {
         expect((await student.client.rpc("confirm_lesson", { p_enrollment_id: enrollment.id, p_lesson_id: lesson.id })).error).toBeNull();
       }
-      await submitAssessment(foundations.assessmentId, foundations.questions, completedFoundations.foundationsAnswers, enrollment.id);
+      await submitAssessment(student.client, foundations.assessmentId, foundations.questions, completedFoundations.foundationsAnswers, enrollment.id);
       await expect.poll(async () => await student.client.from("course_completions").select("id").eq("enrollment_id", enrollment.id))
         .toMatchObject({ error: null, data: [expect.objectContaining({ id: expect.any(String) })] });
 
@@ -148,9 +152,12 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await page.getByRole("button", { name: "Course list", exact: true }).press("Enter");
       const courses = page.getByRole("list", { name: "Course sequence" });
       await expect(courses.getByRole("listitem").first()).toContainText(exploration.title);
+      await expect(courses.getByRole("listitem").first()).toContainText(/verified.*completion/i);
       const answersBefore = await conversation.getByText("Assistant", { exact: true }).count();
-      await courses.getByRole("button", { name: /Why this course\? Exploratory/ }).press("Enter");
-      await expect(conversation.getByText("Assistant", { exact: true })).toHaveCount(answersBefore + 1);
+      const whyExploration = courses.getByRole("button", { name: /Why this course\? Exploratory/ });
+      await expect(whyExploration).toBeEnabled();
+      await whyExploration.press("Enter");
+      await expect(conversation.getByText("Assistant", { exact: true })).toHaveCount(answersBefore + 1, { timeout: 20_000 });
 
       await page.getByRole("link", { name: "Saved paths", exact: true }).click();
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
@@ -183,6 +190,47 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await page.reload();
       await expect(conversation.getByText("I would like a Python refresher", { exact: true })).toBeVisible();
       await expectAccessiblePage(page);
+
+      for (const [caseKey, reason] of [
+        ["weak-rows", /0 of 3.*record iteration/i],
+        ["unknown-mean", /3 of 3.*calculating means is unknown/i],
+      ] as const) {
+        const sample = dataScienceCases.find(({ key }) => key === caseKey);
+        if (!sample) throw new Error(`Missing reviewed Data Science case ${caseKey}.`);
+        const candidate = await createAccount(caseKey, "student");
+        const candidatePage = await browser.newPage({ baseURL: new URL(firstPath).origin });
+        try {
+          await submitAssessment(candidate.client, diagnostic.id, diagnostic.questions, sample.diagnosticAnswers);
+          await signIn(candidatePage, candidate.email, password);
+          await candidatePage.getByRole("link", { name: "Recommended path" }).click();
+          await candidatePage.getByRole("button", { name: "New path" }).click();
+          await candidatePage.getByLabel("Message", { exact: true }).fill(goal);
+          await candidatePage.getByRole("button", { name: "Send", exact: true }).click();
+
+          const acceptCandidate = candidatePage.getByRole("button", { name: "Accept path", exact: true });
+          await expect(acceptCandidate).toBeVisible({ timeout: 65_000 });
+          await candidatePage.getByRole("button", { name: "Course list", exact: true }).click();
+          const candidateCourses = candidatePage.getByRole("list", { name: "Course sequence" });
+          await expect(candidateCourses.getByRole("heading")).toHaveText([foundations.title, exploration.title]);
+          await expect(candidateCourses.getByRole("listitem").first()).toContainText(reason);
+          await expect(candidateCourses.getByText(`${foundations.title} (still to complete)`, { exact: true })).toBeVisible();
+
+          await acceptCandidate.click();
+          const candidatePath = candidatePage.getByRole("region", { name: "Data Science", exact: true });
+          await expect(candidatePath.getByText("Saved", { exact: true })).toBeVisible();
+          await candidatePage.getByRole("link", { name: "Saved paths", exact: true }).click();
+          await candidatePage.getByRole("region", { name: "Saved paths" })
+            .getByRole("link", { name: "Data Science", exact: true }).click();
+          await candidatePage.getByRole("button", { name: "Path diagram", exact: true }).click();
+          await expect(candidatePage.getByRole("button", { name: `1. ${foundations.title}`, exact: true })).toBeVisible();
+          await expect(candidatePage.getByRole("button", { name: `2. ${exploration.title}`, exact: true })).toBeVisible();
+          await candidatePage.getByRole("button", { name: "Course list", exact: true }).click();
+          await expect(candidateCourses.getByRole("heading")).toHaveText([foundations.title, exploration.title]);
+        } finally {
+          await candidatePage.close();
+          await removePathFixtures(runId, candidate);
+        }
+      }
 
       await send("I would like another Data Science refresher");
       await expect(replace).toBeVisible({ timeout: 65_000 });

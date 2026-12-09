@@ -104,7 +104,7 @@ export async function publishStudentCourse(
 }
 
 export async function publishDiagnosticFixture(
-  client: FixtureClient, title: string, topicId: string, content?: FixtureQuestion[],
+  client: FixtureClient, title: string, topicId: string, content?: FixtureQuestion[], feedback: "never" | "immediate" = "never",
 ) {
   const draft = fixtureRow(await client.rpc("create_diagnostic_draft"), draftSchema);
   const questions = content ?? Array.from({ length: 3 }, (_, index) => ({
@@ -121,7 +121,7 @@ export async function publishDiagnosticFixture(
     ...question, correct_option_id: question.options[0].id, explanation: `Diagnostic fixture explanation ${question.position}`,
   }));
   const saved = fixtureRow(await client.rpc("save_assessment_draft", {
-    ...draftArgs(draft), p_changes: { title, questions, policy: { version: 1, feedback: "never" } },
+    ...draftArgs(draft), p_changes: { title, questions, policy: { version: 1, feedback } },
   }), draftSchema);
   fixtureRow(await client.rpc("review_assessment_draft", draftArgs(saved)), draftSchema);
   const published = fixtureRow(await client.rpc("publish_diagnostic", draftArgs(saved)), draftSchema);
