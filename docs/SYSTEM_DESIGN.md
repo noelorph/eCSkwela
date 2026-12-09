@@ -363,13 +363,13 @@ The provider, model, and dated pricing baseline are in TECH_STACK.md. The $5 tot
 
 | Purpose | Approved USD ceiling or held amount | Release rule |
 | --- | ---: | --- |
-| Live testing and rehearsals | $0.50 | Available for controlled live verification. |
-| Demonstration | $0.50 | Reserved for the demonstration; testing cannot consume it. |
+| Live testing and rehearsals | $2.00 | Cumulative ceiling for controlled live verification in the test phase. |
+| Demonstration | $0.50 | Reserved for the demonstration phase. |
 | Contingency | $0.50 | Held back until the project owner approves its release. |
-| Unallocated | $3.50 | Unavailable for paid work until the project owner approves an allocation. |
+| Unallocated | $2.00 | Unavailable for paid work until the project owner approves an allocation. |
 | Total | $5.00 | One allocation across testing and demonstration. |
 
-These are spending ceilings, not usage targets. The initial released ceilings total $1.00; the other $4.00 is held. Any later release reallocates the existing $5 rather than increasing it. The spending phase and allocation settings are trusted project-owner configuration; a browser request cannot relabel testing as demonstration work or change the ceilings. Bind each call to its applicable phase. Reconcile usage already attributable to this allocation before enabling new paid work.
+The approved test and demonstration ceilings total $2.50. The remaining $2.50 is held as contingency and unallocated funds. Spend only what the approved verification and demonstration require. Keep the real ledger in its test phase throughout the [issue #21 live verification](https://github.com/noelorph/eCSkwela/issues/21). Any later release reallocates funds within the existing $5. The project owner controls the spending phase and allocations. Bind each call to its applicable phase using trusted server configuration independent of browser input. Reconcile usage already attributable to this allocation before enabling new paid work.
 
 Routine automated tests in `eCSkwela-test` use mocked AI responses. Controlled live checks must run through `eCSkwela` and provide successful integration evidence for each AI workflow before the relevant acceptance claim; their execution is tracked in OPEN_ITEMS.md. One authoritative real-spending ledger in `eCSkwela` covers those checks and the demonstration. Test fixture budgets do not authorise paid requests, and test resets or reseeding must not erase the real ledger. Mocked responses, replays, and live evidence remain clearly labelled.
 
