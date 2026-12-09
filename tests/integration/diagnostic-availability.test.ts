@@ -68,3 +68,20 @@ test("FR-DIAG-02/03 applies the diagnostic start hold without blocking a pinned 
     expect(await start(version.id)).toMatchObject({ data: attempt, error: null });
   });
 }, 120_000);
+
+test("FR-DIAG-03 restores the shared diagnostic when its fixture fails after creating an attempt", async () => {
+  const deliberateFailure = new Error("Deliberate failure after starting a fixture attempt");
+  await expect(withCourseAuthoringFixtures(async ({
+    runId, owner, createAccount, createTopic, commissionDiagnostic, setDiagnosticAvailability,
+  }) => {
+    const student = await createAccount("cleanup-student", "student");
+    const topicId = await createTopic();
+    await commissionDiagnostic();
+    const version = await publishDiagnosticFixture(owner.client, `${runId}-Cleanup diagnostic`, topicId);
+    await setDiagnosticAvailability(version.id);
+    expect(await student.client.rpc("start_assessment_attempt", { p_version_id: version.id }))
+      .toMatchObject({ error: null });
+    // The helper verifies restoration in its cleanup transaction before rethrowing this error.
+    throw deliberateFailure;
+  })).rejects.toBe(deliberateFailure);
+}, 120_000);
