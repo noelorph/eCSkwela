@@ -19,7 +19,7 @@ import type { PathCourseView, PathWorkspace } from "./path-workspace.types";
 import { type FinishedJob, useRecommendationStatus } from "./use-recommendation-status";
 import styles from "./path-workspace.module.css";
 
-export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
+export function PathWorkspaceView({ workspace, workspaceHref }: { workspace: PathWorkspace; workspaceHref: string }) {
   const { id: pathId, title, turns, accepted, latest, latestJob, diagnosticRequired } = workspace;
   const router = useRouter();
   const toast = useToast();
@@ -56,7 +56,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
     };
   }, []);
 
-  useRecommendationStatus(pathId, jobId, (job) => {
+  useRecommendationStatus(pathId, workspaceHref, jobId, (job) => {
     setFinished({ ...job, requestText: queued?.requestText ?? latestJob?.requestText });
     setQueued(null);
     if (job.status === "succeeded") {

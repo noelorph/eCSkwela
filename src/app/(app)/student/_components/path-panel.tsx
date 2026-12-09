@@ -91,7 +91,7 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
             <div className={styles.stepBody}>
               <div className={styles.stepHead}>
                 <h3>
-                  <Link href={PATHS.STUDENT.PATHS} className={text.textLink}>
+                  <Link href={PATHS.STUDENT.RECOMMENDATIONS} className={text.textLink}>
                     Recommended path<Icon name="arrow" size={16} />
                   </Link>
                 </h3>

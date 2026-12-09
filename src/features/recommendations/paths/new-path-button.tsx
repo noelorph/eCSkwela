@@ -19,7 +19,7 @@ export function NewPathButton() {
         const result = await startPath(requestKey.current ??= crypto.randomUUID());
         if (result.status === "created") {
           requestKey.current = null;
-          router.push(PATHS.STUDENT.PATH(result.pathId));
+          router.push(PATHS.STUDENT.RECOMMENDATION(result.pathId));
           return;
         }
         if (result.status !== "unavailable") requestKey.current = null;

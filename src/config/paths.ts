@@ -4,6 +4,7 @@ const MFA = "/mfa";
 const STUDENT_HOME = "/student";
 const STUDENT_COURSES = `${STUDENT_HOME}/courses` as const;
 const STUDENT_PATHS = `${STUDENT_HOME}/paths` as const;
+const STUDENT_RECOMMENDATIONS = `${STUDENT_HOME}/recommendations` as const;
 const PROFESSOR_HOME = "/professor";
 const PROFESSOR_COURSES = `${PROFESSOR_HOME}/courses` as const;
 const ADMIN_HOME = "/admin";
@@ -44,6 +45,8 @@ export const PATHS = {
     COURSES: STUDENT_COURSES,
     PATHS: STUDENT_PATHS,
     PATH: (pathId: string): string => `${STUDENT_PATHS}/${encodeURIComponent(pathId)}`,
+    RECOMMENDATIONS: STUDENT_RECOMMENDATIONS,
+    RECOMMENDATION: (pathId: string): string => `${STUDENT_RECOMMENDATIONS}/${encodeURIComponent(pathId)}`,
     COURSE: studentCoursePath,
     COURSE_LEARN: (courseId: string): string => `${studentCoursePath(courseId)}/learn`,
     COURSE_PROGRESS: (courseId: string): string => `${studentCoursePath(courseId)}/progress`,

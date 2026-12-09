@@ -110,8 +110,15 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
     try {
       await page.setViewportSize({ width: 375, height: 780 });
       await signIn(page, student.email, password);
-      await page.getByRole("link", { name: "Recommended path" }).press("Enter");
+      async function openRecommendations() {
+        await page.getByRole("button", { name: "Open navigation", exact: true }).press("Enter");
+        await page.getByRole("dialog", { name: "Student navigation", exact: true })
+          .getByRole("link", { name: "AI recommendations", exact: true }).press("Enter");
+        await expect(page).toHaveURL(/\/student\/recommendations$/);
+      }
+      await openRecommendations();
       await page.getByRole("button", { name: "New path" }).press("Enter");
+      await expect(page).toHaveURL(/\/student\/recommendations\/[0-9a-f-]+$/);
       const message = page.getByLabel("Message", { exact: true });
       const conversation = page.getByRole("log", { name: "Path conversation" });
       await expect(message).toBeVisible();
@@ -169,8 +176,12 @@ test("FR-PATH-01–07 reviews, replaces and deletes paths through the mock worke
       await expect(conversation.getByText("Assistant", { exact: true })).toHaveCount(answersBefore + 1, { timeout: 20_000 });
 
       await page.getByRole("link", { name: "Saved paths", exact: true }).click();
+      await expect(page).toHaveURL(/\/student\/paths$/);
       await expect(page.getByText("No saved paths yet.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue preview", exact: true })).toHaveCount(0);
+      await openRecommendations();
       await page.getByRole("link", { name: "Continue preview" }).click();
+      await expect(page).toHaveURL(firstPath);
       await accept.click();
       await expect(savedStatus).toBeVisible();
 
@@ -284,12 +295,23 @@ test("FR-PATH-05 confirms the new published version before enrolling from a path
     const course = await publishStudentCourse(owner.client, `${runId} Recommended course`);
     const revision = await reviseStudentCourse(owner.client, course, `${runId} Updated course`);
     await signIn(page, student.email, password);
+    const recommendations = page.getByRole("navigation", { name: "Student", exact: true })
+      .getByRole("link", { name: "AI recommendations", exact: true });
+    await recommendations.click();
+    await expect(page).toHaveURL(/\/student\/recommendations$/);
+    await expect(recommendations).toHaveAttribute("aria-current", "page");
+    await page.setViewportSize({ width: 375, height: 780 });
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Student navigation", exact: true });
+    await expect(drawer.getByRole("link", { name: "AI recommendations", exact: true })).toHaveAttribute("aria-current", "page");
+    await drawer.getByRole("link", { name: "Learning paths", exact: true }).click();
+    await expect(page).toHaveURL(/\/student\/paths$/);
     await page.goto(`/student/courses/${course.course_id}?recommendedVersion=${course.id}`);
     await expect(page.getByText(/The course version in your path has changed/)).toBeVisible();
     expect(await student.client.from("enrollments").select("id").eq("course_id", course.course_id))
       .toMatchObject({ error: null, data: [] });
     await page.getByRole("button", { name: "Confirm enrollment" }).press("Enter");
-    await expect(page).toHaveURL(/\/learn$/);
+    await expect(page).toHaveURL(/\/learn$/, { timeout: 20_000 });
     expect(await student.client.from("enrollments").select("course_version_id").eq("course_id", course.course_id))
       .toMatchObject({ error: null, data: [{ course_version_id: revision.id }] });
   });

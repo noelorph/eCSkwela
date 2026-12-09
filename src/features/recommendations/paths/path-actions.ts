@@ -4,9 +4,14 @@ import { revalidatePath } from "next/cache";
 import { PATHS } from "@/src/config/paths";
 import { acceptPathRevision, createLearningPath, deleteLearningPath, submitPathTurn } from "./path-workspace.server";
 
+function revalidateWorkspace(pathId: string): void {
+  revalidatePath(PATHS.STUDENT.PATH(pathId));
+  revalidatePath(PATHS.STUDENT.RECOMMENDATION(pathId));
+}
+
 export async function startPath(requestKey: string) {
   const result = await createLearningPath({ requestKey });
-  if (result.status === "created") revalidatePath(PATHS.STUDENT.PATHS);
+  if (result.status === "created") revalidatePath(PATHS.STUDENT.RECOMMENDATIONS);
   return result;
 }
 
@@ -15,7 +20,8 @@ export async function sendPathMessage(input: {
 }) {
   const result = await submitPathTurn(input);
   if (result.status === "queued" || result.status === "answered" || result.status === "diagnostic_required") {
-    revalidatePath(PATHS.STUDENT.PATH(input.pathId));
+    revalidateWorkspace(input.pathId);
+    revalidatePath(PATHS.STUDENT.RECOMMENDATIONS);
   }
   return result;
 }
@@ -26,13 +32,18 @@ export async function savePathRevision(input: {
   const result = await acceptPathRevision(input);
   if (result.status === "accepted") {
     revalidatePath(PATHS.STUDENT.PATHS);
-    revalidatePath(PATHS.STUDENT.PATH(input.pathId));
+    revalidatePath(PATHS.STUDENT.RECOMMENDATIONS);
+    revalidateWorkspace(input.pathId);
   }
   return result;
 }
 
 export async function removePath(pathId: string) {
   const result = await deleteLearningPath({ pathId });
-  if (result.status === "deleted") revalidatePath(PATHS.STUDENT.PATHS);
+  if (result.status === "deleted") {
+    revalidatePath(PATHS.STUDENT.PATHS);
+    revalidatePath(PATHS.STUDENT.RECOMMENDATIONS);
+    revalidateWorkspace(pathId);
+  }
   return result;
 }

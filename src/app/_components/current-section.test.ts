@@ -18,6 +18,13 @@ describe("NFR-UX-01 sidebar marks the current section", () => {
     expect(currentSection("admin", "/admin/applications/123", "")).toBe("applications");
   });
 
+  test("distinguishes the recommendations workspace from saved learning paths", () => {
+    expect(currentSection("student", "/student/recommendations", "")).toBe("recommendations");
+    expect(currentSection("student", "/student/recommendations/abc", "")).toBe("recommendations");
+    expect(currentSection("student", "/student/paths", "")).toBe("paths");
+    expect(currentSection("student", "/student/paths/abc", "")).toBe("paths");
+  });
+
   test("does not treat a shared prefix as a match", () => {
     expect(currentSection("student", "/student/coursesx", "")).toBeNull();
   });

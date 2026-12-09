@@ -4,7 +4,6 @@ import { useEffect, useEffectEvent } from "react";
 import { usePathname } from "next/navigation";
 import { z } from "zod";
 import { API_PATHS } from "@/src/config/api-paths";
-import { PATHS } from "@/src/config/paths";
 
 const jobStatus = z.object({
   status: z.enum(["pending", "succeeded", "failed", "access_denied", "not_found", "unavailable"]),
@@ -17,6 +16,7 @@ export type FinishedJob = JobStatus & { jobId: string };
 
 export function useRecommendationStatus(
   pathId: string,
+  workspaceHref: string,
   jobId: string | null,
   onFinished: (job: FinishedJob) => void,
   onOutage: (failed: boolean) => void,
@@ -26,7 +26,7 @@ export function useRecommendationStatus(
   const outage = useEffectEvent(onOutage);
 
   useEffect(() => {
-    if (!jobId || pathname?.toLowerCase() !== PATHS.STUDENT.PATH(pathId)) return;
+    if (!jobId || pathname?.toLowerCase() !== workspaceHref) return;
 
     const currentJobId = jobId;
     const url = API_PATHS.RECOMMENDATIONS.JOB(pathId, currentJobId);
@@ -84,5 +84,5 @@ export function useRecommendationStatus(
       window.removeEventListener("online", resumeIfVisible);
       window.removeEventListener("offline", resumeIfVisible);
     };
-  }, [pathId, jobId, pathname]);
+  }, [pathId, workspaceHref, jobId, pathname]);
 }
