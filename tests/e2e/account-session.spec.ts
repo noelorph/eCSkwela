@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test as base, type Locator } from "@playwright/test";
 import { submitAndCheckPending } from "../support/pending-request";
 import { withProviderCondition } from "../support/provider-failure";
 import { authenticatorCode } from "../support/authenticator-code";
@@ -9,21 +9,42 @@ import {
   assertHostedTestConfiguration, assignFixtureAdministrator, createFixtureRunId, createFixtureUser, deleteFixtureUser,
 } from "../support/hosted-project";
 
+const test = base.extend<{ accountRun: { runId: string; fixtureIds: string[] } }>({
+  accountRun: [async ({ page }, useRun) => {
+    page.setDefaultTimeout(10_000);
+    page.setDefaultNavigationTimeout(15_000);
+    const runId = createFixtureRunId();
+    const fixtureIds: string[] = [];
+    try {
+      await useRun({ runId, fixtureIds });
+    } finally {
+      const cleanup = await Promise.allSettled(fixtureIds.map((id) => deleteFixtureUser(runId, id)));
+      if (cleanup.some((result) => result.status === "rejected")) throw new Error("Browser account fixture cleanup failed");
+    }
+  }, { timeout: 20_000 }],
+});
+
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
-function labelStart(control: Locator): Promise<number> {
-  return control.evaluate((element) => {
-    const text = Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE);
-    if (!text) throw new Error("Expected a text label");
-    const range = document.createRange();
-    range.selectNodeContents(text);
-    return range.getBoundingClientRect().left;
-  });
+function labelStart(control: Locator, label: string): Promise<number> {
+  return control.evaluate((element, name) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      const value = text.textContent ?? "";
+      if (value.trim() !== name) continue;
+      const start = value.indexOf(name);
+      const range = document.createRange();
+      range.setStart(text, start);
+      range.setEnd(text, start + name.length);
+      return range.getBoundingClientRect().left;
+    }
+    throw new Error(`Expected the text label "${name}"`);
+  }, label);
 }
 
-test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits after session expiry", async ({ page }) => {
+test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits after session expiry", async ({ page, accountRun }) => {
   test.setTimeout(90_000);
-  const runId = createFixtureRunId();
+  const { runId, fixtureIds } = accountRun;
   const password = randomUUID();
   const replacement = randomUUID();
   const email = `${runId}-browser-account@example.com`;
@@ -32,7 +53,6 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
   const options = { auth: { persistSession: false, autoRefreshToken: false } };
   const account = createClient(origin, publishableKey, options);
   const reviewer = createClient(origin, publishableKey, options);
-  const fixtureIds: string[] = [];
 
   async function signIn(credential: string) {
     await page.getByLabel("Email").fill(email);
@@ -41,7 +61,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await expect(page).toHaveURL(/\/student$/);
   }
 
-  try {
+  await test.step("Verify account controls, loading and session expiry", async () => {
     fixtureIds.push(await createFixtureUser(runId, email, password, {
       full_name: "Saved fixture name", requested_role: "student",
     }));
@@ -82,9 +102,9 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await expect(signOut).toBeFocused();
       if (width === 1280) {
         const home = page.getByRole("navigation").getByRole("link", { name: "Home", exact: true });
-        expect(await labelStart(profile)).toBe(await labelStart(home));
+        expect(await labelStart(profile, "Profile settings")).toBe(await labelStart(home, "Home"));
       }
-      expect(await labelStart(signOut)).toBe(await labelStart(profile));
+      expect(await labelStart(signOut, "Sign out")).toBe(await labelStart(profile, "Profile settings"));
       await profile.press("Escape");
       await expect(menu).toBeFocused();
     }
@@ -119,7 +139,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await menu.press("Space");
     await expectControlAtDoubleZoom(page, page.getByRole("link", { name: "Profile settings" }));
     await expectAccessiblePage(page);
-    await page.getByRole("link", { name: "Profile settings" }).click();
+    await profile.press("Enter");
     const facts = page.getByRole("region", { name: "Account details" });
     await expect(facts.getByRole("definition").filter({ hasText: email })).toBeVisible();
     await expect(facts.getByRole("definition").first()).toContainText("Saved fixture name");
@@ -144,12 +164,18 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     const main = page.getByRole("main");
     const profileHeading = main.getByRole("heading", { name: "Profile settings" });
     const loadedPanels = main.getByRole("region", { name: /^(Personal information|Security)$/ });
+    const personalisation = main.getByRole("region", { name: "Interests & skills" });
     const placeholders = main.locator('section[aria-hidden="true"]');
     for (const [width, condition] of [[1280, "access-loading"], [320, "profile-loading"]] as const) {
       await page.setViewportSize({ width, height: 740 });
       await page.evaluate(() => window.scrollTo(0, 0));
       const headingBounds = await profileHeading.boundingBox();
-      const panelBounds = await Promise.all([loadedPanels.nth(0).boundingBox(), loadedPanels.nth(1).boundingBox()]);
+      const [personalBounds, securityBounds, personalisationBounds] = await Promise.all([
+        loadedPanels.nth(0).boundingBox(), loadedPanels.nth(1).boundingBox(), personalisation.boundingBox(),
+      ]);
+      if (!personalBounds || !securityBounds || !personalisationBounds) throw new Error("Expected the loaded profile panels");
+      // The loading shell shows the two account panels. The student-only panel occupies the next slot once loaded.
+      const panelBounds = [personalBounds, { ...securityBounds, y: personalisationBounds.y }];
       await page.goto("/student");
       await expect(menu).toBeVisible();
       const nav = width === 1280
@@ -157,8 +183,10 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
         : page.getByRole("button", { name: "Open navigation" });
       await withProviderCondition(condition, async () => {
         if (condition === "access-loading") {
-          await menu.click();
-          await profile.click();
+          await menu.press("Enter");
+          await expect(menu).toHaveAttribute("aria-expanded", "true");
+          await expect(profile).toBeVisible();
+          await profile.press("Enter");
         } else {
           await page.goto("/student/settings/profile", { waitUntil: "commit" });
         }
@@ -213,17 +241,27 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Check your full name." })).toBeFocused();
     await name.fill("Long display name ".repeat(10).trim());
     await expectControlAtDoubleZoom(page, save);
-    await name.fill("Discard this fixture draft");
-    expect((await account.auth.signOut({ scope: "global" })).error).toBeNull();
-    page.once("dialog", (dialog) => dialog.accept());
-    await save.click();
-    await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
-    await expect(page.getByRole("status").filter({ hasText: "Unsaved name changes were discarded." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
+    for (const width of [320, 1280]) {
+      await test.step(`Discard a profile edit after session expiry at ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 740 });
+        if (width === 1280) {
+          await editName.click();
+          expect((await account.auth.signInWithPassword({ email, password })).error).toBeNull();
+        }
+        await name.fill("Discard this fixture draft");
+        expect((await account.auth.signOut({ scope: "global" })).error).toBeNull();
+        page.once("dialog", (dialog) => dialog.accept());
+        await save.click();
+        await expect(page).toHaveURL(/\/sign-in\?session=expired$/);
+        await expect(page.getByRole("status").filter({ hasText: "Unsaved name changes were discarded." })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Sign in" })).toBeFocused();
 
-    await signIn(password);
-    await page.goto("/settings/profile");
-    await expect(savedName).toContainText("Saved fixture name");
+        await signIn(password);
+        await page.goto("/settings/profile");
+        await expect(savedName).toContainText("Saved fixture name");
+      });
+    }
+    await page.setViewportSize({ width: 320, height: 740 });
     await expectControlAtDoubleZoom(page, changePassword);
     await changePassword.click();
     const current = passwordDialog.getByLabel("Current password");
@@ -271,13 +309,13 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     if (process.env.ECSKWELA_TEST_FAILURE_DIR) {
       await withProviderCondition("sign-out", async () => {
         await submitAndCheckPending(page, signOut, "Signing out", async () => {
-          expect(await labelStart(signOut)).toBe(await labelStart(profile));
+          expect(await labelStart(signOut, "Sign out")).toBe(await labelStart(profile, "Profile settings"));
         });
         await expect(page.getByRole("alert").filter({ hasText: /^We could not confirm sign-out\. Try again\.$/ })).toBeVisible();
         await expect(page).toHaveURL(/\/settings\/profile$/);
         await expect(savedName).toContainText("Saved fixture name");
         await expect(retry).toBeEnabled();
-        expect(await labelStart(retry)).toBe(await labelStart(profile));
+        expect(await labelStart(retry, "Retry sign-out")).toBe(await labelStart(profile, "Profile settings"));
         await expectControlAtDoubleZoom(page, retry);
       });
       await retry.click();
@@ -288,8 +326,5 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
     await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
     await page.goto("/settings/profile");
     await expect(editName).toHaveCount(0);
-  } finally {
-    const cleanup = await Promise.allSettled(fixtureIds.map((id) => deleteFixtureUser(runId, id)));
-    if (cleanup.some((result) => result.status === "rejected")) throw new Error("Browser account fixture cleanup failed");
-  }
+  });
 });

@@ -12,7 +12,7 @@ import {
 
 import { authenticatorCode } from "../support/authenticator-code";
 
-test.use({ trace: "off", screenshot: "off", video: "off" });
+test.use({ actionTimeout: 15_000, navigationTimeout: 20_000, trace: "off", screenshot: "off", video: "off" });
 
 test("FR-ROLE-04 saves an approved student's profile and denies a revoked session", async ({ page }) => {
   test.setTimeout(90_000);
