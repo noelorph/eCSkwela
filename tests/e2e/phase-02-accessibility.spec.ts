@@ -5,9 +5,11 @@ import { createSavedCourse, pasteLessonHtml } from "../support/course-authoring-
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { fixtureRow, publishDiagnosticFixture, publishStudentCourse } from "../support/student-learning-fixtures";
 
+const RESPONSE_TIMEOUT = 15_000;
+
 test.use({
-  actionTimeout: 15_000,
-  navigationTimeout: 15_000,
+  actionTimeout: RESPONSE_TIMEOUT,
+  navigationTimeout: RESPONSE_TIMEOUT,
   viewport: { width: 320, height: 760 },
   reducedMotion: "reduce",
   trace: "off",
@@ -39,7 +41,10 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
     const title = `${runId} Accessibility fixture for practical software testing and dependable program behaviour`;
     const courseTabs = page.getByRole("tablist", { name: "Course editor" });
     const lessons = courseTabs.getByRole("tab", { name: "Lessons", exact: true });
+    const importTab = courseTabs.getByRole("tab", { name: "Upload and extract text", exact: true });
     const details = page.getByRole("button", { name: "Edit course details", exact: true });
+    const chatSwitch = page.getByRole("button", { name: "Draft chat", exact: true });
+    const editorSwitch = page.getByRole("button", { name: "Course draft", exact: true });
     const assessments = courseTabs.getByRole("tab", { name: "Assessments", exact: true });
     const review = courseTabs.getByRole("tab", { name: "Review", exact: true });
     const titleInput = page.getByLabel("Course title", { exact: true });
@@ -52,6 +57,13 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
     await test.step("Write and preview a long code example with a keyboard at 320px and 200% zoom", async () => {
       await details.focus();
       await details.press("Tab");
+      await expect(chatSwitch).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { name: "Draft chat (mock)", exact: true })).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(editorSwitch).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
       await expect(lessons).toBeFocused();
       await expect(lessons).toHaveCSS("outline-style", "solid");
       await page.getByRole("button", { name: "Write a lesson", exact: true }).press("Enter");
@@ -62,12 +74,12 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
       );
       const previewButton = page.getByRole("button", { name: "Preview as student", exact: true });
       await page.getByRole("button", { name: "Save draft", exact: true }).press("Enter");
-      await expect(previewButton).toBeEnabled();
+      await expect(previewButton).toBeEnabled({ timeout: RESPONSE_TIMEOUT });
       await previewButton.press("Enter");
 
       const preview = page.getByRole("region", { name: "Student preview", exact: true });
       const code = preview.getByRole("region", { name: "Code block", exact: true });
-      await expect(code).toBeVisible();
+      await expect(code).toBeVisible({ timeout: RESPONSE_TIMEOUT });
       await page.keyboard.press("Tab");
       await expect(code).toBeFocused();
       expect(await code.evaluate(({ clientWidth, scrollWidth }) => scrollWidth > clientWidth)).toBe(true);
@@ -78,6 +90,8 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
 
     await test.step("Select the Assessments tab and focus the validation alert for an invalid attempt limit", async () => {
       await lessons.press("ArrowRight");
+      await expect(importTab).toBeFocused();
+      await importTab.press("ArrowRight");
       await expect(assessments).toBeFocused();
       await expect(lessons).toHaveAttribute("aria-selected", "true");
       await page.keyboard.press("Enter");
@@ -122,6 +136,8 @@ test("NFR-UX-01 professor edits a draft and handles validation, conflict and con
     await test.step("Navigate with unsaved edits and recover from a stale save", async () => {
       await page.getByLabel("Attempt limit", { exact: true }).fill("2");
       await assessments.press("ArrowLeft");
+      await expect(importTab).toBeFocused();
+      await importTab.press("ArrowLeft");
       await expect(lessons).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("tabpanel", { name: "Lessons" })).toBeVisible();
