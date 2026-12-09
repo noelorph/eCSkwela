@@ -25,7 +25,8 @@ const renewMs = 10_000;
 
 type Functions = Pick<Database["public"]["Functions"],
   "claim_recommendation_job" | "finish_recommendation_job" | "reserve_recommendation_dispatch" |
-  "renew_recommendation_job" | "reserve_ai_dispatch" | "settle_ai_dispatch" | "suspend_ai_dispatch_for_credits">;
+  "renew_recommendation_job" | "reserve_ai_dispatch" | "settle_ai_dispatch" | "settle_live_ai_dispatch" |
+  "suspend_ai_dispatch_for_credits">;
 type WorkerDatabase = {
   rpc: <Name extends keyof Functions>(
     name: Name, args: Functions[Name]["Args"],

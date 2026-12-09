@@ -2421,6 +2421,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      settle_live_ai_dispatch: {
+        Args: {
+          p_cache_write: number
+          p_cached_input: number
+          p_input: number
+          p_job_id: string
+          p_output: number
+          p_provider_request_id?: string
+          p_provider_response_id?: string
+          p_reasoning?: number
+        }
+        Returns: undefined
+      }
       sign_in_access_state: {
         Args: Record<PropertyKey, never>
         Returns: string

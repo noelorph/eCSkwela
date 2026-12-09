@@ -113,6 +113,73 @@ describe("NFR-PERF-04 paid worker bridge", () => {
   });
 });
 
+describe("NFR-PERF-04 live worker bridge", () => {
+  const liveClaim = { ...claim, dispatch_mode: "live" };
+  const origin = "https://mabcyssdrnklhzvizoof.supabase.co";
+  const pricingVersion = "luna-standard-global-2026-12-09";
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(claimedAt);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", origin);
+    vi.stubEnv("ECSKWELA_LIVE_AI", "1");
+    vi.stubEnv("ECSKWELA_LIVE_AI_PRICING_VERSION", pricingVersion);
+    vi.stubEnv("ECSKWELA_AUTHORING_TEST", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  });
+
+  it("uses the verified price snapshot and settles the live reservation through the live RPC", async () => {
+    const rpc = vi.fn(async () => ({ data: "granted", error: null }));
+    const result = {
+      ...response, model: "gpt-6-luna", service_tier: "default", id: "resp_example",
+      providerRequestId: "req_example",
+      usage: { ...response.usage, input_tokens_details: { cached_tokens: 10, cache_write_tokens: 30 } },
+    };
+    const provider = { ...simulatedProvider(), mode: "live" as const, generateOnce: vi.fn(async () => result) };
+
+    expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider })).toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenNthCalledWith(1, "reserve_ai_dispatch", expect.objectContaining({
+      p_mode: "live", p_pricing: expect.objectContaining({ version: pricingVersion, cacheWriteUsdPerMillion: "0.125" }),
+    }));
+    expect(rpc).toHaveBeenNthCalledWith(2, "settle_live_ai_dispatch", {
+      p_job_id: id, p_input: 100, p_output: 20, p_cached_input: 10, p_cache_write: 30,
+      p_provider_request_id: "req_example", p_provider_response_id: "resp_example",
+    });
+    expect(provider.generateOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["NEXT_PUBLIC_SUPABASE_URL", "https://hoshihrcjuklyyhacktd.supabase.co"],
+    ["ECSKWELA_AUTHORING_TEST", "1"],
+    ["ECSKWELA_LIVE_AI", undefined],
+    ["ECSKWELA_LIVE_AI_PRICING_VERSION", "another-snapshot"],
+  ] as const)("blocks live provider activity for %s=%s", async (name, value) => {
+    vi.stubEnv(name, value);
+    const rpc = vi.fn();
+    const provider = { ...simulatedProvider(), mode: "live" as const };
+
+    expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider }))
+      .toMatchObject({ ok: false, reason: "dispatch_disabled" });
+    expect(provider.countInput).not.toHaveBeenCalled();
+    expect(provider.generateOnce).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps chat outside the live transport", async () => {
+    const rpc = vi.fn();
+    const provider = { ...simulatedProvider(), mode: "live" as const };
+
+    expect(await executeClaimedPaidJob({ rpc }, { ...liveClaim, kind: "chat" }, { request, pricing, provider }))
+      .toMatchObject({ ok: false, reason: "dispatch_disabled" });
+    expect(provider.countInput).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("FR-COURSE-05 mock drafting limits and guarded reservation", () => {
   const editingClaim = { ...claim, kind: "course_draft" };
   beforeEach(() => {
