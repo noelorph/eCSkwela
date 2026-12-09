@@ -15,16 +15,20 @@ export function AccountMenu({ triggerContent, profileHref = PATHS.SETTINGS.PROFI
   const trigger = useRef<HTMLButtonElement>(null);
   const actionsId = useId();
 
+  // Keep focus in the menu when sign-out disables its submit button.
   return (
-    <div className="account-menu" onBlur={closeOnBlur ? (event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-    } : undefined} onKeyDown={(event) => {
-      if (event.key === "Escape" && open) {
-        event.stopPropagation();
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    }}>
+    <div className="account-menu"
+      onSubmitCapture={closeOnBlur ? () => trigger.current?.focus() : undefined}
+      onBlur={closeOnBlur ? (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      } : undefined}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}>
       <button ref={trigger} type="button" aria-expanded={open} aria-controls={actionsId}
         className="account-menu-trigger"
         onClick={() => setOpen(!open)}>

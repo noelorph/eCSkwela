@@ -119,6 +119,40 @@ export async function deleteFixtureUser(runId: string, userId: string): Promise<
   }
 }
 
+let operatorSession: Promise<SupabaseClient> | undefined;
+
+export async function getHostedTestOperatorToken(): Promise<string> {
+  const { origin, publishableKey } = assertHostedTestConfiguration();
+  const email = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_EMAIL;
+  const password = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_PASSWORD;
+  if (!email && !password) {
+    const token = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
+    if (!token) throw new Error("Hosted provisioning requires test operator credentials");
+    return token;
+  }
+  if (!email || !password) throw new Error("Set both the test operator email and password");
+
+  operatorSession ??= (async () => {
+    const client = createClient(origin, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw new Error("Could not sign in to the hosted test operator account");
+    return client;
+  })().catch((error: unknown) => {
+    operatorSession = undefined;
+    throw error;
+  });
+
+  const client = await operatorSession;
+  const { data, error } = await client.auth.getSession();
+  if (error || !data.session) {
+    operatorSession = undefined;
+    throw new Error("Could not refresh the hosted test operator session");
+  }
+  return data.session.access_token;
+}
+
 export async function assignFixtureAdministrator(
   runId: string, userId: string, setup: SupabaseClient, factorId: string,
 ): Promise<void> {
@@ -133,9 +167,7 @@ export async function assignFixtureAdministrator(
   if (claims.error || !sessionId.success) throw new Error("Fixture setup session is unavailable");
 
   const { origin, publishableKey } = assertHostedTestConfiguration();
-  const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
-  if (!operatorToken) throw new Error("Hosted provisioning fixtures require a registered test operator session");
-  const operator = createClient(origin, publishableKey, { accessToken: async () => operatorToken });
+  const operator = createClient(origin, publishableKey, { accessToken: getHostedTestOperatorToken });
   const authorization = await operator.rpc("authorize_administrator_setup", { target_id: userId, assignment_reason: runId });
   if (authorization.error) throw new Error("Fixture administrator setup authorization failed");
   if (authorization.data?.status === "assigned") {
