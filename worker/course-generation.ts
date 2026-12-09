@@ -1,4 +1,3 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { questionTypes, validateGeneration } from "../src/features/courses/authoring/generation/contract.ts";
@@ -6,14 +5,14 @@ import { simulatedDraft } from "../src/features/courses/authoring/generation/moc
 import { confirmedSource } from "../src/infrastructure/processing/import-contract.ts";
 import type { Database, Json } from "../src/infrastructure/supabase/database.types.ts";
 import { executeClaimedPaidJob } from "./paid-job.ts";
+import { watchPaidClaim } from "./paid-claim-lease.ts";
 
-const RENEW_MS = 10_000;
-const LEASE_MS = 30_000;
 const OUTPUT_LIMIT = 12_000;
 const SIMULATED_PRICE = { model: "gpt-6-luna", version: "course-draft-simulator", inputUsdPerMillion: "0.01", outputUsdPerMillion: "0.01" };
 const claimSchema = z.object({
   id: z.uuid(), execution_token: z.uuid(), kind: z.literal("course_draft"),
   claim_expires_at: z.iso.datetime({ offset: true }), deadline_at: z.iso.datetime({ offset: true }),
+  dispatch_mode: z.enum(["simulated", "live"]).default("simulated"),
   active_deadline_at: z.iso.datetime({ offset: true }),
 });
 const preparedSchema = z.object({
@@ -36,26 +35,11 @@ export async function runCourseGeneration(
 ): Promise<void> {
   const claim = claimSchema.parse(input);
   const args = { p_job_id: claim.id, p_token: claim.execution_token };
-  const heartbeat = new AbortController();
-  const signal = AbortSignal.any([shutdown, heartbeat.signal]);
   const activeDeadline = Date.parse(claim.active_deadline_at);
-  let watchdog: ReturnType<typeof setTimeout> | undefined;
-  function watchLease(expiresAt: number) {
-    clearTimeout(watchdog);
-    const remaining = Math.min(expiresAt, activeDeadline) - Date.now();
-    if (remaining <= 0) heartbeat.abort();
-    else watchdog = setTimeout(() => heartbeat.abort(), remaining);
-  }
-  watchLease(Date.parse(claim.claim_expires_at));
-  const renew = (async () => {
-    while (!signal.aborted) {
-      await sleep(RENEW_MS, undefined, { signal });
-      const renewalRequestedAt = Date.now();
-      const { data, error } = await client.rpc("renew_course_generation", args).retry(false);
-      if (error || !data) heartbeat.abort();
-      else watchLease(renewalRequestedAt + LEASE_MS);
-    }
-  })().catch(() => heartbeat.abort());
+  const { signal, stop } = watchPaidClaim(Date.parse(claim.claim_expires_at), activeDeadline, shutdown, async () => {
+    const { data, error } = await client.rpc("renew_course_generation", args).retry(false);
+    return !error && data === true;
+  });
 
   async function finish(failure: string | null, changes: Json = null): Promise<void> {
     if (signal.aborted) return;
@@ -117,8 +101,6 @@ export async function runCourseGeneration(
     // The terminal write is idempotent, including when a successful commit's response was lost.
     await finish("temporary_failure");
   } finally {
-    heartbeat.abort();
-    await renew;
-    clearTimeout(watchdog);
+    await stop();
   }
 }

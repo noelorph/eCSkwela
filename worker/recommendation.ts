@@ -5,6 +5,7 @@ import {
 } from "../src/features/recommendations/graph/recommendation-graph.ts";
 import type { Database, Json } from "../src/infrastructure/supabase/database.types.ts";
 import { executeClaimedPaidJob } from "./paid-job.ts";
+import { watchPaidClaim } from "./paid-claim-lease.ts";
 
 const claimSchema = z.object({
   id: z.uuid(),
@@ -12,6 +13,7 @@ const claimSchema = z.object({
   claim_expires_at: z.iso.datetime({ offset: true }),
   deadline_at: z.iso.datetime({ offset: true }),
   kind: z.literal("recommendation"),
+  dispatch_mode: z.enum(["simulated", "live"]).default("simulated"),
   refresher: z.boolean(),
   context: z.unknown(),
 });
@@ -21,7 +23,6 @@ const mockPricing = {
 };
 const mockResponse = z.object({ recommendation: z.unknown(), optionalPracticeCourseIds: z.array(z.uuid()) });
 const coverageResponse = z.object({ coverageGap: z.string().min(1) });
-const renewMs = 10_000;
 
 type Functions = Pick<Database["public"]["Functions"],
   "claim_recommendation_job" | "finish_recommendation_job" | "reserve_recommendation_dispatch" |
@@ -48,16 +49,11 @@ export async function processRecommendationClaim(
     failure: "invalid_input", message: "Mock AI: The prepared evidence could not be read. Request a new preview.",
   });
 
-  const heartbeat = new AbortController();
-  const work = AbortSignal.any([shutdown, heartbeat.signal]);
-  const renew = (async () => {
-    while (!work.aborted) {
-      await sleep(renewMs, undefined, { signal: work }).catch(() => {});
-      if (work.aborted) break;
-      const renewal = await database.rpc("renew_recommendation_job", claimIdentity);
-      if (renewal.error || renewal.data !== true) heartbeat.abort();
-    }
-  })().catch(() => heartbeat.abort());
+  const deadline = Date.parse(claim.deadline_at);
+  const { signal: work, stop } = watchPaidClaim(Date.parse(claim.claim_expires_at), deadline, shutdown, async () => {
+    const { data, error } = await database.rpc("renew_recommendation_job", claimIdentity);
+    return !error && data === true;
+  });
 
   try {
     const request = JSON.stringify({
@@ -71,6 +67,7 @@ export async function processRecommendationClaim(
       pricing: mockPricing,
       request,
       signal: work,
+      renewedExecutionDeadline: deadline,
       reserve: (args) => database.rpc("reserve_recommendation_dispatch", args),
       provider: {
         mode: "simulated",
@@ -105,8 +102,7 @@ export async function processRecommendationClaim(
       optionalPracticeCourseIds: proposed.optionalPracticeCourseIds,
     });
   } finally {
-    heartbeat.abort();
-    await renew;
+    await stop();
   }
 }
 

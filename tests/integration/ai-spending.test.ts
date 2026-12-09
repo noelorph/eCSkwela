@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
@@ -203,4 +204,9 @@ test("NFR-PERF-04 settles a live cache-weighted charge exactly once", async () =
     end
     $settlement$;
   `, "--yes");
+}, 35_000);
+
+test("NFR-PERF-04 binds a live rehearsal reservation to one approved input and claim", async () => {
+  const sql = await readFile(new URL("../../supabase/tests/live_ai_cases.sql", import.meta.url), "utf8");
+  await queryTest(sql, "--yes");
 }, 35_000);

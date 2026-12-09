@@ -141,11 +141,12 @@ describe("NFR-PERF-04 live worker bridge", () => {
     };
     const provider = { ...simulatedProvider(), mode: "live" as const, generateOnce: vi.fn(async () => result) };
 
-    expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider })).toMatchObject({ ok: true });
-    expect(rpc).toHaveBeenNthCalledWith(1, "reserve_ai_dispatch", expect.objectContaining({
+    const reserve = vi.fn(async () => ({ data: "granted", error: null }));
+    expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider, reserve })).toMatchObject({ ok: true });
+    expect(reserve).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       p_mode: "live", p_pricing: expect.objectContaining({ version: pricingVersion, cacheWriteUsdPerMillion: "0.125" }),
     }));
-    expect(rpc).toHaveBeenNthCalledWith(2, "settle_live_ai_dispatch", {
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("settle_live_ai_dispatch", {
       p_job_id: id, p_input: 100, p_output: 20, p_cached_input: 10, p_cache_write: 30,
       p_provider_request_id: "req_example", p_provider_response_id: "resp_example",
     });
@@ -168,6 +169,28 @@ describe("NFR-PERF-04 live worker bridge", () => {
     expect(provider.generateOnce).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("refuses a live claim without the workflow reservation before counting", async () => {
+    const rpc = vi.fn();
+    const provider = { ...simulatedProvider(), mode: "live" as const };
+    expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider }))
+      .toMatchObject({ ok: false, reason: "dispatch_disabled" });
+    expect(provider.countInput).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(["claim_expired", "stale_draft", "access_lost", "dispatch_disabled", "already_reserved", "insufficient_funds"])(
+    "makes no provider submission when the workflow gate returns %s", async (decision) => {
+      const rpc = vi.fn();
+      const reserve = vi.fn(async () => ({ data: decision, error: null }));
+      const provider = { ...simulatedProvider(), mode: "live" as const };
+      expect(await executeClaimedPaidJob({ rpc }, liveClaim, { request, pricing, provider, reserve }))
+        .toMatchObject({ ok: false, reason: decision });
+      expect(reserve).toHaveBeenCalledOnce();
+      expect(provider.generateOnce).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
 
   it("keeps chat outside the live transport", async () => {
     const rpc = vi.fn();

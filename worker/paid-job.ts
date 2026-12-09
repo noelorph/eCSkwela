@@ -51,7 +51,7 @@ export async function executeClaimedPaidJob(
   const claim = claimSchema.parse(receipt);
   const mode = claim.dispatch_mode;
   const live = mode === "live";
-  if (options.provider.mode !== mode || (live && (!isLiveDispatchEnabled() ||
+  if (options.provider.mode !== mode || (live && (!options.reserve || !isLiveDispatchEnabled() ||
       !["course_draft", "recommendation"].includes(claim.kind)))) {
     return { ok: false, jobId: claim.id, reason: "dispatch_disabled" };
   }
