@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { publishStudentCourse, reviseStudentCourse } from "../support/student-learning-fixtures";
@@ -35,8 +35,60 @@ test("FR-LEARN-01/02 browse, save, enroll and resume the pinned course after sig
       await card.getByRole("button", { name: `Save course (${course.title})`, exact: true }).click();
       await expect(card.getByRole("button", { name: `Remove from saved courses (${course.title})`, exact: true })).toBeVisible();
       await expect(card.getByText("Enrolled", { exact: true })).toHaveCount(0);
+      const tabs = page.getByRole("navigation", { name: "Course catalogue" });
+      const catalogueRequests: string[] = [];
+      const catalogueReads: string[] = [];
+      const recordCatalogueNavigation = (request: Request) => {
+        const headers = request.headers();
+        if (request.method() === "POST" && headers["next-action"] && request.postData()?.includes('"view":')) {
+          catalogueReads.push(request.url());
+        }
+        if (new URL(request.url()).pathname === "/student/courses" &&
+          (request.isNavigationRequest() || (headers.rsc === "1" && !headers["next-router-prefetch"]))) {
+          catalogueRequests.push(request.url());
+        }
+      };
+      page.on("request", recordCatalogueNavigation);
+      try {
+        await tabs.getByRole("link", { name: "Saved", exact: true }).click();
+        await expect(page).toHaveURL(/\/student\/courses\?view=saved$/);
+        await expect(link(course.title)).toBeVisible();
+        await tabs.getByRole("link", { name: "Enrolled", exact: true }).click();
+        await expect(page).toHaveURL(/\/student\/courses$/);
+        await expect(link(course.title)).toHaveCount(0);
+        await tabs.getByRole("link", { name: "All courses", exact: true }).click();
+        await expect(page).toHaveURL(/\/student\/courses\?view=all$/);
+        await expect(link(course.title)).toBeVisible();
+        await page.goBack();
+        await expect(tabs.getByRole("link", { name: "Enrolled", exact: true })).toHaveAttribute("aria-current", "page");
+        await expect(page.getByText("You have no enrolled courses in the catalogue.", { exact: false })).toBeVisible();
+        const readsBeforeRevisit = catalogueReads.length;
+        await tabs.getByRole("link", { name: "All courses", exact: true }).click();
+        await expect(link(course.title)).toBeVisible();
+        await tabs.getByRole("link", { name: "Saved", exact: true }).click();
+        await expect(link(course.title)).toBeVisible();
+        expect(catalogueReads).toHaveLength(readsBeforeRevisit);
+        const sidebar = page.getByRole("navigation", { name: "Student", exact: true }).filter({ visible: true });
+        await sidebar.getByRole("link", { name: "Courses", exact: true }).click();
+        await expect(page).toHaveURL(/\/student\/courses$/);
+        await expect(page.getByText("You have no enrolled courses in the catalogue.", { exact: false })).toBeVisible();
+        await sidebar.getByRole("link", { name: "Saved", exact: true }).click();
+        await expect(page).toHaveURL(/\/student\/courses\?view=saved$/);
+        await expect(link(course.title)).toBeVisible();
+        expect(catalogueReads).toHaveLength(readsBeforeRevisit);
+        await expect(catalogueRequests).toEqual([]);
+      } finally {
+        page.off("request", recordCatalogueNavigation);
+      }
       await link("Home").click();
+      const savedValidation = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === "/student/courses" &&
+        response.request().method() === "POST" &&
+        response.request().postData()?.includes('"view":"saved"') === true &&
+        response.ok(),
+      );
       await link("Saved courses").click();
+      expect(await (await savedValidation).text()).toContain('"status":"unchanged"');
       await expect(heading("Saved courses")).toBeVisible();
       await expect(link(course.title)).toBeVisible();
       await expect(link(prerequisite.title)).toHaveCount(0);

@@ -86,3 +86,25 @@
 }
 .personalisationEntry + .personalisationEntry { border-block-start: 1px solid var(--border); }
 .personalisationTopic { color: var(--subtle-foreground); font: var(--text-meta); }
+
+.personalisationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.personalisationIconAction {
+  flex: none;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+}
+.personalisationIconAction svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

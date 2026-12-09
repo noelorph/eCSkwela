@@ -315,7 +315,7 @@ test("NFR-UX-01 diagnostic unavailable, overview, question, review, and result s
     await test.step("Check the unavailable message and the reviewed fixture overview", async () => {
       await page.getByRole("link", { name: "Diagnostic", exact: true }).press("Enter");
       await expect(page.getByRole("region", { name: "Unavailable", exact: true })).toBeVisible();
-      await expectResponsiveAccessibility(page, back);
+      await expectResponsiveAccessibility(page, page.getByRole("button", { name: "Open navigation" }));
 
       const topic = await createTopic();
       await commissionDiagnostic();

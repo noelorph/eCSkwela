@@ -339,7 +339,7 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
     });
 
     await test.step("Discover, save, enroll, and study without a diagnostic", async () => {
-      await studentPage.goto("/student/courses");
+      await studentPage.goto("/student/courses?view=all");
       await studentPage.getByRole("link", { name: title, exact: true }).click();
       await expect(studentPage).toHaveURL(new RegExp(`/student/courses/${courseId}$`));
       await studentPage.getByRole("button", { name: "Save course", exact: true }).click();

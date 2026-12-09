@@ -114,7 +114,7 @@ test("FR-AUTH-05 and FR-AUTH-06 keep account facts read-only and discard edits a
       await expect(page.getByRole("heading", { name: "Student home" })).toHaveCount(0);
     });
     await expect(page.getByRole("heading", { name: "Student home" })).toBeFocused();
-    for (const [path, heading] of [["/student", "Student home"], ["/student/courses", "Browse courses"]] as const) {
+    for (const [path, heading] of [["/student", "Student home"], ["/student/courses", "Enrolled courses"]] as const) {
       await withProviderCondition("access", async () => {
         await page.goto(path);
         await expect(page.getByRole("main").getByRole("alert")).toHaveText("Your access could not be checked. Try again in a moment.");

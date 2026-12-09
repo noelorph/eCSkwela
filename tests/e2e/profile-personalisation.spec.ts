@@ -6,9 +6,8 @@ test.use({ trace: "off", screenshot: "off", video: "off" });
 
 test("FR-PROFILE-01/02 edits interests and self-reported skills from Home before the diagnostic", async ({ page }) => {
   test.setTimeout(120_000);
-  await withCourseAuthoringFixtures(async ({ createAccount, createTopic, password, runId }) => {
+  await withCourseAuthoringFixtures(async ({ createAccount, password }) => {
     const student = await createAccount("profile-student", "student");
-    const topic = await createTopic();
     const interest = "Designing tiny programming languages";
     const skill = "Writing a basic parser";
 
@@ -27,8 +26,16 @@ test("FR-PROFILE-01/02 edits interests and self-reported skills from Home before
     await expect(sectionHeading).toBeFocused();
     await expect(section.getByText("No interests saved.")).toBeVisible();
     await expect(section.getByText("No self-reported skills saved.")).toBeVisible();
-    const addInterest = section.getByRole("button", { name: "Add interest", exact: true });
-    await addInterest.press("Enter");
+    const editInterests = section.getByRole("button", { name: "Edit interests", exact: true });
+    const editSkills = section.getByRole("button", { name: "Edit self-reported skills", exact: true });
+    const manager = page.getByRole("dialog", { name: "Edit interests & skills" });
+    const addEntry = manager.getByRole("button", { name: "Add interest or skill" });
+    const closeManager = manager.getByRole("button", { name: "Close", exact: true });
+    await editInterests.press("Enter");
+    await expect(manager.getByRole("heading", { name: "Interests", exact: true })).toBeFocused();
+    await expect(manager.getByRole("heading", { name: "Self-reported skills" })).toBeVisible();
+    await addEntry.press("Enter");
+    await manager.getByRole("button", { name: "Add interest", exact: true }).press("Enter");
 
     const interestEditor = page.getByRole("dialog", { name: "Add interest" });
     const interestField = interestEditor.getByLabel("Interest", { exact: true });
@@ -53,31 +60,38 @@ test("FR-PROFILE-01/02 edits interests and self-reported skills from Home before
     await expect(interestField).toHaveValue(interest);
     await interestEditor.getByRole("button", { name: "Save interest" }).press("Enter");
     await expect(interestEditor).toHaveCount(0);
-    await expect(addInterest).toBeFocused();
+    await expect(addEntry).toBeFocused();
+    await closeManager.press("Enter");
+    await expect(editInterests).toBeFocused();
 
-    await section.getByRole("button", { name: "Add self-reported skill", exact: true }).click();
+    await editSkills.click();
+    await expect(manager.getByRole("heading", { name: "Self-reported skills" })).toBeFocused();
+    await addEntry.click();
+    await manager.getByRole("button", { name: "Add self-reported skill" }).click();
     const skillEditor = page.getByRole("dialog", { name: "Add self-reported skill" });
     await skillEditor.getByLabel("Self-reported skill", { exact: true }).fill(skill);
-    await skillEditor.getByLabel("Catalogue topic (optional)").selectOption(topic);
+    await expect(skillEditor.getByLabel("Catalogue topic", { exact: false })).toHaveCount(0);
     await skillEditor.getByRole("button", { name: "Save self-reported skill" }).click();
     await expect(skillEditor).toHaveCount(0);
     await page.reload();
 
-    const skillRow = section.getByRole("listitem").filter({ hasText: skill });
-    await expect(skillRow).toContainText(`${runId}-authoring-topic`);
+    await expect(section.getByText(skill, { exact: true })).toBeVisible();
     await expect(section.getByText(interest, { exact: true })).toHaveCount(1);
     await expectAccessiblePage(page);
 
-    await section.getByRole("button", { name: `Edit interest: ${interest}` }).click();
+    await editInterests.click();
+    await expectAccessiblePage(page);
+    await manager.getByRole("button", { name: `Edit interest: ${interest}` }).click();
     const editInterest = page.getByRole("dialog", { name: "Edit interest" });
     await editInterest.getByLabel("Interest", { exact: true }).fill("Designing compilers");
     await editInterest.getByRole("button", { name: "Save interest" }).click();
-    await expect(section.getByText("Designing compilers", { exact: true })).toBeVisible();
+    await expect(manager.getByText("Designing compilers", { exact: true })).toBeVisible();
 
-    await skillRow.getByRole("button", { name: `Edit self-reported skill: ${skill}` }).click();
+    await manager.getByRole("button", { name: `Edit self-reported skill: ${skill}` }).click();
     await page.getByRole("dialog", { name: "Edit self-reported skill" })
       .getByRole("button", { name: "Remove self-reported skill" }).click();
-    await expect(section.getByText("No self-reported skills saved.")).toBeVisible();
+    await expect(manager.getByText("No self-reported skills saved.")).toBeVisible();
+    await closeManager.click();
     await page.reload();
     await expect(section.getByText("No self-reported skills saved.")).toBeVisible();
   });

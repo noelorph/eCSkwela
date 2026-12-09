@@ -155,7 +155,7 @@ export function ResumePanel({ featured, progress, others }: {
       </div>
       {hasCourses && (
         <div className={panel.panelFooter}>
-          <Link href={PATHS.STUDENT.COURSES} className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
+          <Link href={`${PATHS.STUDENT.COURSES}?view=all`} className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
         </div>
       )}
     </section>

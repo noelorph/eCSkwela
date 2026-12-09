@@ -40,11 +40,10 @@ const failureMessages = {
   invalid_input: "The document could not be processed. Choose another readable document.",
   unreadable: "No readable text was found. Choose another document or enter the lesson text manually.",
   temporary_failure: "Processing is temporarily unavailable. You can retry with the saved original.",
-  cancelled: "This import was cancelled. You can retry with the saved original.",
   stale_draft: "The saved draft changed during processing. Retry to use the current saved draft.",
   access_lost: "Processing stopped because access to this draft changed.",
   timed_out: "Processing timed out. You can retry with the saved original.",
-} satisfies Record<NonNullable<ExtractionJobStatus["failure_code"]>, string>;
+} satisfies Record<Exclude<ExtractionJobStatus["failure_code"], "cancelled" | null>, string>;
 
 const statusMessages = {
   queued: "Waiting for an extraction worker",
@@ -57,7 +56,8 @@ function isTerminal(snapshot: CourseImport | null): boolean {
   return snapshot?.job.state === "succeeded" || snapshot?.job.state === "failed";
 }
 
-function trackImport(snapshot: CourseImport): TrackedImport {
+function trackImport(snapshot: CourseImport | null): TrackedImport | null {
+  if (!snapshot || snapshot.job.failure_code === "cancelled") return null;
   return { jobId: snapshot.job.id, fileId: snapshot.job.source_file_id, snapshot };
 }
 
@@ -128,8 +128,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
     !hasEdits && !deferredLatest && !isDownloading;
   const failure = snapshot?.job.failure_code;
   const review = snapshot?.review;
-  const offersRetry = failure === "temporary_failure" || failure === "timed_out" ||
-    failure === "stale_draft" || failure === "cancelled";
+  const offersRetry = failure === "temporary_failure" || failure === "timed_out" || failure === "stale_draft";
   const offersReplacement = failure === "invalid_input" || failure === "unreadable";
   const canRetry = offersRetry && !isSavingDraft && !draftRefreshPending && !isMutating && !requiresRecheck &&
     !hasEdits && !deferredLatest && !isDownloading;
@@ -185,7 +184,8 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
         } else {
           pollingOutage.current = false;
           const { latest } = result;
-          const pendingLatest = checkingLatest ? deferLatest(latest) : null;
+          const next = trackImport(latest);
+          const pendingLatest = checkingLatest ? deferLatest(next?.snapshot ?? null) : null;
           if (checkingLatest) {
             needsLatest.current = false;
             setReviewNeedsReload(false);
@@ -195,17 +195,18 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
           if (!pendingLatest) {
             const previousJob = currentJob;
             if (checkingLatest) {
-              setTracked(latest ? trackImport(latest) : null);
-              if (latest?.job.id !== previousJob) {
+              setTracked(next);
+              if (next?.jobId !== previousJob) {
                 if (reviewRegion.current?.contains(document.activeElement)) statusRegion.current?.focus();
                 setError(null);
                 setDownloadError(null);
               }
             } else if (latest) {
               setTracked((current) => current && current.jobId === previousJob && !isTerminal(current.snapshot)
-                ? trackImport(latest) : current);
+                ? next : current);
+              if (!next) setError(null);
             }
-            currentJob = latest?.job.id;
+            currentJob = next?.jobId;
             if (previousJob !== currentJob || isTerminal(latest)) {
               moveFocusIfNeeded(cancelButton.current, statusRegion.current);
             }
@@ -429,7 +430,7 @@ export function SourceImport({ draftId, draftRevision, initialImport, isVisible,
             {hasEdits && deferredLatest === "review-changed" && (
               <p>The saved extraction changed. Copy text you want to keep, then discard your corrections to load the saved review.</p>
             )}
-            {failure && jobId && <>
+            {failure && failure !== "cancelled" && jobId && <>
               <p>{failureMessages[failure]}</p>
               {failure === "invalid_input" && review?.outcome === "failed" && <ImportWarnings warnings={review.warnings} />}
               <CourseFailureReference reference={jobId} />

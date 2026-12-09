@@ -3,6 +3,7 @@
 import { Link } from "@/src/components/ui/navigation-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { PATHS } from "@/src/config/paths";
 import { Icon } from "@/src/components/ui/icon";
 import { currentSection } from "./current-section";
 import { NAVIGATION, type AppRole } from "./navigation";
@@ -47,18 +48,31 @@ export function AppBrand({ role, onNavigate }: { role: AppRole; onNavigate?: () 
   );
 }
 
-function LinkList({ role, current, onNavigate }: { role: AppRole; current: string | null; onNavigate?: () => void }) {
+function LinkList({ role, current, onNavigate }: {
+  role: AppRole;
+  current: string | null;
+  onNavigate?: () => void;
+}) {
   return (
     <ul className={styles.navList}>
-      {NAVIGATION[role].links.map((link) => (
-        <li key={link.section}>
-          <Link href={link.href} className={styles.navLink} onClick={onNavigate}
-            aria-current={link.section === current ? "page" : undefined}>
-            <Icon name={link.icon} />
-            <span className={styles.navLinkLabel}>{link.label}</span>
-          </Link>
-        </li>
-      ))}
+      {NAVIGATION[role].links.map((link) => {
+        const isCatalogueLink = role === "student" && (link.section === "courses" || link.section === "saved");
+        return (
+          <li key={link.section}>
+            <Link href={link.href} className={styles.navLink} onClick={onNavigate}
+              onNavigate={isCatalogueLink ? (event) => {
+                const { pathname, search } = window.location;
+                if (pathname !== PATHS.STUDENT.COURSES) return;
+                event.preventDefault();
+                if (link.href !== pathname + search) window.history.pushState(null, "", link.href);
+              } : undefined}
+              aria-current={link.section === current ? "page" : undefined}>
+              <Icon name={link.icon} />
+              <span className={styles.navLinkLabel}>{link.label}</span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

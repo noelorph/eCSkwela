@@ -111,11 +111,6 @@ async function Diagnostic() {
           </div>
         </section>
       )}
-      <div className={actions.actions}>
-        <ButtonLink href={PATHS.STUDENT.HOME} variant={version ? "secondary" : "primary"}>
-          <Icon name="arrow-left" size={16} />Back to dashboard
-        </ButtonLink>
-      </div>
     </>
   );
 }

@@ -46,7 +46,7 @@ async function StudentHome() {
           ? "Pick up where you left off and track your progress."
           : "Pick up where you left off, or start your path with the diagnostic."}
         actions={
-          <Link href={PATHS.STUDENT.COURSES} data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
+          <Link href={`${PATHS.STUDENT.COURSES}?view=all`} data-phase-one-action={enrolled.length ? "secondary" : "primary"}>
             <Icon name="courses" size={16} />Browse courses
           </Link>
         } />

@@ -154,10 +154,19 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
       const start = button(page, "Start import");
       const cancel = button(page, "Cancel import");
       const retry = button(page, "Retry import");
+      const download = button(page, "Download original");
       const lessonTitle = lessons.getByLabel("Lesson title", { exact: true });
       const initialLesson = `${runId}-Saved lesson`;
       const revisedLesson = `${runId}-Updated lesson`;
       const dirtyLesson = "Unsaved lesson edit";
+
+      async function expectImportCleared() {
+        await expect(status).toBeEmpty();
+        await expect(picker).toHaveValue("");
+        await expect(cancel).toHaveCount(0);
+        await expect(retry).toHaveCount(0);
+        await expect(download).toHaveCount(0);
+      }
 
       async function saveDraft() {
         const save = page.getByRole("button", { name: "Save draft", exact: true });
@@ -329,10 +338,11 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           await expect(status).toBeFocused();
           await expect(extraction).toHaveCount(0);
           await cancel.press("Enter");
-          await expect(status).toContainText("This import was cancelled.");
+          await expectImportCleared();
           await lessonsTab.press("Enter");
           await expect(lessonTitle).toHaveValue(initialLesson);
-          await importTab.press("Enter");
+          expect((await reopenImport()).job.failure_code).toBe("cancelled");
+          await expectImportCleared();
         } finally {
           await otherEditor.close();
         }
@@ -363,9 +373,8 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           page.waitForRequest((candidate) => isAction(candidate, editorPath)),
           cancel.press("Enter"),
         ]);
-        await expect(status).toContainText("This import was cancelled.");
+        await expectImportCleared();
         await expect(status).toBeFocused();
-        await expect(cancel).toHaveCount(0);
         await expectNoPolling();
         const result = await readImport(page, job.id);
         expect(result.job).toMatchObject({ state: "failed", failure_code: "cancelled", finished_at: expect.any(String) });
@@ -495,7 +504,7 @@ test("NFR-PERF-03 recovers a professor's latest import while preserving saved wo
           ...accepted.input, draftRevision: expired.job.input_draft_revision, requestKey: randomUUID(),
         }, "STALE_REVISION");
         await cancel.press("Enter");
-        await expect(status).toContainText("This import was cancelled.");
+        await expectImportCleared();
       });
 
       await test.step("Offer the named file chooser after a rejected document", async () => {

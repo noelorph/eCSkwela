@@ -37,8 +37,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
       await link(page, "Diagnostic").click();
       await expect(heading(page, "Unavailable")).toBeVisible();
       await expect(button(page, "Start diagnostic")).toHaveCount(0);
-      await link(page, "Back to dashboard").click();
-      await expect(page).toHaveURL(/\/student$/);
+      await expect(link(page, "Back to dashboard")).toHaveCount(0);
     });
 
     await commissionDiagnostic();
@@ -68,6 +67,7 @@ test("FR-DIAG-02/03 and FR-ASSESS-01 keep completed results and the precise plac
     await test.step("Save and revise answers, review blank questions, then complete with a zero score", async () => {
       await page.goto("/student/diagnostic");
       await expect(heading(page, "Diagnostic")).toBeVisible();
+      await expect(link(page, "Back to dashboard")).toHaveCount(0);
       await expect(page.getByText(`${runId}-authoring-topic`, { exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "Computer science foundations" }).getByText("3", { exact: true })).toBeVisible();
       await button(page, "Start diagnostic").click();

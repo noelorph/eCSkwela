@@ -270,7 +270,7 @@ test("FR-COURSE-02 publishes reviewed private media, studies pinned revisions an
         await expect(older).toHaveURL(attemptPath);
         await expect(heading(older, "Question 1 of 3")).toBeVisible();
 
-        await older.goto("/student/courses");
+        await older.goto("/student/courses?view=all");
         await link(older, title).click();
         const prerequisites = older.getByRole("region", { name: "Prerequisites" });
         await expect(prerequisites.getByText("To do", { exact: true })).toBeVisible();
