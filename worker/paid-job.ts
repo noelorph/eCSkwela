@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { executePaidRequest } from "../src/infrastructure/ai/execute-paid-request.ts";
+import { createOpenAIProvider } from "../src/infrastructure/ai/openai-responses.ts";
 import { LUNA_STANDARD_PRICING } from "../src/infrastructure/ai/paid-request.ts";
 import type { Database } from "../src/infrastructure/supabase/database.types.ts";
 
@@ -33,6 +34,13 @@ function isLiveDispatchEnabled(): boolean {
   return env.ECSKWELA_LIVE_AI === "1" && env.ECSKWELA_AUTHORING_TEST !== "1" &&
     env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") === "https://mabcyssdrnklhzvizoof.supabase.co" &&
     env.ECSKWELA_LIVE_AI_PRICING_VERSION === LUNA_STANDARD_PRICING.version;
+}
+
+export function livePaidProvider(): (ExecutorOptions["provider"] & { mode: "live" }) | null {
+  if (!isLiveDispatchEnabled()) return null;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return { ...createOpenAIProvider({ apiKey }), mode: "live" };
 }
 
 export async function executeClaimedPaidJob(

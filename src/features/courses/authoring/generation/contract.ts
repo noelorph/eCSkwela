@@ -33,6 +33,7 @@ export const generationStatus = z.object({
   id: z.uuid(),
   state: z.enum(["queued", "running", "failed", "succeeded"]),
   failure_code: z.string().nullable(),
+  dispatch_mode: z.enum(["simulated", "live"]).optional(),
 });
 export type GenerationStatus = z.infer<typeof generationStatus>;
 export const generationReceipt = z.object({ review: ExtractionReview, job: generationStatus });
@@ -48,7 +49,7 @@ const line = z.string().trim().min(1).refine((value) => !value.includes("\0"));
 const key = line.max(100);
 const references = z.array(line).min(1).refine(distinct);
 const topicIds = z.array(z.uuid()).min(1).refine(distinct);
-const output = z.strictObject({
+export const generationOutput = z.strictObject({
   title: line,
   summary: line,
   lessons: z.array(z.strictObject({
@@ -69,10 +70,20 @@ export type GenerationRequest = {
   types: readonly QuestionType[];
   topics: readonly { id: string; name: string }[];
 };
-export type GenerationOutput = z.infer<typeof output>;
+export type GenerationOutput = z.infer<typeof generationOutput>;
 
-export function validateGeneration(raw: unknown, request: GenerationRequest) {
-  const result = output.parse(raw);
+export function validateGeneration(raw: unknown, request: GenerationRequest, requireFigureQuestion = false) {
+  const result = generationOutput.parse(raw);
+  if (requireFigureQuestion) {
+    const figureNotes = request.source.passages.filter((passage) =>
+      passage.method === "professor" && /^figure\s+3\b/i.test(passage.figure_label ?? ""));
+    const figures = figureNotes.length ? figureNotes : request.source.passages.filter(({ text }) =>
+      /^figure\s+3\b/im.test(text));
+    if (figures.length && !result.assessment.questions.some(({ source_refs }) =>
+      figures.some(({ reference }) => source_refs.includes(reference)))) {
+      throw new Error("The assessment is missing a citation to the confirmed Figure 3 passage.");
+    }
+  }
   const sources = new Map(request.source.passages.map((passage) => [passage.reference, passage]));
   const topics = new Set(request.topics.map(({ id }) => id));
   const lessonIds = new Map(result.lessons.map(({ key }) => [key, crypto.randomUUID()]));

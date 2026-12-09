@@ -24,7 +24,7 @@ const proposal = (page: Page) => chat(page).getByRole("region", { name: /^Sugges
 async function send(page: Page, message: string): Promise<void> {
   await composer(page).fill(message);
   await button(page, "Send").press("Enter");
-  await expect(composer(page)).toHaveValue("");
+  await expect(composer(page)).toHaveValue("", { timeout: 20_000 });
 }
 
 async function save(page: Page): Promise<void> {

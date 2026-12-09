@@ -5,6 +5,7 @@ export const indexView = z.object({ saved: z.array(listItem), latestPreview: lis
 export const revisionView = z.object({
   id: z.uuid(),
   explanation: z.string(),
+  dispatchMode: z.enum(["live", "simulated"]).optional(),
   catalogueGaps: z.array(z.string()),
   courses: z.array(z.object({
     courseId: z.uuid(),
@@ -32,6 +33,7 @@ export const workspaceView = z.object({
     status: z.enum(["pending", "succeeded", "failed"]),
     message: z.string().optional(),
     requestText: z.string(),
+    dispatchMode: z.enum(["live", "simulated"]).optional(),
   }).nullable(),
 });
 

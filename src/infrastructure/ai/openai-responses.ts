@@ -39,3 +39,33 @@ export function createOpenAIProvider({
     },
   };
 }
+
+export function structuredOpenAIRequest(options: {
+  name: string;
+  output: z.ZodType;
+  instructions: string;
+  input: unknown;
+  maxOutputTokens: number;
+}): string {
+  const schema = z.toJSONSchema(options.output, { target: "draft-7" });
+  delete schema.$schema;
+  return JSON.stringify({
+    model: "gpt-6-luna", reasoning: { effort: "low" }, service_tier: "default", store: false,
+    truncation: "disabled", instructions: options.instructions, input: JSON.stringify(options.input),
+    max_output_tokens: options.maxOutputTokens,
+    text: { format: { type: "json_schema", strict: true, name: options.name, schema } },
+  });
+}
+
+const outputItems = z.object({ output: z.array(z.object({
+  type: z.string(),
+  content: z.unknown().optional(),
+})) });
+const outputText = z.array(z.object({ type: z.literal("output_text"), text: z.string() })).length(1);
+
+export function readStructuredOpenAIOutput(response: unknown): unknown {
+  const messages = outputItems.parse(response).output.filter(({ type }) => type === "message");
+  if (messages.length !== 1) throw new Error("Expected one OpenAI output message.");
+  const [part] = outputText.parse(messages[0].content);
+  return JSON.parse(part.text);
+}

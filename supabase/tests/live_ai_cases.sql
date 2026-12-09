@@ -111,7 +111,18 @@ begin
     next_job := public.claim_paid_job(next_job.id);
     if private.reserve_live_ai_dispatch(next_job.id, next_job.execution_token, request_digest, 1000, 200, price,
       approved_digest) <> 'granted' then raise exception 'Audited replacement permit was not available'; end if;
+    if private.has_settled_workflow_call(first_job) or private.has_settled_workflow_call(next_job) then
+      raise exception 'An unsent or unsettled call authorized a result';
+    end if;
     perform public.settle_live_ai_dispatch(next_job.id, 0, 0, 0, 0);
+    if not private.has_settled_workflow_call(next_job) then
+      raise exception 'The matching settled live call did not authorize a result';
+    end if;
+    next_job.ai_phase := 'demo';
+    if private.has_settled_workflow_call(next_job) then
+      raise exception 'A different phase authorized a result';
+    end if;
+    next_job.ai_phase := 'test';
     perform public.transition_paid_job(next_job.id, next_job.execution_token, 'failed', 'incomplete_response');
     begin
       perform private.rearm_unsent_live_permit(next_job.id, 'isolated-test-zero-is-not-proof');

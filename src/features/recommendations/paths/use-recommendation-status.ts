@@ -9,6 +9,7 @@ import { PATHS } from "@/src/config/paths";
 const jobStatus = z.object({
   status: z.enum(["pending", "succeeded", "failed", "access_denied", "not_found", "unavailable"]),
   message: z.string().optional(),
+  dispatchMode: z.enum(["live", "simulated"]).optional(),
 });
 
 type JobStatus = z.infer<typeof jobStatus>;

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { PathDiagram } from "./path-diagram";
 import { PathCourseDetails, PathCourseList } from "./path-course-list";
-import { courseVersionChanged, displayedRevision } from "./path-presentation";
+import { courseVersionChanged, displayedRevision, displayedSequence } from "./path-presentation";
 import type { PathRevisionView } from "./path-workspace.types";
 
 const foundations = {
@@ -71,4 +71,17 @@ test("FR-PATH-05 explicit version confirmation applies to a new enrollment with 
   expect(courseVersionChanged("v1", "v2", true)).toBe(false);
   expect(courseVersionChanged("v1", "v1", false)).toBe(false);
   expect(courseVersionChanged(undefined, "v2", false)).toBe(false);
+});
+
+test("FR-PATH-05 keeps live optional practice outside the numbered course sequence", () => {
+  const { required, optional } = displayedSequence({
+    ...preview, dispatchMode: "live",
+    edges: [{ fromCourseId: foundations.courseId, toCourseId: exploration.courseId }],
+  });
+  expect(required.courses).toEqual([exploration]);
+  expect(required.edges).toEqual([]);
+  expect(optional).toEqual([foundations]);
+  const diagram = renderToStaticMarkup(<PathDiagram revision={required} onWhy={() => {}} whyDisabled={false} />);
+  expect(diagram).toContain('aria-label="1. Exploratory Data Analysis"');
+  expect(diagram).not.toContain('aria-label="1. Python Foundations"');
 });

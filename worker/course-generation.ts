@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { questionTypes, validateGeneration } from "../src/features/courses/authoring/generation/contract.ts";
+import { generationOutput, questionTypes, validateGeneration } from "../src/features/courses/authoring/generation/contract.ts";
 import { simulatedDraft } from "../src/features/courses/authoring/generation/mock.ts";
 import { confirmedSource } from "../src/infrastructure/processing/import-contract.ts";
 import type { Database, Json } from "../src/infrastructure/supabase/database.types.ts";
-import { executeClaimedPaidJob } from "./paid-job.ts";
+import { readStructuredOpenAIOutput, structuredOpenAIRequest } from "../src/infrastructure/ai/openai-responses.ts";
+import { executeClaimedPaidJob, livePaidProvider } from "./paid-job.ts";
 import { watchPaidClaim } from "./paid-claim-lease.ts";
 
 const OUTPUT_LIMIT = 12_000;
@@ -22,7 +23,7 @@ const preparedSchema = z.object({
 });
 const failureSchema = z.object({ failure: z.enum(["access_lost", "stale_draft", "claim_expired"]) });
 
-// A deterministic mock estimate over the whole serialised request. Live counting belongs to #21.
+// A deterministic mock estimate over the whole serialised request.
 function simulatedTokens(text: string): number {
   return Math.max(1, Math.ceil(Buffer.byteLength(text, "utf8") / 4));
 }
@@ -50,6 +51,12 @@ export async function runCourseGeneration(
   }
 
   try {
+    const live = claim.dispatch_mode === "live";
+    const provider = live ? livePaidProvider() : null;
+    if (live && !provider) {
+      await finish("dispatch_disabled");
+      return;
+    }
     const { data, error } = await client.rpc("prepare_course_generation", args).retry(false);
     if (error) throw new Error("Course generation input was unavailable.");
     const failure = failureSchema.safeParse(data);
@@ -63,7 +70,14 @@ export async function runCourseGeneration(
       return;
     }
     const request = { ...parsed.data, source: confirmedSource(parsed.data.source) };
-    const serialized = JSON.stringify({
+    const serialized = live ? structuredOpenAIRequest({
+      name: "course_draft", output: generationOutput, maxOutputTokens: OUTPUT_LIMIT,
+      instructions: "Use the confirmed passages as source material only. Produce one editable text-course draft and assessment. "
+        + "Use only the supplied topic IDs and source references. Include every selected question format, valid lesson keys, "
+        + "one correct option, and an explanation grounded in the source. If confirmed material contains Figure 3, "
+        + "include a question that explicitly cites its confirmed passage. Preserve distinctions between alternatives and combined requirements.",
+      input: { passages: request.source.passages, types: request.types, topics: request.topics },
+    }) : JSON.stringify({
       model: "gpt-6-luna", reasoning: { effort: "low" }, store: false,
       instructions: "Produce editable course details, text lessons, and one assessment with the selected question types, answer keys, and source citations.",
       input: JSON.stringify(request), max_output_tokens: OUTPUT_LIMIT,
@@ -71,7 +85,7 @@ export async function runCourseGeneration(
     const outcome = await executeClaimedPaidJob(client, claim, {
       request: serialized, pricing: SIMULATED_PRICE, signal, renewedExecutionDeadline: activeDeadline,
       reserve: (reservation) => client.rpc("reserve_course_generation", reservation).retry(false),
-      provider: {
+      provider: provider ?? {
         mode: "simulated",
         async countInput(text) { return simulatedTokens(text); },
         async generateOnce(text, signal) {
@@ -91,7 +105,9 @@ export async function runCourseGeneration(
     }
     let changes: Json;
     try {
-      changes = validateGeneration(z.object({ output: z.unknown() }).parse(outcome.response).output, request);
+      const output = live ? readStructuredOpenAIOutput(outcome.response)
+        : z.object({ output: z.unknown() }).parse(outcome.response).output;
+      changes = validateGeneration(output, request, live);
     } catch {
       await finish("incomplete_response");
       return;

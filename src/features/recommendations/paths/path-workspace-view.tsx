@@ -12,9 +12,9 @@ import panel from "@/src/components/ui/panel.module.css";
 import text from "@/src/components/ui/text.module.css";
 import { PATHS } from "@/src/config/paths";
 import { removePath, savePathInterest, savePathRevision, sendPathMessage } from "./path-actions";
-import { PathCourseList } from "./path-course-list";
+import { PathCourseDetails, PathCourseList } from "./path-course-list";
 import { PathDiagram } from "./path-diagram";
-import { displayedRevision } from "./path-presentation";
+import { displayedRevision, displayedSequence } from "./path-presentation";
 import type { PathCourseView, PathWorkspace } from "./path-workspace.types";
 import { type FinishedJob, useRecommendationStatus } from "./use-recommendation-status";
 import styles from "./path-workspace.module.css";
@@ -44,6 +44,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
   const jobId = currentJobId === finished?.jobId ? null : currentJobId;
   const hasNewPreview = showNextPreview && showNextPreview.previousId !== latest?.id;
   const revision = displayedRevision(workspace, hasNewPreview ? latest?.id ?? null : previewId);
+  const sequence = revision && displayedSequence(revision);
   const isSaved = Boolean(revision && revision.id === accepted?.id);
   const hasAlternative = Boolean(accepted && latest && accepted.id !== latest.id);
 
@@ -185,7 +186,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
           {turns.length === 0 && <p>Describe what you want to learn to get started.</p>}
           <div role="status">
             {jobId && (outage ? "Checking preview status is temporarily unavailable. We’ll check again shortly."
-              : "Preparing your preview…")}
+              : latestJob?.jobId === jobId && latestJob.dispatchMode === "live" ? "Preparing your OpenAI preview…" : "Preparing your preview…")}
             {!jobId && failure && (failure.message ?? "The preview could not be prepared. Try your request again.")}
             {!jobId && finished?.status === "access_denied" && "Access has changed. Reload to check your account."}
             {!jobId && finished?.status === "not_found" && "The preview request is no longer available. Reload to check the path."}
@@ -219,6 +220,7 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
         <div className={panel.panelBody}>
           {revision ? (
             <>
+              {revision.dispatchMode === "live" && <p className={text.label}>Generated with OpenAI</p>}
               <p>{revision.explanation}</p>
               {revision.catalogueGaps.length > 0 && (
                 <div>
@@ -226,15 +228,21 @@ export function PathWorkspaceView({ workspace }: { workspace: PathWorkspace }) {
                   <ul className={styles.bullets}>{revision.catalogueGaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
                 </div>
               )}
-              {revision.courses.length > 0 && (
+              {sequence && sequence.required.courses.length > 0 && (
                 <>
                   <div role="group" aria-label="Path view" className={actions.actions}>
                     <Button className={styles.viewButton} aria-pressed={view === "diagram"} onClick={() => setView("diagram")}>Path diagram</Button>
                     <Button className={styles.viewButton} aria-pressed={view === "list"} onClick={() => setView("list")}>Course list</Button>
                   </div>
-                  {view === "diagram" ? <PathDiagram key={revision.id} revision={revision} {...question} />
-                    : <PathCourseList courses={revision.courses} {...question} />}
+                  {view === "diagram" ? <PathDiagram key={revision.id} revision={sequence.required} {...question} />
+                    : <PathCourseList courses={sequence.required.courses} {...question} />}
                 </>
+              )}
+              {sequence && sequence.optional.length > 0 && (
+                <section aria-label="Optional practice">
+                  <h3>Optional practice</h3>
+                  {sequence.optional.map((course) => <PathCourseDetails key={course.courseId} course={course} {...question} />)}
+                </section>
               )}
             </>
           ) : <p>Your preview will appear here after you describe your goal.</p>}

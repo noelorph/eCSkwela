@@ -23,7 +23,10 @@ const turnResult = z.union([
 ]);
 const acceptResult = z.object({ status: z.enum(["accepted", "stale", "conflict", "invalid", ...common]), message: z.string().optional() });
 const deleteResult = z.object({ status: z.enum(["deleted", "invalid", ...common]), message: z.string().optional() });
-const jobResult = z.object({ status: z.enum(["pending", "succeeded", "failed", ...common]), message: z.string().optional() });
+const jobResult = z.object({
+  status: z.enum(["pending", "succeeded", "failed", ...common]),
+  message: z.string().optional(), dispatchMode: z.enum(["live", "simulated"]).optional(),
+});
 
 async function operate<T>(
   operation: string, input: Json, schema: z.ZodType<T>,

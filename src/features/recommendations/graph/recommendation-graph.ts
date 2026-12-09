@@ -20,6 +20,12 @@ const graphSchema = z.strictObject({
   catalogue_gaps: z.array(text),
 });
 
+export const recommendationOutput = z.strictObject({
+  recommendation: graphSchema.nullable(),
+  coverageGap: text.nullable(),
+  optionalPracticeCourseIds: z.array(courseId),
+});
+
 const topic = z.strictObject({
   name: text, correctCount: z.int().nonnegative(), questionCount: z.int().positive(),
 }).refine(({ correctCount, questionCount }) => correctCount <= questionCount);

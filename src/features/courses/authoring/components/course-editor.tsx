@@ -242,7 +242,8 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
         };
       }
     },
-    blockedReason: generationBlockedReason ?? (activeGeneration ? "Mock draft generation is in progress." : undefined),
+    blockedReason: generationBlockedReason ?? (activeGeneration
+      ? `${job?.dispatch_mode === "live" ? "OpenAI" : "Mock"} draft generation is in progress.` : undefined),
     types: unconfirmedGeneration?.types ?? chat?.types ?? [],
     isUnconfirmed: Boolean(unconfirmedGeneration),
     retry: job?.state === "failed",
@@ -1081,19 +1082,26 @@ function CourseWorkspace({ draft, initialImport, initialWork, initialLocation, i
 }
 
 function generationMessage(job: GenerationStatus, hasOlderEdits: boolean): string {
-  if (job.state === "queued") return "Mock draft generation queued.";
-  if (job.state === "running") return "Generating draft with the mock provider.";
+  const live = job.dispatch_mode === "live";
+  if (job.state === "queued") return live ? "OpenAI draft generation queued." : "Mock draft generation queued.";
+  if (job.state === "running") return live ? "Generating draft with OpenAI." : "Generating draft with the mock provider.";
   if (job.state === "succeeded") return hasOlderEdits
     ? "The generated draft was saved. Your unsaved edits still use an earlier draft revision."
-    : "The generated draft was saved. Review the lessons and assessment separately.";
+    : live ? "The OpenAI draft was saved. Review the lessons and assessment separately."
+      : "The generated draft was saved. Review the lessons and assessment separately.";
   switch (job.failure_code) {
     case "stale_draft": return "Generation stopped because the saved draft or source changed.";
     case "access_lost": return "Generation stopped because professor access or course availability changed.";
+    case "dispatch_disabled": return live
+      ? "Live drafts require an approved rehearsal case and an active spending budget." : "Draft generation is unavailable.";
+    case "insufficient_funds": return "The remaining spending budget cannot cover this draft.";
+    case "already_reserved": return "This draft request has an existing reservation. Check its outcome before requesting another attempt.";
+    case "charge_unknown": return "The provider outcome is uncertain. An operator must review the reservation before another attempt.";
     case "timed_out":
-    case "claim_expired": return "Mock draft generation timed out. Review the source to try again.";
+    case "claim_expired": return `${live ? "OpenAI" : "Mock"} draft generation timed out. Review the source to try again.`;
     case "invalid_input":
     case "request_bounds": return "The source or topic catalogue could not be used for this request. Review the source before trying again.";
-    case "incomplete_response": return "The mock provider returned an incomplete or invalid draft. Your saved work was preserved.";
-    default: return "Mock draft generation failed. Review the source to try again.";
+    case "incomplete_response": return `${live ? "OpenAI" : "The mock provider"} returned an incomplete or invalid draft. Your saved work was preserved.`;
+    default: return `${live ? "OpenAI" : "Mock"} draft generation failed. Review the source to try again.`;
   }
 }
