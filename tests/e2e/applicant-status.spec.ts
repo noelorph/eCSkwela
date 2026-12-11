@@ -30,7 +30,7 @@ test("E04 keeps the pending application and its actions readable during refresh"
     const refresh = main.getByRole("button", { name: "Refresh status" });
     await expectAccessiblePage(page);
     await expectControlAtDoubleZoom(page, refresh);
-    await submitAndCheckPending(page, refresh, "Refreshing status…", async () => {
+    await submitAndCheckPending(page, refresh, "Refreshing status", async () => {
       await expect(pending).toBeVisible();
     });
     await expect(pending).toBeVisible();
@@ -48,7 +48,7 @@ test("E04 keeps the pending application and its actions readable during refresh"
 
     await page.goto("/settings/profile");
     await expect(main.getByText("Sign in with an approved account to view your profile.")).toBeVisible();
-    await expect(main.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Edit name", exact: true })).toHaveCount(0);
 
     await page.goto("/admin/applications");
     await expect(page).toHaveURL(/\/restricted$/);

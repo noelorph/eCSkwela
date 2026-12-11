@@ -1,12 +1,18 @@
-# eCSkwela student redesign: `/student` foundation
+# eCSkwela design system
 
-**Status:** Student home built and committed. Patterns for other roles (images 08–11) awaiting review. Hosted e2e not yet run. Nothing in `src/` has changed yet.
-**Date:** November 25, 2026
-**Scope:** Student home (`/student`) and its frame. Every other page keeps the current design until it is migrated.
+## Source layout
 
-This folder holds the agreed design decisions, the exact tokens, static mockups built with those tokens, and the build plan. Review the images, mark what to change, and the build follows this file.
+- The student, professor, and administrator layouts use `AppShell` with role-specific links. Below `48rem`, navigation moves to the top bar and mobile drawer. See [AppShell](../../src/app/_components/app-shell.tsx), [role navigation](../../src/app/_components/navigation.ts), and [NavDrawer](../../src/app/_components/nav-drawer.tsx).
+- On desktop, the sidebar can collapse to a rail. The open or collapsed preference persists in the browser. Pointer hover and keyboard focus can temporarily expand the collapsed rail. See [SidebarFrame](../../src/app/_components/sidebar-frame.tsx), [sidebar preference](../../src/app/_components/sidebar-preference.ts), and [shell styles](../../src/app/_components/app-shell.module.css).
+- Use the semantic tokens and Tailwind mappings in `globals.css` for surfaces, text, status, and focus. The authentication and account-access layouts use the branded `PublicFrame`. See [design tokens](../../src/styles/globals.css) and [PublicFrame](../../src/app/_components/public-frame.tsx).
+- Reuse the shared UI primitives, including `Button`, `ButtonLink`, `Dialog`, `Field`, and the feedback components. Existing `data-phase-one-action` styles remain in `transitional.css`. See the [shared primitives](../../src/components/ui) and [transitional styles](../../src/styles/transitional.css).
+- Keep feature-specific UI under its owning feature and use the role's layout when composing its pages. See the [application source layout](../../ARCHITECTURE.md#source-layout).
 
-## Contents
+## November 25, 2026 student redesign
+
+The original `/student` mockups, decisions, and local verification receipts document the first student-home build. Use the source links above for current implementation guidance.
+
+### Contents
 
 | Path | What it is |
 | --- | --- |
@@ -28,7 +34,7 @@ To re-render after a change, run `node design-system/ecskwela/mockup/render.mjs`
 
 The mockup uses sample data (course names, dates, the 14/20 score). The real page fills every value from existing reads.
 
-## Agreed decisions
+### Agreed decisions
 
 | # | Area | Decision |
 | --- | --- | --- |
@@ -46,7 +52,7 @@ The mockup uses sample data (course names, dates, the 14/20 score). The real pag
 | 12 | Icons | Hand-drawn inline SVG on a 24px grid with 1.5px strokes. No new dependency. |
 | 13 | Feedback | Skeletons in the panel shapes for loading. Pending buttons show a spinner (opt-in). The existing error page is restyled. Transitions are 150–200ms and respect reduced motion. Focus is a 2px violet ring. |
 
-## Constraint: presentation only
+### Constraint: presentation only
 
 These stay unchanged: server actions (`src/app/actions/*`), `src/lib/*`, the database and migrations, `proxy.ts`, and access checks (`canRenderCoursePage`, `requireCurrentAccess`).
 
@@ -64,9 +70,9 @@ These reads are reused as they are:
 
 This adds three reads per Home visit: the diagnostic overview, one course progress read, and the profile name. All three functions run unchanged.
 
-## Tokens
+### Tokens
 
-Token names follow [shadcn/ui](https://ui.shadcn.com/docs/theming) so its components can adopt this theme after the demo without a rename. shadcn itself is **not** installed. The application copy lives in `src/styles/globals.css` under `.student-theme`, and `@theme inline` maps each one to a Tailwind utility (`bg-card`, `text-muted-foreground`, `border-input`, `bg-primary`). The mockup copy is `mockup/tokens.css`. Contrast ratios are measured against `background`. Text needs at least 4.5:1, and control outlines need at least 3:1.
+The first build used shadcn/ui token names under `.student-theme` in `src/styles/globals.css`. Its `@theme inline` directives mapped tokens to Tailwind utilities such as `bg-card`, `text-muted-foreground`, `border-input`, and `bg-primary`. The mockups used `mockup/tokens.css`. Contrast ratios are measured against `background`. Text needs at least 4.5:1, and control outlines need at least 3:1. See [shadcn/ui theming](https://ui.shadcn.com/docs/theming).
 
 | Token | Value | Use | Contrast |
 | --- | --- | --- | --- |
@@ -107,7 +113,7 @@ The soft status fills (`*-soft`) are the status colour at 10–12% opacity. Text
 
 **Spacing** uses a 4px base: 4, 8, 12, 16, 20, 24, 32, and 40px. **Radii** are 8px for controls, 12px for panels, and a pill shape for chips. **Touch targets** are at least 44px, apart from sidebar links, which are 40px tall with full-width hit areas.
 
-## Page anatomy
+### Page anatomy
 
 1. **Page header.** Shows "Student home" (h1) and a one-line purpose. "Browse courses" sits on the right as a secondary button, and is full width on phones. The hidden `role="status"` line "Your application is approved." stays.
 2. **Metrics row.** One bordered strip with 4 tiles. It has 2 columns on phones.
@@ -126,7 +132,7 @@ The soft status fills (`*-soft`) are the status colour at 10–12% opacity. Text
    - A dashed note says: "Personalised paths arrive in a later release. Your diagnostic results will carry over."
 5. **Badges strip.** Titled "Earned badges" with a count, and a "Saved courses" link on the right. Badge cards sit in a grid with a minimum width of 288px. Empty state: "Verified course completions will appear here."
 
-### Status mapping (existing data, new chips)
+#### Status mapping (existing data, new chips)
 
 | Data | Chip |
 | --- | --- |
@@ -135,17 +141,17 @@ The soft status fills (`*-soft`) are the status colour at 10–12% opacity. Text
 | `started` and not completed | In progress (violet dot) |
 | Otherwise | Enrolled (neutral) |
 
-### Featured course rule
+#### Featured course rule
 
 The featured course is the first course in `listStudentEnrollments()` order (newest enrolment first) where `!completed && availability !== "unpublished"`. If no course matches, the panel shows the "Other courses" list without a featured block. If there are no enrolments at all, it shows the empty state.
 
-## Frame: sidebar and drawer
+### Frame: sidebar and drawer
 
 - **Desktop and laptop (768px and wider).** A sticky 240px sidebar. At the top are the logo mark `</>`, "eCSkwela", and a "student" pill. Under "Navigate" are links to Home, Courses, Diagnostic, and Saved (`/student/courses?view=saved`). At the bottom are an initials avatar, the student's full name with the email underneath (both truncated with an ellipsis), "Profile settings", and "Sign out" (the existing `SignOutForm`). The current page gets `aria-current="page"`, a raised background, a violet icon, and a 3px violet edge bar.
 - **Phone (under 768px).** A 56px sticky top bar with the logo and a menu button labelled "Open navigation". The button opens `<dialog>` with `showModal()`, which gives focus trapping, Escape to close, and a backdrop. Focus lands on "Close navigation", and focus returns to the menu button when the drawer closes.
 - On `/student`, the root `AccountHeader` is hidden. Every other route keeps it.
 
-## Feedback and motion
+### Feedback and motion
 
 - **Loading.** `student/loading.tsx`, or the existing Suspense fallback, renders skeleton blocks in the shape of the header, the metrics row, both panels, and the badges strip. Skeletons are `aria-hidden`, and a single `role="status"` line reads "Loading student home…". The shimmer stops when the user has set reduced motion.
 - **Pending buttons.** A 16px spinner sits before the existing `pendingLabel` text (for example "Starting diagnostic…"), and the button is disabled. The spinner is opt-in through a new optional `CourseActionForm` prop, so other pages are unaffected.
@@ -153,7 +159,7 @@ The featured course is the first course in `listStudentEnrollments()` order (new
 - **Motion.** Colour and background transitions run 150ms (hover) to 200ms with `cubic-bezier(0.2, 0, 0, 1)`. They drop to 0ms under `prefers-reduced-motion`.
 - **Focus.** Every interactive element gets a `:focus-visible` 2px violet outline with a 2px offset.
 
-## Accessibility checks (planned in build)
+### Accessibility checks (planned in build)
 
 - The panels keep their existing headings and IDs: `continue-learning-heading`, `badges-heading`, and the h1 "Student home". Links keep their existing accessible names and `aria-describedby` course titles.
 - Progress bars use `role="progressbar"` with value attributes, and the number is always shown as text too.
@@ -161,7 +167,7 @@ The featured course is the first course in `listStudentEnrollments()` order (new
 - The sidebar uses `<nav aria-label="Student">`. Icons are `aria-hidden`.
 - Run axe through the existing Playwright accessibility setup at 1440, 1024, and 390px.
 
-## Build plan
+### Build plan
 
 > Historical plan for the first build. Current paths are under "Source layout".
 
@@ -180,7 +186,7 @@ The files below change in `src/`, and none of them are in `src/lib` or `src/app/
 
 **Test-facing names that must survive:** the heading "Student home", the headings "Continue learning" and "Earned badges", the links "Browse courses", "Saved courses", "Continue learning", "Course progress", and "Diagnostic", and the status text "Your application is approved.". The sidebar adds a second "Diagnostic" link and a second "Saved" entry. To avoid strict-mode duplicates in the e2e tests, the sidebar link is named "Saved", not "Saved courses", and the Path panel uses "View history", not "Diagnostic". The sidebar's "Diagnostic" link plays the role of the current page's Diagnostic heading link, which this design removes. `phase-02-accessibility.spec.ts:289` needs a check during the build.
 
-## Review decisions (November 25, 2026)
+### Review decisions (November 25, 2026)
 
 | # | Question | Decision |
 | --- | --- | --- |
@@ -195,7 +201,7 @@ The files below change in `src/`, and none of them are in `src/lib` or `src/app/
 | 9 | Professor and admin screens | Same dark theme and frame as students. Only the navigation links differ by role. |
 | 10 | Public pages (sign-in, register, password reset, email confirmation) | Dark theme, centred panel, no sidebar. |
 
-## Verification receipt (mockup only)
+### Verification receipt (mockup only)
 
 The images were rendered with Playwright Chromium at a device scale factor of 2, with reduced motion on and fonts loaded, using `mockup/render.mjs`. All seven images were inspected after the fixes. These fixes were applied during review:
 
@@ -225,7 +231,7 @@ cab992883fac2be651d7d9618161ce502725ca55f8e289da7c1b5caf0a238cb0  mockup/tokens.
 
 These hashes cover the static mockups only. The built page is recorded under "Build status" below.
 
-## Proposed role navigation (awaiting review)
+### Proposed role navigation (awaiting review)
 
 | Role | Sidebar links |
 | --- | --- |
@@ -235,7 +241,7 @@ These hashes cover the static mockups only. The built page is recorded under "Bu
 
 Profile settings and Sign out sit behind "Account menu" for every role. Images 01–06 were re-rendered so the mockup sidebar matches the build, and their content now uses the built wording ("Course in progress", "Next required lesson", "Course completion badge").
 
-## Build status (November 25, 2026)
+### Build status (November 25, 2026)
 
 > Paths below are as first built. See [Source layout](#source-layout) for current locations.
 
@@ -282,40 +288,3 @@ a0470c3abdaa273341cc9ce2c3f4a37e5bae2d2c85ef69b9f7cd8d3a316242b4  images/built/a
 f0e9987815a1a4387e4c7cdaeb49b6431ace07dfd25303edcdc9c8729edd0f23  images/built/empty-1440.png
 5d61e5a5df3b4e039bcf688ca4819a71e037f8dd912824606d7822d068776a4f  images/built/loading-1440.png
 ```
-
-## Source layout
-
-Routes compose the application shell and feature components. Shared UI primitives use the global design tokens. See the [source layout](../../ARCHITECTURE.md#source-layout) for backend and worker ownership.
-
-```
-src/
-  styles/globals.css           Tokens (@theme inline) and .app-theme values
-  styles/transitional.css      Temporary legacy-frame rules and button theming; delete when no legacy page remains
-  components/ui/               icon, page-header, metric-strip, empty-state, notice, status-chip,
-                               progress-bar (+ test), skeleton, tabs, error-summary, field;
-                               panel / text / actions / form / data-table / dialog style modules
-  app/_components/             AppShell, SidebarIdentity, navigation, PublicFrame, legacy header and workspace
-  features/accounts/           Application review and profile UI, authentication forms and AuthPanel
-  features/courses/            Catalogue cards, authoring editor and import review
-  features/assessments/        Diagnostic next action, assessment policy, editor and attempt history
-  features/learning/           Lesson study, course progress, badges, learning workspace error
-  app/(authentication)/        PublicFrame for sign-in, registration, password recovery and MFA
-  app/(account-access)/        PublicFrame for application status and restricted access
-  app/(app)/student/           Student home, catalogue, course details, lessons, progress, diagnostic, attempts
-    _components/               Home panels, loading skeleton and home stylesheet
-    _lib/                      Home presentation model and its __test__/ folder
-  app/(app)/professor/         Professor home, course authoring and course progress
-  app/admin/                   Administrator home and application review
-  app/settings/profile/        Profile settings
-  app/auth/                    Confirmation and recovery callback handlers
-  app/api/                     Authoring job and file handlers
-  styles/fonts.ts              Geist font variables shared by the App Router and Pages Router
-```
-
-All student pages share the [student layout](<../../src/app/(app)/student/layout.tsx>).
-
-**Migrating a page:** use the layout for its area, then rebuild only its markup from `components/ui`. Keep every accessible name the e2e specs use. Split rendering from data reads (as `catalogue-view.tsx`, `application-queue.tsx` and `application-record.tsx` do) so the view can be checked with sample data. Shared rules get a colocated test before a second page uses them. When nothing uses the legacy frame, delete `transitional.css`, `phase-one.css`, `CourseWorkspace` and the root-layout `AccountHeader`.
-
-**Still duplicated, removed when its page migrates:** the light `course-badge.tsx` versus the badge card in `badges-strip.tsx` (progress page), `course-progress-status.tsx` versus `courseStatus()` (progress page), and the inline next-action logic on `/student/diagnostic` versus `diagnosticNextAction()`.
-
-**Buttons** still use the `data-phase-one-action="primary|secondary|destructive"` attribute, themed in `transitional.css`. A `ui/button` component replaces it before `transitional.css` can go.

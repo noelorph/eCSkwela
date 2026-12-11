@@ -12,6 +12,8 @@ import {
 
 import { authenticatorCode } from "../support/authenticator-code";
 
+test.use({ actionTimeout: 15_000, navigationTimeout: 20_000, trace: "off", screenshot: "off", video: "off" });
+
 test("FR-ROLE-04 saves an approved student's profile and denies a revoked session", async ({ page }) => {
   test.setTimeout(90_000);
   const { origin, publishableKey } = assertHostedTestConfiguration();
@@ -20,6 +22,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
   const adminEmail = `${runId}-admin@example.com`;
   const studentEmail = `${runId}-student@example.com`;
   const savedName = "É".repeat(198) + "𐀀";
+  const savedNameSummary = page.getByRole("definition").filter({ hasText: savedName });
   const fixtureIds: string[] = [];
   const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
   const admin = createClient(origin, publishableKey, clientOptions);
@@ -126,7 +129,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     });
     try {
       await page.getByRole("button", { name: "Refresh status" }).click();
-      await expect(page.getByRole("button", { name: "Refreshing status…" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Refresh status" })).toBeDisabled();
       await expect(page.getByText(/Your (student|professor) application is pending review\./)).toBeVisible();
       await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveCount(0);
     } finally {
@@ -141,6 +144,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(page.getByRole("heading", { name: "Student home" })).toBeVisible();
     await expectAccessiblePage(page);
     const menu = page.getByRole("button", { name: "Account menu" });
+    await expect(menu).toContainText("Fixture Student");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.focus();
     await page.keyboard.press("Enter");
@@ -152,31 +156,100 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.click();
     await page.getByRole("link", { name: "Profile settings" }).click();
-    await expect(page.getByLabel("Full name")).toHaveValue("Fixture Student");
-    await expect(page.getByRole("definition").filter({ hasText: studentEmail })).toBeVisible();
+    const profilePath = /\/student\/settings\/profile$/;
+    await expect(page).toHaveURL(profilePath);
+    const facts = page.getByRole("region", { name: "Account details" });
+    await expect(facts.getByRole("definition").first()).toContainText("Fixture Student");
+    await expect(facts.getByRole("definition").filter({ hasNot: page.getByRole("button", { name: "Edit name" }) }))
+      .toHaveText([studentEmail, "student", "Approved", "Active"]);
+    const editName = page.getByRole("button", { name: "Edit name", exact: true });
+    const changePassword = page.getByRole("button", { name: "Change password", exact: true });
+    await expect(page.getByLabel("Full name")).toHaveCount(0);
+    await expect(page.getByLabel("Current password")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await expectAccessiblePage(page);
-    await page.getByLabel("Full name").fill("   ");
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByLabel("Full name")).toHaveAccessibleDescription("Enter your full name.");
-    await expect(page.getByLabel("Full name")).toHaveValue("   ");
-    await page.getByLabel("Full name").fill("Unsaved Fixture Student");
-    await expect(page.getByText("You have unsaved name changes.")).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Discard changes" }).click();
-    await expect(page.getByLabel("Full name")).toHaveValue("Fixture Student");
-    const name = page.getByLabel("Full name");
+
+    await editName.press("Enter");
+    const editor = page.getByRole("dialog", { name: "Edit name" });
+    const name = editor.getByLabel("Full name");
+    const saveName = editor.getByRole("button", { name: "Save name" });
+    await expect(name).toHaveValue("Fixture Student");
+    await expect(name).toBeFocused();
+    expect(await name.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]))
+      .toEqual([0, "Fixture Student".length]);
+    await expect(saveName).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(editName).toBeFocused();
+    await editName.click();
+    await expectAccessiblePage(page);
+    await name.fill("   ");
+    await saveName.click();
+    await expect(name).toHaveAccessibleDescription("Enter your full name.");
+    await expect(name).toHaveValue("   ");
+    await name.fill("Unsaved Fixture Student");
+    await expect(editor.getByText("You have unsaved name changes.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    const confirmDiscard = page.getByRole("dialog", { name: "Discard name changes?" });
+    const keepEditing = confirmDiscard.getByRole("button", { name: "Keep editing" });
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.press("Enter");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Unsaved Fixture Student");
+    await editor.getByRole("button", { name: "Cancel" }).click();
+    await confirmDiscard.getByRole("button", { name: "Discard changes" }).click();
+    await expect(confirmDiscard).toHaveCount(0);
+    await expect(editName).toBeFocused();
+    await expect(facts.getByRole("definition").first()).toContainText("Fixture Student");
+
+    await editName.click();
+    await expect(name).toHaveValue("Fixture Student");
     const paddedName = ` ${savedName} `;
     await name.fill("");
-    await name.focus();
     await page.keyboard.insertText(paddedName);
     await expect(name).toHaveValue(paddedName);
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("status")).toHaveText("Profile saved.");
-    await page.getByLabel("New password", { exact: true }).fill("Unsubmitted Fixture Password");
+    await saveName.click();
+    await expect(editor).toHaveCount(0);
+    await expect(editName).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: /^Profile saved\.$/ })).toBeVisible();
+    await expect(savedNameSummary).toBeVisible();
+    await expect(menu).toContainText(savedName);
+    await expect(page).toHaveURL(profilePath);
+
+    await changePassword.click();
+    const passwordEditor = page.getByRole("dialog", { name: "Change password" });
+    const currentPassword = passwordEditor.getByLabel("Current password");
+    const nextPassword = passwordEditor.getByLabel("New password", { exact: true });
+    const confirmPassword = passwordEditor.getByLabel("Confirm new password");
+    await expect(currentPassword).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nextPassword).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(confirmPassword).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(passwordEditor.getByRole("button", { name: "Save password" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(passwordEditor.getByRole("button", { name: "Cancel" })).toBeFocused();
+    // Chromium can briefly move focus into its own toolbar, then returns it to the modal.
+    await expect(async () => {
+      await page.keyboard.press("Tab");
+      await expect(currentPassword).toBeFocused({ timeout: 500 });
+    }).toPass();
+    await currentPassword.fill(password);
+    await nextPassword.fill("Unsubmitted Fixture Password");
+    await confirmPassword.fill("Unsubmitted Fixture Password");
+    await page.keyboard.press("Escape");
+    await expect(passwordEditor).toHaveCount(0);
+    await expect(changePassword).toBeFocused();
+    await expect(page.getByLabel("Current password")).toHaveCount(0);
+    await changePassword.click();
+    for (const credential of [currentPassword, nextPassword, confirmPassword]) await expect(credential).toHaveValue("");
+    await passwordEditor.getByRole("button", { name: "Cancel" }).click();
+    await expect(passwordEditor).toHaveCount(0);
+    await expect(changePassword).toBeFocused();
     await page.reload();
-    await expect(name).toHaveValue(savedName);
-    await expect(page.getByLabel("New password", { exact: true })).toHaveValue("");
+    await expect(savedNameSummary).toBeVisible();
+    await expect(page.getByLabel("New password", { exact: true })).toHaveCount(0);
 
     const crossOwner = await student.from("profiles").select("id").eq("id", adminId);
     expect(crossOwner.error).toBeNull();
@@ -196,7 +269,7 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await expect(page).toHaveURL(/\/student$/);
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Profile settings" }).click();
-    await expect(name).toHaveValue(savedName);
+    await expect(savedNameSummary).toBeVisible();
 
     const revoked = await student.auth.signOut({ scope: "global" });
     expect(revoked.error).toBeNull();
@@ -212,12 +285,15 @@ test("FR-ROLE-04 saves an approved student's profile and denies a revoked sessio
     await page.getByRole("link", { name: "Profile settings" }).click();
     await expect(page.getByText("Approved", { exact: true })).toBeVisible();
     const newPassword = randomUUID();
-    await page.getByLabel("Current password").fill(password);
-    await page.getByLabel("New password", { exact: true }).fill(newPassword);
-    await page.getByLabel("Confirm new password").fill(newPassword);
-    await page.getByRole("button", { name: "Change password" }).click();
+    await changePassword.click();
+    await currentPassword.fill(password);
+    await nextPassword.fill(newPassword);
+    await confirmPassword.fill(newPassword);
+    await passwordEditor.getByRole("button", { name: "Save password" }).click();
+    await expect(passwordEditor).toHaveCount(0);
+    await expect(changePassword).toBeFocused();
     await expect(page.getByRole("status").filter({ hasText: "Password changed." })).toBeVisible();
-    await expect(page.getByLabel("New password", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("New password", { exact: true })).toHaveCount(0);
 
     const changedLogin = await student.auth.signInWithPassword({ email: studentEmail, password: newPassword });
     expect(changedLogin.error).toBeNull();

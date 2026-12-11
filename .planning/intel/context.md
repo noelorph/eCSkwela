@@ -1,6 +1,6 @@
 # Supporting context
 
-Mode: new. Verbatim topic excerpts preserve the seven DOC sources. OPEN_ITEMS.md is the sole outstanding-work register; copied entries are a snapshot for ingestion, not a second status owner. Historical package, provider, runtime, and pricing observations are not refreshed or claimed verified. Source-relative links in quoted blocks retain their original source base.
+These excerpts record the November 17, 2026 ingestion of seven supporting documents. Link destinations were rebased from the attributed source documents. Use the owning documents for current technology choices and outstanding work. [Technology stack](../../docs/TECH_STACK.md) · [Open items](../../OPEN_ITEMS.md)
 
 ## CODING_STANDARDS: Before editing
 
@@ -8,7 +8,7 @@ Mode: new. Verbatim topic excerpts preserve the seven DOC sources. OPEN_ITEMS.md
 
 DATA_5b48b653_START
 ~~~text
-- Read [AGENTS.md](../../AGENTS.md), the affected requirements, and the relevant context owner: [ARCHITECTURE.md](../../ARCHITECTURE.md), [SYSTEM_DESIGN.md](../SYSTEM_DESIGN.md), [DATA_MODEL.md](../DATA_MODEL.md), or [TECH_STACK.md](../TECH_STACK.md).
+- Read [AGENTS.md](../../AGENTS.md), the affected requirements, and the relevant context owner: [ARCHITECTURE.md](../../ARCHITECTURE.md), [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md), [DATA_MODEL.md](../../docs/DATA_MODEL.md), or [TECH_STACK.md](../../docs/TECH_STACK.md).
 - Follow accepted [ADRs](../../ARCHITECTURE.md#architectural-decision-records). Technical context files resolve the original open technology questions; acceptance alone does not prove implementation.
 - Before writing Next.js code, read the relevant installed guide under `node_modules/next/dist/docs/`, as AGENTS.md requires. Heed deprecations.
 - Find all callers of a changed contract and update affected tests, fixtures, exports, and configuration.
@@ -31,7 +31,7 @@ DATA_7110a69e_START
 | Files and folders | `kebab-case`: `course-card.tsx`, `grade-attempt.ts`. Preserve framework filenames: `page.tsx`, `layout.tsx`, `route.ts`, `proxy.ts`. |
 
 - Follow [eslint.config.mjs](../../eslint.config.mjs) and existing style: two spaces, double quotes, semicolons, trailing commas. No formatter is configured; avoid unrelated reformatting.
-- Preserve [database naming](../DATA_MODEL.md#database-conventions-and-standards) and SYSTEM_DESIGN.md's JSON contracts. Map representations only when needed.
+- Preserve [database naming](../../docs/DATA_MODEL.md#database-conventions-and-standards) and SYSTEM_DESIGN.md's JSON contracts. Map representations only when needed.
 - Use project terms such as specialisation, diagnostic, and enrollment consistently. Name responsibilities specifically; avoid catch-all `data`, `manager`, and `utils` names.
 ~~~
 DATA_7110a69e_END
@@ -46,7 +46,7 @@ DATA_5da0c46a_START
 - Keep helpers and schemas near their owner. Share code for actual callers; avoid empty layers and speculative wrappers.
 - Give functions one clear purpose. Prefer guard clauses to deep nesting or compressed expressions. Name policy values and units; use the owning context file's values.
 - Separate rule evaluation from database, network, and file effects where practical. Await required work; send lengthy processing to the approved worker.
-- Check returned service errors and thrown exceptions. Follow the [error contract](../SYSTEM_DESIGN.md#error-responses-and-recovery), preserve framework control flow, and retain recovery information. Never report uncertain writes or paid calls as success.
+- Check returned service errors and thrown exceptions. Follow the [error contract](../../docs/SYSTEM_DESIGN.md#error-responses-and-recovery), preserve framework control flow, and retain recovery information. Never report uncertain writes or paid calls as success.
 - Comment why a decision is unusual; remove dead code and stale comments. Document temporary limits as `shortcut: <limit>, <when to upgrade>` without weakening requirements.
 ~~~
 DATA_5da0c46a_END
@@ -57,9 +57,9 @@ DATA_5da0c46a_END
 
 DATA_d3207ea7_START
 ~~~text
-- Apply the [protected-operation boundary](../SYSTEM_DESIGN.md#protected-operation-boundary) at every entry point. UI visibility and session refresh do not authorise operations. Exclude privileged modules from browser imports.
+- Apply the [protected-operation boundary](../../docs/SYSTEM_DESIGN.md#protected-operation-boundary) at every entry point. UI visibility and session refresh do not authorise operations. Exclude privileged modules from browser imports.
 - Select permitted response and writable fields explicitly. Protect logs, errors, and AI context under NFR-SEC-02 through NFR-SEC-04.
-- Preserve [atomic writes](../SYSTEM_DESIGN.md#atomic-writes-and-safe-repeats), version guards, and [retention rules](../DATA_MODEL.md#deletion-and-retention-during-the-prototype) during refactoring.
+- Preserve [atomic writes](../../docs/SYSTEM_DESIGN.md#atomic-writes-and-safe-repeats), version guards, and [retention rules](../../docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype) during refactoring.
 - Use semantic controls, accessible names, and clear loading, error, and recovery states. Follow NFR-UX-01 and NFR-UX-02 for complete journeys and equivalent path lists.
 ~~~
 DATA_d3207ea7_END
@@ -70,7 +70,7 @@ DATA_d3207ea7_END
 
 DATA_368171c8_START
 ~~~text
-The [maintainability and code readability requirements](../REQUIREMENTS.md#maintainability-and-code-readability) govern review:
+The [maintainability and code readability requirements](../../docs/REQUIREMENTS.md#maintainability-and-code-readability) govern review:
 
 - NFR-MAINT-01: Can a maintainer find each rule owner, trace versions, and reproduce setup?
 - NFR-MAINT-02: Do TESTING.md's relevant checks establish the affected critical behaviour?
@@ -140,7 +140,7 @@ DATA_c5404cd3_END
 DATA_fbb2c6fe_START
 ~~~text
 1. Review `git diff --stat` and `git diff`; inspect untracked files separately.
-2. Run `git diff --check` and applicable [TESTING.md](TESTING.md) checks. Check links for documentation-only edits.
+2. Run `git diff --check` and applicable [TESTING.md](../../docs/standards/TESTING.md) checks. Check links for documentation-only edits.
 3. Stage reviewed paths with `git add -- path/to/file` (replace the example path). Inspect `git diff --cached --stat`, `git diff --cached`, and `git diff --cached --check`.
 4. Exclude secrets, sessions, private uploads, build output, and unrelated work. Include `package-lock.json` with authorised dependency changes.
 5. When authorised, publish with `git push -u origin HEAD`. Review the complete PR diff against its base.
@@ -155,8 +155,8 @@ DATA_6d5fe144_START
 ~~~text
 - Use a Conventional Commit title. Describe the problem and resulting behaviour; link requirement IDs, issues, and ADRs.
 - Include check outcomes, unverified checks with reasons, compatibility and data effects, and UI evidence when useful.
-- Review against [CODING_STANDARDS.md](CODING_STANDARDS.md) and [TYPESCRIPT.md](TYPESCRIPT.md). Check [CI status](TESTING.md#results-and-ci); a green build does not prove unrun tests passed.
-- For migrations, provide SQL, target, access and constraint checks, and preservation evidence under [DATA_MODEL.md](../DATA_MODEL.md#migrations-and-version-history). Preserve applied migrations; add a new migration for subsequent changes.
+- Review against [CODING_STANDARDS.md](../../docs/standards/CODING_STANDARDS.md) and [TYPESCRIPT.md](../../docs/standards/TYPESCRIPT.md). Check [CI status](../../docs/standards/TESTING.md#results-and-ci); a green build does not prove unrun tests passed.
+- For migrations, provide SQL, target, access and constraint checks, and preservation evidence under [DATA_MODEL.md](../../docs/DATA_MODEL.md#migrations-and-version-history). Preserve applied migrations; add a new migration for subsequent changes.
 - Obtain maintainer review; agents cannot approve on the maintainer's behalf. Record maintainer self-review when no separate reviewer is available.
 - Recheck conflict resolutions and material review edits. Merge after relevant checks pass and critical defects are resolved; prefer squash merge when available.
 - Delete merged branches when finished. Undo shared changes with a reviewed `git revert`; assess database recovery separately because reverting code does not reverse those effects.
@@ -201,7 +201,7 @@ DATA_c330af54_START
 - **Outstanding item:** Agree how reviewed diagnostic and course-topic results indicate readiness gaps and support needs, without turning claims into assessed evidence or reopening the approved evidence-selection rules.
 - **Status:** Open
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#recommendation-evidence)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#recommendation-evidence)
 - **Must precede:** Early: before implementing readiness interpretation or evaluating recommendation relevance.
 ~~~
 DATA_c330af54_END
@@ -218,7 +218,7 @@ DATA_4bfa93d5_START
 - **Outstanding item:** Agree the adviser-required evaluation rubric and instruments alongside the existing acceptance criteria; define what the collected evidence can support.
 - **Status:** Open
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#acceptance-evidence)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#acceptance-evidence)
 - **Must precede:** Early: before finalising educational/usability evaluation instruments or collecting research-evaluation evidence.
 ~~~
 DATA_4bfa93d5_END
@@ -235,7 +235,7 @@ DATA_6eea34b8_START
 - **Outstanding item:** Choose the email sender/provider and any required domain for the approved confirmation and password-recovery flows. Include any additional cost under OI-006.
 - **Status:** Open
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#identity-verification-and-recovery)
 - **Must precede:** Before completing email-dependent authentication workflows and their live acceptance checks.
 ~~~
 DATA_6eea34b8_END
@@ -252,7 +252,7 @@ DATA_40cdfa5c_START
 - **Outstanding item:** Settle the administrator factor-recovery/reset procedure, including authorised identity checks and session handling, while preserving the approved TOTP and access requirements.
 - **Status:** Open
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#administrator-mfa)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#administrator-mfa)
 - **Must precede:** Before completing administrator authentication and recovery workflows or their acceptance checks.
 ~~~
 DATA_40cdfa5c_END
@@ -269,7 +269,7 @@ DATA_c3946391_START
 - **Outstanding item:** Define reference devices, browsers, network conditions, workloads, sampling, mobile layouts, and timing/accessibility measurement methods within the approved environment arrangement.
 - **Status:** Open
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#performance-and-budget)
 - **Must precede:** Before acceptance measurements; agree early enough to prepare fixtures and evaluation tasks.
 ~~~
 DATA_c3946391_END
@@ -286,7 +286,7 @@ DATA_37ab0f22_START
 - **Outstanding item:** Obtain a project-owner decision for any service cost outside the approved OpenAI allocation. This is conditional on proposing such a cost, not a requirement to add a service.
 - **Status:** Conditional
 - **Responsible:** Project owner
-- **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-selections)
+- **Owning document:** [TECH_STACK.md](../../docs/TECH_STACK.md#approved-selections)
 - **Must precede:** Before incurring any additional service cost.
 ~~~
 DATA_37ab0f22_END
@@ -303,7 +303,7 @@ DATA_5cb3eb59_START
 - **Outstanding item:** Confirm reviewer availability, the examples and versions to be reviewed, review scope, and scheduling so feedback can inform corrections. Attendance alone does not establish coverage.
 - **Status:** Awaiting input
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#acceptance-evidence)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#acceptance-evidence)
 - **Must precede:** Arrange early, before planned faculty review and the demonstration content freeze.
 ~~~
 DATA_5cb3eb59_END
@@ -320,7 +320,7 @@ DATA_ee249f24_START
 - **Outstanding item:** Arrange actual usability participants, availability, scheduling, and tasks under NFR-UX-02. Functional test accounts do not replace the required participants.
 - **Status:** Awaiting input
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#usability-and-accessibility)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#usability-and-accessibility)
 - **Must precede:** Arrange early, before usability evaluation; do not wait until the final demonstration.
 ~~~
 DATA_ee249f24_END
@@ -337,7 +337,7 @@ DATA_57ac9369_START
 - **Outstanding item:** Prepare original lessons for the twelve usable example paths and obtain review of topic, specialisation, and prerequisite mappings; shared foundations may serve several paths.
 - **Status:** Awaiting input
 - **Responsible:** Project team (preparation); professor (review)
-- **Owning document:** [GOALS.md](GOALS.md#scope)
+- **Owning document:** [GOALS.md](../../GOALS.md#scope)
 - **Must precede:** Before relevant content-dependent testing and course publication.
 ~~~
 DATA_57ac9369_END
@@ -354,7 +354,7 @@ DATA_1b3d3588_START
 - **Outstanding item:** Supply the shared baseline questions, reviewed keys and topic coverage, and identify the published assessment/version to use. Coordinate interpretation with OI-001.
 - **Status:** Awaiting input
 - **Responsible:** Project team (preparation); professor (review)
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#recommendation-evidence)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#recommendation-evidence)
 - **Must precede:** Before diagnostic publication and diagnostic/recommendation acceptance testing.
 ~~~
 DATA_1b3d3588_END
@@ -371,7 +371,7 @@ DATA_be41ae2d_START
 - **Outstanding item:** Supply required lessons and assessments, passing percentages, attempt rules, and answer-feedback release values for each course version under the approved policy contract; do not invent defaults.
 - **Status:** Awaiting input
 - **Responsible:** Professor
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#completion-and-assessment-policies)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#completion-and-assessment-policies)
 - **Must precede:** Before each relevant course version is published and its grading/completion acceptance tests are evaluated.
 ~~~
 DATA_be41ae2d_END
@@ -388,7 +388,7 @@ DATA_3f2c7145_START
 - **Outstanding item:** Supply and review course questions, keys, explanations, topic mappings, and applicable lesson references. Video assessments remain manually authored; role-test review and independent faculty evidence remain distinct.
 - **Status:** Awaiting input
 - **Responsible:** Professor
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#course-authoring-and-review)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#course-authoring-and-review)
 - **Must precede:** Before relevant assessment/course publication and content-dependent acceptance testing.
 ~~~
 DATA_3f2c7145_END
@@ -405,7 +405,7 @@ DATA_f666205d_START
 - **Outstanding item:** Resolve and pin compatible versions of the selected libraries and CLI, and configure the approved unit, integration, browser, and accessibility tools. Retain the approved technology choices.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-selections)
+- **Owning document:** [TECH_STACK.md](../../docs/TECH_STACK.md#approved-selections)
 - **Must precede:** Before using affected integrations or running their configured checks.
 ~~~
 DATA_f666205d_END
@@ -422,7 +422,7 @@ DATA_55e3e1c7_START
 - **Outstanding item:** Implement version-controlled migrations, executable schemas, keys, constraints, indexes, grants/RLS, scoped transactional operations, and sufficient exact numeric precision. These are implementation tasks under the approved model.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#migrations-and-version-history)
+- **Owning document:** [DATA_MODEL.md](../../docs/DATA_MODEL.md#migrations-and-version-history)
 - **Must precede:** Before persistent-data workflows and hosted migration/permission integration tests.
 ~~~
 DATA_55e3e1c7_END
@@ -439,7 +439,7 @@ DATA_4df5a3df_START
 - **Outstanding item:** Compose the selected Supabase libraries and implement registration, confirmation, recovery, MFA, live-session/current-access checks, and administrative audit behaviour. Resolve OI-003 and OI-004 before declaring the affected workflows complete.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#protected-operation-boundary)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#protected-operation-boundary)
 - **Must precede:** Before authentication/access workflows are complete and before their security acceptance checks; partial implementation can proceed.
 ~~~
 DATA_4df5a3df_END
@@ -456,7 +456,7 @@ DATA_678eb6ce_START
 - **Outstanding item:** Implement upload bookkeeping, private Storage access, authenticated file/range delivery, video/caption/transcript associations, and safe Markdown/link/media rendering under the approved contracts.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#private-file-delivery)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#private-file-delivery)
 - **Must precede:** Before real document/media use and file-access or playback acceptance testing.
 ~~~
 DATA_678eb6ce_END
@@ -473,7 +473,7 @@ DATA_0a216290_START
 - **Outstanding item:** Implement the approved interfaces, executable payload schemas, review/version guards, grading and attempt rules, progress, completion, and derived-badge behaviour through their shared rule owners.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#course-authoring-and-review)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#course-authoring-and-review)
 - **Must precede:** Before the relevant role workflows, publication, and learning acceptance tests.
 ~~~
 DATA_0a216290_END
@@ -490,7 +490,7 @@ DATA_10a0ce84_START
 - **Outstanding item:** Implement evidence preparation, graph schemas and validation, relational serialisation, preview/acceptance, catalogue-conflict handling, revisions/moderation, and equivalent diagram/list views.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#learning-path-graph-contract-version-1)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#learning-path-graph-contract-version-1)
 - **Must precede:** Before recommendation and saved-path workflow acceptance testing.
 ~~~
 DATA_10a0ce84_END
@@ -507,7 +507,7 @@ DATA_0f5360e4_START
 - **Outstanding item:** Configure persisted job delivery and implement the approved worker lanes, claims, renewal, deadlines, retries, restart recovery, status delivery, and stale-result protection.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits)
 - **Must precede:** Before queued-processing and recovery acceptance tests.
 ~~~
 DATA_0f5360e4_END
@@ -524,7 +524,7 @@ DATA_a12bce2d_START
 - **Outstanding item:** Configure the selected parser/OCR integration, English language data and PDF assets, limits, cancellation/resource controls, source references, and extraction confirmation.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#import-limits-and-extraction-review)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#import-limits-and-extraction-review)
 - **Must precede:** Before representative import testing and real imported-source authoring.
 ~~~
 DATA_a12bce2d_END
@@ -541,7 +541,7 @@ DATA_411175b0_START
 - **Outstanding item:** Implement the selected Responses integration, complete-request token counting, output bounds, disabled automatic paid retries, exact reservations/rounding, phase ceilings, actual/unresolved usage reconciliation, and clearly labelled mocks/replays.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement)
 - **Must precede:** Before any paid AI generation; coordinate database precision with OI-014 and live verification with OI-027.
 ~~~
 DATA_411175b0_END
@@ -558,7 +558,7 @@ DATA_0b8582e6_START
 - **Outstanding item:** Document and configure application/worker launch, secure transport and callbacks, hosted targets, isolated fixture/seed setup, and safe configuration handling without committing credentials.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
+- **Owning document:** [TECH_STACK.md](../../docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted end-to-end testing and demonstration rehearsal.
 ~~~
 DATA_0b8582e6_END
@@ -575,7 +575,7 @@ DATA_202175ca_START
 - **Outstanding item:** Verify actual connectivity, target separation, schema readiness, provider versions/configuration, billing plans, and available free allocations. Historical project observations do not establish current readiness.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [TECH_STACK.md](docs/TECH_STACK.md#approved-supabase-environments)
+- **Owning document:** [TECH_STACK.md](../../docs/TECH_STACK.md#approved-supabase-environments)
 - **Must precede:** Before hosted integration tests or service use that could incur cost; OI-006 governs any additional paid service.
 ~~~
 DATA_202175ca_END
@@ -592,7 +592,7 @@ DATA_62a3b857_START
 - **Outstanding item:** Run and record applicable lint/type/build checks, critical valid/invalid/concurrent tests, complete role journeys, setup reproduction, and history/recovery checks required by NFR-MAINT-01 through NFR-MAINT-03.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#maintainability-and-code-readability)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#maintainability-and-code-readability)
 - **Must precede:** Before technical acceptance and demonstration readiness claims.
 ~~~
 DATA_62a3b857_END
@@ -609,7 +609,7 @@ DATA_780c1a9c_START
 - **Outstanding item:** Verify readable, scanned, and mixed PDFs, DOCX/PPTX, source references, unreadable/over-limit cases, cancellation, and resource/deadline behaviour using representative fixtures.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#course-authoring-and-imports)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#course-authoring-and-imports)
 - **Must precede:** Before supported-import acceptance is marked passed; measurement conditions follow OI-005.
 ~~~
 DATA_780c1a9c_END
@@ -626,7 +626,7 @@ DATA_1193881b_START
 - **Outstanding item:** Verify private-video playback and seeking, captions/transcripts/visual descriptions, safe Markdown rendering, and authorised file delivery in the reference browsers.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#private-video-lessons)
+- **Owning document:** [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#private-video-lessons)
 - **Must precede:** Before media/rendering acceptance and use of the prepared demonstration material.
 ~~~
 DATA_1193881b_END
@@ -643,7 +643,7 @@ DATA_910702f3_START
 - **Outstanding item:** Obtain successful live evidence for each AI workflow within the approved controls. Record the actual model, applicable pricing basis, usage/charges, output quality, refusals/incomplete outcomes, and reconciliation; use the agreed interpretation/rubric.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#acceptance-evidence)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#acceptance-evidence)
 - **Must precede:** After spending enforcement and required inputs are ready; before AI integration acceptance and demonstration rehearsal.
 ~~~
 DATA_910702f3_END
@@ -660,7 +660,7 @@ DATA_5e2056e1_START
 - **Outstanding item:** Measure core pages/operations, recommendations including queue wait, authoring deadlines, failures, and timeouts against the agreed reference workload. Record failures and resource behaviour rather than assuming targets pass.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#performance-and-budget)
 - **Must precede:** After OI-005; before performance acceptance or performance claims.
 ~~~
 DATA_5e2056e1_END
@@ -677,7 +677,7 @@ DATA_b1485673_START
 - **Outstanding item:** Run automated and manual keyboard/screen-reader checks of complete workflows, equivalent path lists, instructional media, and agreed mobile layouts against the applicable accessibility criteria.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#usability-and-accessibility)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#usability-and-accessibility)
 - **Must precede:** After OI-005; before accessibility/mobile acceptance claims.
 ~~~
 DATA_b1485673_END
@@ -694,7 +694,7 @@ DATA_21f9c082_START
 - **Outstanding item:** Collect and record feedback only for the examples and versions actually reviewed, using the agreed rubric and stating coverage. Professor-role functional tests do not establish independent academic endorsement.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#acceptance-evidence)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#acceptance-evidence)
 - **Must precede:** After OI-001, OI-002, and OI-007 as applicable; before faculty-validation or educational findings are reported.
 ~~~
 DATA_21f9c082_END
@@ -711,7 +711,7 @@ DATA_81180259_START
 - **Outstanding item:** Conduct the specified independent student tasks with actual participants and record results against NFR-UX-02; report unavailable participants or missing results as unverified.
 - **Status:** Pending
 - **Responsible:** Unassigned
-- **Owning document:** [REQUIREMENTS.md](docs/REQUIREMENTS.md#usability-and-accessibility)
+- **Owning document:** [REQUIREMENTS.md](../../docs/REQUIREMENTS.md#usability-and-accessibility)
 - **Must precede:** After participation arrangements and test conditions; before usability acceptance or research conclusions.
 ~~~
 DATA_81180259_END
@@ -728,7 +728,7 @@ DATA_a542b315_START
 - **Outstanding item:** Agree retention duration, access, and permanent-erasure procedures for after evaluation. The already-approved prototype preservation policy remains authoritative; deferral does not authorise an automatic purge.
 - **Status:** Deferred
 - **Responsible:** Unassigned
-- **Owning document:** [DATA_MODEL.md](docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype)
+- **Owning document:** [DATA_MODEL.md](../../docs/DATA_MODEL.md#deletion-and-retention-during-the-prototype)
 - **Must precede:** Before post-evaluation disposal or any change to the approved retention policy; not a blanket prerequisite for prototype development.
 ~~~
 DATA_a542b315_END
@@ -745,7 +745,7 @@ DATA_0930c135_START
 - **Outstanding item:** Consider production deployment, service guarantees, backup/RPO/RTO commitments, and scaling only in a separately authorised scope. This entry does not promise a future production release.
 - **Status:** Deferred
 - **Responsible:** Unassigned
-- **Owning document:** [GOALS.md](GOALS.md#non-goals)
+- **Owning document:** [GOALS.md](../../GOALS.md#non-goals)
 - **Must precede:** Before a separately authorised production/service commitment; not required for the November 26, 2026 prototype.
 ~~~
 DATA_0930c135_END
@@ -758,9 +758,9 @@ DATA_00824dd6_START
 ~~~text
 **Milestone:** Each role can securely access its part of the application.
 
-- [ ] Development and isolated test environments are reproducible; automated checks run. ([Tooling](OPEN_ITEMS.md#oi-013), [setup](OPEN_ITEMS.md#oi-022), [hosted readiness](OPEN_ITEMS.md#oi-023))
-- [ ] Initial database records and role/ownership protections work. ([Database](OPEN_ITEMS.md#oi-014))
-- [ ] Registration, approval, sign-in, recovery, administrator MFA, and profile management work. ([Accounts](OPEN_ITEMS.md#oi-015))
+- [ ] Development and isolated test environments are reproducible; automated checks run. ([Tooling](../../OPEN_ITEMS.md#oi-013), [setup](../../OPEN_ITEMS.md#oi-022), [hosted readiness](../../OPEN_ITEMS.md#oi-023))
+- [ ] Initial database records and role/ownership protections work. ([Database](../../OPEN_ITEMS.md#oi-014))
+- [ ] Registration, approval, sign-in, recovery, administrator MFA, and profile management work. ([Accounts](../../OPEN_ITEMS.md#oi-015))
 ~~~
 DATA_00824dd6_END
 
@@ -772,9 +772,9 @@ DATA_9dbd763c_START
 ~~~text
 **Milestone:** A professor publishes a text course; a student studies, passes, and earns a badge.
 
-- [ ] Course authoring, review, publication, revisions, and administrator moderation work. ([Authoring](OPEN_ITEMS.md#oi-017))
-- [ ] Diagnostics and course assessments produce correctly graded results. ([Assessments](OPEN_ITEMS.md#oi-017))
-- [ ] Enrollment, saved courses, progress views, prerequisites, completion, and badges work without losing history. ([Learning](OPEN_ITEMS.md#oi-017))
+- [ ] Course authoring, review, publication, revisions, and administrator moderation work. ([Authoring](../../OPEN_ITEMS.md#oi-017))
+- [ ] Diagnostics and course assessments produce correctly graded results. ([Assessments](../../OPEN_ITEMS.md#oi-017))
+- [ ] Enrollment, saved courses, progress views, prerequisites, completion, and badges work without losing history. ([Learning](../../OPEN_ITEMS.md#oi-017))
 ~~~
 DATA_9dbd763c_END
 
@@ -786,9 +786,9 @@ DATA_11c70200_START
 ~~~text
 **Milestone:** Professors can use private video and imported documents with recoverable processing.
 
-- [ ] Private video playback, seeking, captions/transcripts, and safe lesson rendering work. ([Assets](OPEN_ITEMS.md#oi-016), [media evidence](OPEN_ITEMS.md#oi-026))
-- [ ] Background jobs show progress and recover safely from failures and restarts. ([Worker](OPEN_ITEMS.md#oi-019))
-- [ ] Readable, scanned, and mixed PDFs, DOCX, and PPTX support extraction and professor review. ([Imports](OPEN_ITEMS.md#oi-020), [import evidence](OPEN_ITEMS.md#oi-025))
+- [ ] Private video playback, seeking, captions/transcripts, and safe lesson rendering work. ([Assets](../../OPEN_ITEMS.md#oi-016), [media evidence](../../OPEN_ITEMS.md#oi-026))
+- [ ] Background jobs show progress and recover safely from failures and restarts. ([Worker](../../OPEN_ITEMS.md#oi-019))
+- [ ] Readable, scanned, and mixed PDFs, DOCX, and PPTX support extraction and professor review. ([Imports](../../OPEN_ITEMS.md#oi-020), [import evidence](../../OPEN_ITEMS.md#oi-025))
 ~~~
 DATA_11c70200_END
 
@@ -800,10 +800,10 @@ DATA_56a0e5a8_START
 ~~~text
 **Milestone:** Students receive explained recommendations and can accept, follow, and revise saved paths.
 
-- [ ] Spending controls protect the $5 allocation before any paid generation. ([AI controls](OPEN_ITEMS.md#oi-021))
-- [ ] AI course drafting, assessment drafting, and recommendations work with controlled live evidence. ([Live AI](OPEN_ITEMS.md#oi-027))
-- [ ] Validated paths support preview, explicit acceptance, revisions, deletion, and equivalent diagram/list views. ([Paths](OPEN_ITEMS.md#oi-018))
-- [ ] All twelve specialisations have usable, reviewed example paths. ([Content](OPEN_ITEMS.md#oi-009), [journey evidence](OPEN_ITEMS.md#oi-024))
+- [ ] Spending controls protect the $5 allocation before any paid generation. ([AI controls](../../OPEN_ITEMS.md#oi-021))
+- [ ] AI course drafting, assessment drafting, and recommendations work with controlled live evidence. ([Live AI](../../OPEN_ITEMS.md#oi-027))
+- [ ] Validated paths support preview, explicit acceptance, revisions, deletion, and equivalent diagram/list views. ([Paths](../../OPEN_ITEMS.md#oi-018))
+- [ ] All twelve specialisations have usable, reviewed example paths. ([Content](../../OPEN_ITEMS.md#oi-009), [journey evidence](../../OPEN_ITEMS.md#oi-024))
 ~~~
 DATA_56a0e5a8_END
 
@@ -815,10 +815,10 @@ DATA_3f01a6bc_START
 ~~~text
 **Milestone:** The integrated prototype is checked, evaluated, and rehearsed.
 
-- [ ] All role journeys and critical security, grading, history, and recovery checks pass. ([Technical evidence](OPEN_ITEMS.md#oi-024))
-- [ ] Performance, accessibility, and mobile checks are recorded. ([Performance](OPEN_ITEMS.md#oi-028), [accessibility](OPEN_ITEMS.md#oi-029))
-- [ ] Actual faculty feedback and usability results from ten students are recorded. ([Faculty](OPEN_ITEMS.md#oi-030), [students](OPEN_ITEMS.md#oi-031))
-- [ ] Setup and demonstration are rehearsed, with limitations and remaining AI allowance documented. ([Setup](OPEN_ITEMS.md#oi-022), [live AI evidence](OPEN_ITEMS.md#oi-027))
+- [ ] All role journeys and critical security, grading, history, and recovery checks pass. ([Technical evidence](../../OPEN_ITEMS.md#oi-024))
+- [ ] Performance, accessibility, and mobile checks are recorded. ([Performance](../../OPEN_ITEMS.md#oi-028), [accessibility](../../OPEN_ITEMS.md#oi-029))
+- [ ] Actual faculty feedback and usability results from ten students are recorded. ([Faculty](../../OPEN_ITEMS.md#oi-030), [students](../../OPEN_ITEMS.md#oi-031))
+- [ ] Setup and demonstration are rehearsed, with limitations and remaining AI allowance documented. ([Setup](../../OPEN_ITEMS.md#oi-022), [live AI evidence](../../OPEN_ITEMS.md#oi-027))
 ~~~
 DATA_3f01a6bc_END
 
@@ -828,11 +828,11 @@ DATA_3f01a6bc_END
 
 DATA_77ac3cfd_START
 ~~~text
-- Resolve [early decisions and inputs](OPEN_ITEMS.md#register) before their affected milestones; independent work can continue.
-- Prepare and review lessons, diagnostics, assessment policies, and questions alongside development. ([Content inputs](OPEN_ITEMS.md#oi-009))
-- Arrange faculty review and ten student participants early. ([Faculty arrangements](OPEN_ITEMS.md#oi-007), [student arrangements](OPEN_ITEMS.md#oi-008))
+- Resolve [early decisions and inputs](../../OPEN_ITEMS.md#register) before their affected milestones; independent work can continue.
+- Prepare and review lessons, diagnostics, assessment policies, and questions alongside development. ([Content inputs](../../OPEN_ITEMS.md#oi-009))
+- Arrange faculty review and ten student participants early. ([Faculty arrangements](../../OPEN_ITEMS.md#oi-007), [student arrangements](../../OPEN_ITEMS.md#oi-008))
 
-Verify each increment as it is built. File/worker support is needed for AI authoring; independent path validation and spending work can start earlier. Report technical completion, demonstration readiness, and educational evaluation separately under [GOALS.md](GOALS.md#meaning-of-completion).
+Verify each increment as it is built. File/worker support is needed for AI authoring; independent path validation and spending work can start earlier. Report technical completion, demonstration readiness, and educational evaluation separately under [GOALS.md](../../GOALS.md#meaning-of-completion).
 ~~~
 DATA_77ac3cfd_END
 
@@ -846,9 +846,9 @@ eCSkwela uses Next.js for its frontend and backend, with React, TypeScript, and 
 
 The selected integrations are officeParser/Tesseract.js for document processing, Zod for runtime schemas, and the OpenAI TypeScript SDK with the Responses API and `gpt-6-luna`. Markdown editor/preview and React Flow/Dagre are the approved lesson and diagram choices. Vitest, Playwright, and axe are the selected verification tools; their selection is not a test result.
 
-This file owns technology selections and their rationale. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component boundaries and business-rule ownership. [GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria. [DATA_MODEL.md](DATA_MODEL.md) owns entity definitions and migrations; [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed interfaces and workflows.
+This file owns technology selections and their rationale. [ARCHITECTURE.md](../../ARCHITECTURE.md) owns component boundaries and business-rule ownership. [GOALS.md](../../GOALS.md) and [REQUIREMENTS.md](../../docs/REQUIREMENTS.md) own scope and acceptance criteria. [DATA_MODEL.md](../../docs/DATA_MODEL.md) owns entity definitions and migrations; [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) owns detailed interfaces and workflows.
 
-The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves architectural decision history, alternatives, and consequences. This file records the current technology inventory and concise reasons for its fit; it does not independently redefine the historical decisions or workflow policies.
+The [ADR index](../../ARCHITECTURE.md#architectural-decision-records) preserves architectural decision history, alternatives, and consequences. This file records the current technology inventory and concise reasons for its fit; it does not independently redefine the historical decisions or workflow policies.
 ~~~
 DATA_4951faab_END
 
@@ -870,7 +870,7 @@ DATA_3e63da0d_START
 | Document extraction | officeParser | Initial extraction choice for text-readable PDF, DOCX, and PPTX, including available source references and processing warnings. Actual supported-format acceptance requires representative-file tests. |
 | OCR | Tesseract.js through officeParser | Initial OCR choice for the required scanned and mixed-content PDFs. Required PDF handling, language data, and OCR assets must be configured and verified with sample files. |
 | Runtime schema validation | Zod | Defines reusable schemas for untrusted API inputs and generated JSON. Catalogue checks, prerequisite rules, and cycle detection remain shared backend business rules. |
-| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](../OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
+| Relational database | Supabase Postgres | Stores structured records and supports the approved relationships, access restrictions, uniqueness, and atomic changes. DATA_MODEL.md defines the logical schema; [OI-014](../../OPEN_ITEMS.md#oi-014) tracks its executable implementation. |
 | Identity service | Supabase Auth | Provides email confirmation, password recovery, sessions, and administrator TOTP MFA. Application approval, account status, roles, and ownership remain backend-controlled decisions. SYSTEM_DESIGN.md defines current access and live-session checks. |
 | Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
@@ -892,7 +892,7 @@ DATA_3e63da0d_START
 
 Next.js backend operations and the Node.js/TypeScript worker use the component owners in `ARCHITECTURE.md`. Supabase Queues supplies persisted job delivery. Work claiming, visibility timeouts, retry bounds, and duplicate-work protection belong in `SYSTEM_DESIGN.md`; queue delivery does not replace the application job record or its ownership checks.
 
-The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
+The selections above are approved design choices. Package presence and advertised library capabilities do not establish runtime correctness or acceptance. [OPEN_ITEMS.md](../../OPEN_ITEMS.md) tracks package/configuration implementation and the required evidence.
 ~~~
 DATA_3e63da0d_END
 
@@ -902,9 +902,9 @@ DATA_3e63da0d_END
 
 DATA_569a8b56_START
 ~~~text
-The approved 2026-11-16 pricing snapshot recorded Standard short-context text rates for `gpt-6-luna` of $0.10 per million input tokens and $0.50 per million output tokens, with a short-context boundary of 272K input tokens. That boundary is not an application input cap. The [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) is the reference for applicable cached-input, cache-write, context, and processing-mode rates. This reconciliation does not refresh that historical snapshot or establish current live pricing; future pricing/usage evidence is tracked in [OI-027](../OPEN_ITEMS.md#oi-027).
+The approved 2026-11-16 pricing snapshot recorded Standard short-context text rates for `gpt-6-luna` of $0.10 per million input tokens and $0.50 per million output tokens, with a short-context boundary of 272K input tokens. That boundary is not an application input cap. The [OpenAI pricing documentation](https://developers.openai.com/api/docs/pricing) is the reference for applicable cached-input, cache-write, context, and processing-mode rates. This reconciliation does not refresh that historical snapshot or establish current live pricing; future pricing/usage evidence is tracked in [OI-027](../../OPEN_ITEMS.md#oi-027).
 
-[SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#ai-request-bounds) owns the approved request mode and token bounds; its [spending contract](SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns phase ceilings, reservations, retries, reconciliation, and the governing $5 allocation. [DATA_MODEL.md](DATA_MODEL.md#sources-processing-spending-and-audit) owns the spending records and exact numeric representation. Model or price changes require a valid updated cost basis before paid work; implementation and live evidence are tracked in OPEN_ITEMS.md.
+[SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#ai-request-bounds) owns the approved request mode and token bounds; its [spending contract](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns phase ceilings, reservations, retries, reconciliation, and the governing $5 allocation. [DATA_MODEL.md](../../docs/DATA_MODEL.md#sources-processing-spending-and-audit) owns the spending records and exact numeric representation. Model or price changes require a valid updated cost basis before paid work; implementation and live evidence are tracked in OPEN_ITEMS.md.
 
 Structured outputs constrain the response shape. The application still handles refusals, incomplete responses, and API errors and validates catalogue and prerequisite rules. Grading, completion, publication, and path acceptance retain their existing owners and review requirements.
 ~~~
@@ -916,7 +916,7 @@ DATA_569a8b56_END
 
 DATA_cfc438af_START
 ~~~text
-These declarations were read from [package.json](../package.json) on 2026-11-16. The application selections above are approved; this inventory does not independently approve every installed package or its eventual role. Exact dependency resolution remains in [package-lock.json](../package-lock.json).
+These declarations were read from [package.json](../../package.json) on 2026-11-16. The application selections above are approved; this inventory does not independently approve every installed package or its eventual role. Exact dependency resolution remains in [package-lock.json](../../package-lock.json).
 
 | Packages | Declared version |
 | --- | --- |
@@ -930,7 +930,7 @@ These declarations were read from [package.json](../package.json) on 2026-11-16.
 | `eslint` | `^9` |
 | `eslint-config-next` | `16.4.6` |
 
-The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](../OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
+The repository currently has Supabase browser and server clients and a session-refresh proxy using `@supabase/ssr`. The approved library responsibilities are listed above; [OI-015](../../OPEN_ITEMS.md#oi-015) tracks their composition. The package inventory is not evidence that approval checks, MFA enforcement, database policies, or file permissions have been implemented.
 
 The observed local runtime was Node.js `24.22.1` with npm `11.19.1`. These observations establish the starting environment, not a compatibility or performance result. Exact hardware, operating system, network, browser versions, and measurements must accompany later verification evidence.
 
@@ -961,7 +961,7 @@ DATA_ace94628_END
 
 DATA_e6d77607_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Current tool choices and historical observations above remain the approved baseline, not evidence of completed integrations.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. Current tool choices and historical observations above remain the approved baseline, not evidence of completed integrations.
 ~~~
 DATA_e6d77607_END
 
@@ -993,7 +993,7 @@ DATA_5a9a8d57_END
 
 DATA_b6f17a27_START
 ~~~text
-Run from the repository root using [TECH_STACK.md's toolchain](../TECH_STACK.md). Restore lockfile dependencies with `npm ci` during authorised setup.
+Run from the repository root using [TECH_STACK.md's toolchain](../../docs/TECH_STACK.md). Restore lockfile dependencies with `npm ci` during authorised setup.
 
 ```sh
 npm run lint
@@ -1055,12 +1055,12 @@ DATA_0e5cffc1_END
 
 DATA_55966c78_START
 ~~~text
-- Use hosted `eCSkwela-test` from [TECH_STACK.md](../TECH_STACK.md#approved-supabase-environments) under [ADR-010](../adr/ADR-010-hosted-isolated-test-project.md). Do not start a local Supabase/Docker stack.
-- Refuse hosted tests or cleanup unless the configured reference matches that target. Follow [migration and fixture rules](../DATA_MODEL.md#migrations-and-version-history); discover remote-target flags through installed CLI help.
+- Use hosted `eCSkwela-test` from [TECH_STACK.md](../../docs/TECH_STACK.md#approved-supabase-environments) under [ADR-010](../../docs/adr/ADR-010-hosted-isolated-test-project.md). Do not start a local Supabase/Docker stack.
+- Refuse hosted tests or cleanup unless the configured reference matches that target. Follow [migration and fixture rules](../../docs/DATA_MODEL.md#migrations-and-version-history); discover remote-target flags through installed CLI help.
 - Separate test credentials, Auth users, Storage, and Queues. Include different owners, restricted accounts, and administrator sessions both with and without MFA. Prove access rules using ordinary clients; use privileged clients only for fixture setup and inspection.
 - Isolate fixtures by run and clean up only that run's records. Destructive resets need task authorisation and target verification; preserve demonstration data and the real spending ledger.
 - Keep credentials and session state out of Git; inspect logs, traces, and screenshots for private data before sharing.
-- Mock AI in routine suites. Live checks follow the [spending and test arrangement](../SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) and [ADR-009](../adr/ADR-009-shared-ai-spending-ledger.md); fixture budgets grant no spending permission.
+- Mock AI in routine suites. Live checks follow the [spending and test arrangement](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) and [ADR-009](../../docs/adr/ADR-009-shared-ai-spending-ledger.md); fixture budgets grant no spending permission.
 ~~~
 DATA_55966c78_END
 
@@ -1177,7 +1177,7 @@ export function parseCourseReference(input: unknown): CourseReference {
 }
 ```
 
-The backend must also verify course/version membership, eligibility, and access. Map parsing failures through [SYSTEM_DESIGN.md's error contract](../SYSTEM_DESIGN.md#error-responses-and-recovery). Keep its JSON field names.
+The backend must also verify course/version membership, eligibility, and access. Map parsing failures through [SYSTEM_DESIGN.md's error contract](../../docs/SYSTEM_DESIGN.md#error-responses-and-recovery). Keep its JSON field names.
 ~~~
 DATA_8fac09ae_END
 

@@ -2,6 +2,8 @@
 
 Mode: new (resumed unfinished bootstrap). The user explicitly selected routing choice 1, Create planning setup, on 2026-11-17 after reviewing the completed synthesis and conflict report. The four approved planning files now exist; the original staging-only directory was not treated as an existing scaffold to merge.
 
+This synthesis and its source hashes record the November 17, 2026 ingestion. By the `17f8908` checkout audit, 11 of the 22 source files had changed. The staged November 26 demonstration target predates the November 27 target recorded in the owning requirements. Link destinations in the requirements, context, and constraint excerpts were later rebased from their attributed documents. Use the owning documents for current scope and constraints and the project state and open-items register for delivery evidence. [Owning requirements](../../docs/REQUIREMENTS.md) · [Project state](../STATE.md) · [Open items](../../OPEN_ITEMS.md)
+
 ## Inputs and freshness
 
 - Approved set: 22 documents; ADR 10, SPEC 3, PRD 2, DOC 7, UNKNOWN 0.
@@ -16,7 +18,7 @@ Mode: new (resumed unfinished bootstrap). The user explicitly selected routing c
 - Requirements: 73 entries in [requirements.md](requirements.md): 56 formal requirements (42 FR, 14 NFR) plus 17 product-context entries from GOALS.md and REQUIREMENTS.md. Every original formal description, verification method, and GIVEN/WHEN/THEN acceptance criterion is preserved. The product context retains all 23 user stories, three role definitions, twelve specialisations, scope, outcomes, completion/evidence rules, and non-goals; supplemental entries do not invent criteria.
 - Constraints: 46 owning-section entries in [constraints.md](constraints.md): {'protocol': 19, 'nfr': 11, 'schema': 11, 'api-contract': 5}. Nested tables and sections preserve exact schema records, workflow/graph contracts, validation, limits, timing, version guards, retention and spending rules.
 - Context: 69 attributed topics in [context.md](context.md) from seven DOC sources, including all 33 OPEN_ITEMS entries with status, responsibility and affected milestone, provisional root milestones, approved technologies and dated observations, and all four standards.
-- Original quoted content is wrapped as data with unique markers; relative references inside literal excerpts retain their source-document base.
+- Quoted content is wrapped as data with unique markers and each excerpt identifies its original source.
 
 Formal requirement IDs: FR-AUTH-01, FR-AUTH-02, FR-AUTH-03, FR-AUTH-04, FR-AUTH-05, FR-AUTH-06, FR-ROLE-01, FR-ROLE-02, FR-ROLE-03, FR-ROLE-04, FR-PROFILE-01, FR-PROFILE-02, FR-DIAG-01, FR-DIAG-02, FR-DIAG-03, FR-COURSE-01, FR-COURSE-02, FR-COURSE-03, FR-COURSE-04, FR-COURSE-05, FR-COURSE-06, FR-COURSE-07, FR-ASSESS-01, FR-ASSESS-02, FR-ASSESS-03, FR-ASSESS-04, FR-LEARN-01, FR-LEARN-02, FR-LEARN-03, FR-LEARN-04, FR-LEARN-05, FR-LEARN-06, FR-PATH-01, FR-PATH-02, FR-PATH-03, FR-PATH-04, FR-PATH-05, FR-PATH-06, FR-PATH-07, FR-PATH-08, FR-DEMO-01, FR-DEMO-02, NFR-SEC-01, NFR-SEC-02, NFR-SEC-03, NFR-SEC-04, NFR-SEC-05, NFR-PERF-01, NFR-PERF-02, NFR-PERF-03, NFR-PERF-04, NFR-UX-01, NFR-UX-02, NFR-MAINT-01, NFR-MAINT-02, NFR-MAINT-03.
 

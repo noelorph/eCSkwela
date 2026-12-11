@@ -1,12 +1,13 @@
 import "server-only";
 import { createAdminClient } from "@supabase/server/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPublicSupabaseUrl } from "@/src/config/env";
+import { getPrivateSupabaseCredentials } from "@/src/config/env.server";
 import type { Database } from "./database.types";
 
 function getPrivilegedStorageConfig(): { url: string; key: string } {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serverUrl = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  const url = getPublicSupabaseUrl();
+  const { url: serverUrl, key } = getPrivateSupabaseCredentials();
   if (!url || !serverUrl || url.replace(/\/$/, "") !== serverUrl.replace(/\/$/, "") ||
     !key || !/^sb_secret_[\w-]+$/.test(key)) {
     throw new Error("Private Storage credentials are missing or invalid.");

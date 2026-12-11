@@ -1,11 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { GET as getImport } from "@/src/app/api/authoring/jobs/[jobId]/route";
 import { GET as getLatestImport } from "@/src/app/api/authoring/jobs/route";
 import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { cancelCourseImport } from "../actions/cancel-course-import";
 import { retryCourseImport } from "../actions/retry-course-import";
+import { startCourseImport } from "../actions/start-course-import";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/features/accounts/access/queries/read-current-access.server", () => ({ readCurrentAccess: vi.fn() }));
@@ -41,7 +43,7 @@ function databaseRequests() {
 }
 
 function latestImportRequest(): Request {
-  return new Request(`http://localhost/api/authoring/jobs?draftId=${draftId}`);
+  return new Request(`http://localhost${API_PATHS.AUTHORING.LATEST_JOB(draftId)}`);
 }
 
 test("NFR-MAINT-03 an exact retry forwards the same request key and prior job", async () => {
@@ -59,6 +61,16 @@ test("NFR-MAINT-03 an exact retry forwards the same request key and prior job", 
     .toEqual([startRequest, startRequest]);
 });
 
+test("NFR-PERF-03 a full extraction queue returns a retryable admission message", async () => {
+  fetchDatabase.mockImplementation(async () => Response.json({ code: "PT429", message: "Extraction queue is full" },
+    { status: 429 }));
+  const input = { draftId, draftRevision: 4, fileId, requestKey };
+  const expected = { status: "error", code: "QUEUE_FULL", message: expect.stringContaining("Try again") };
+
+  expect(await startCourseImport(input)).toMatchObject(expected);
+  expect(await retryCourseImport({ ...input, jobId })).toMatchObject(expected);
+});
+
 test("NFR-MAINT-03 cancellation and polling return the saved review when extraction already finished", async () => {
   const job = {
     id: jobId, state: "succeeded", failure_code: null, source_file_id: fileId,
@@ -69,6 +81,7 @@ test("NFR-MAINT-03 cancellation and polling return the saved review when extract
     id: runId, job_id: jobId, source_file_id: fileId, extractor_version: "fixture-parser",
     outcome: "succeeded", warnings: [], started_at: "2026-11-24T00:00:01Z",
     finished_at: "2026-11-24T00:00:30Z", review_revision: 0, corrected_text: {},
+    original_filename: "Handout.pdf", media_type: "application/pdf", additions: [],
     confirmed_revision: null, confirmed_by: null, confirmed_at: null,
     segments: [{
       id: "00c7327d-d638-440f-9574-a319cc6a608e", position: 1, text: "Imported lesson",
@@ -85,7 +98,7 @@ test("NFR-MAINT-03 cancellation and polling return the saved review when extract
     status: "updated",
     import: { job: { id: jobId, state: "succeeded" }, review: { id: runId, segments: [{ page_number: 2 }] } },
   });
-  const response = await getImport(new Request(`http://localhost/api/authoring/jobs/${jobId}`), {
+  const response = await getImport(new Request(`http://localhost${API_PATHS.AUTHORING.JOB(jobId)}`), {
     params: Promise.resolve({ jobId }),
   });
   expect(response.status).toBe(200);

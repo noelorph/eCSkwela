@@ -34,14 +34,15 @@ async function ApplicationList({ query }: { query: PageProps<"/admin/application
   const parsedPage = typeof page === "string" && /^\d{1,7}$/.test(page) ? Number(page) : 1;
   const currentPage = Math.max(1, parsedPage);
   const decidedId = z.uuid().safeParse(decided);
-  let decision: "pending" | "approved" | "rejected" | undefined;
+  let decision: { id: string; status: "approved" | "rejected" } | undefined;
   let applications: Awaited<ReturnType<typeof loadReviewApplications>>;
   try {
     applications = await loadReviewApplications(current.access, { offset: (currentPage - 1) * PAGE_SIZE });
     if (applications && decidedId.success) {
       const recorded = await loadReviewApplications(current.access, { applicationId: decidedId.data });
-      if (recorded) decision = recorded[0]?.status;
-      else applications = null;
+      if (!recorded) applications = null;
+      const status = recorded?.[0]?.status;
+      if (status === "approved" || status === "rejected") decision = { id: decidedId.data, status };
     }
   } catch {
     return <ApplicationsUnavailable />;

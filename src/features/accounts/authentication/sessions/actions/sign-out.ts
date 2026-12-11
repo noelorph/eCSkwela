@@ -6,11 +6,11 @@ import { revokeCurrentSession } from "../mutations/revoke-current-session.server
 
 const unconfirmedSignOut = "We could not confirm sign-out. Try again.";
 
-export async function signOut(): Promise<string> {
+export async function signOut(): Promise<{ message: string }> {
   try {
-    if (!await revokeCurrentSession()) return unconfirmedSignOut;
+    if (!await revokeCurrentSession()) return { message: unconfirmedSignOut };
   } catch {
-    return unconfirmedSignOut;
+    return { message: unconfirmedSignOut };
   }
   redirect(PATHS.AUTH.SIGN_IN);
 }

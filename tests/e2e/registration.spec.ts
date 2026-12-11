@@ -102,9 +102,8 @@ test("FR-AUTH-01 returns equivalent resend feedback and cookies across account s
         await resend.click();
         const response = await submitted;
         expect(response.status()).toBe(200);
-        await expect(main.getByRole("status")).toHaveText(
-          "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.",
-        );
+        const message = "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.";
+        await expect(page.getByRole("status").filter({ hasText: message })).toHaveText(message);
         await expect(main.getByText(/^Available in (?:[1-9]|[1-5]\d|60) seconds?\.$/)).toBeVisible();
         await expect(resend).toBeDisabled();
         const cookies = await response.headerValues("set-cookie");

@@ -1,7 +1,12 @@
 /* Profile settings, inside the role's app shell. */
 
 .workspace { display: grid; gap: var(--space-6); max-inline-size: 45rem; min-inline-size: 0; }
-.fallback { display: grid; gap: var(--space-6); max-inline-size: 45rem; margin-inline: auto; padding: var(--space-8) var(--space-4); }
+.fallback {
+  inline-size: 100%;
+  max-inline-size: calc(45rem + 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-4);
+}
 
 .notice,
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
@@ -9,30 +14,97 @@
 .notice [role="alert"] { color: var(--destructive); }
 .unsaved { color: var(--warning); font: var(--text-meta); }
 
-.personalInformation dl {
+.facts {
   display: grid;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--background);
 }
 
-.personalInformation dl > div {
+.facts > div {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
 }
 
-.personalInformation dl > div + div { border-block-start: 1px solid var(--border); }
+.facts > div + div { border-block-start: 1px solid var(--border); }
 
-.personalInformation dt {
+.facts dt {
   color: var(--subtle-foreground);
   font: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.personalInformation dd { font: var(--text-meta); overflow-wrap: anywhere; }
+.facts dd { font: var(--text-meta); overflow-wrap: anywhere; }
+
+/* Reserve room for wrapped email addresses in both the loaded panel and its placeholder. */
+.emailValue { min-block-size: 2lh; }
+
+@container panel (max-width: 20rem) {
+  .emailValue { min-block-size: 3lh; }
+}
 
 @media (min-width: 40rem) {
-  .personalInformation dl > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
+  .facts > div { grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
+}
+
+.nameValue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.summaryAction { justify-self: start; }
+.securityRow { align-items: center; grid-template-columns: 1fr auto; }
+.securityLabel { font: var(--text-meta); }
+.skeletonHeading { font: var(--text-title); }
+
+@media (max-width: 39.99rem) {
+  .workspace { --profile-action-width: 100%; }
+  .summaryAction { justify-self: stretch; }
+  .nameValue,
+  .securityRow { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+}
+
+.personalisation { display: grid; gap: var(--space-6); }
+.personalisationList { display: grid; gap: var(--space-3); }
+.personalisationList h3 { font: var(--text-title); }
+.personalisationEntries {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+.personalisationEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+}
+.personalisationEntry + .personalisationEntry { border-block-start: 1px solid var(--border); }
+.personalisationTopic { color: var(--subtle-foreground); font: var(--text-meta); }
+
+.personalisationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.personalisationIconAction {
+  flex: none;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+}
+.personalisationIconAction svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

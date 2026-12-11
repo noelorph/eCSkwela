@@ -51,7 +51,7 @@ The November 19 working-tree run used Node.js 24.22.1, npm 11.19.1, Playwright 1
 
 The default Turbopack build could not bind its internal port in this execution environment. The browser runs used a Webpack production build via a temporary Playwright configuration. The first hosted browser run exposed assertions that included Next.js's route announcer and a hidden cached route. Scoping the selectors to the active main region resolved those failures. Centering the controls before the 200% viewport measurement resolved a fractional-pixel intersection failure while preserving the full-visibility assertion.
 
-The final administrator rerun passed both the state and stale-decision browser tests after separating the approval and rejection controls on desktop and stacking them with a visible gap on narrow screens. The local [review captures](</private/tmp/ecskwela-phase01-review.PljUgI>) use disposable fixtures at 1280 and 320 CSS pixels.
+The final administrator rerun passed both the state and stale-decision browser tests after separating the approval and rejection controls on desktop and stacking them with a visible gap on narrow screens. Review captures used disposable fixtures at 1280 and 320 CSS pixels. The captures are unavailable at the recorded temporary location.
 
 ### Redesigned branch
 

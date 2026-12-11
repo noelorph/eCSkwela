@@ -13,7 +13,7 @@ eCSkwela is an AI-assisted learning-path recommendation system for computer scie
 Courses may use lessons from official university subjects, but eCSkwela awards supplementary course completion badges and no university academic credits. Learning performance comes from eCSkwela, excluding official university grades. In this prototype, demonstrated skills mean topic readiness evidenced by diagnostics and assessments; these results do not establish practical programming proficiency.
 
 - The users are students, professors, and administrators.
-- The demonstration target is November 27, 2026.
+- The original demonstration target was November 27, 2026.
 - The total OpenAI API testing and demonstration budget is $5.
 - OpenAI is the agreed AI provider. The architecture, technology stack, initial model, and application/hosted-service arrangement are approved in [ARCHITECTURE.md](../ARCHITECTURE.md) and [TECH_STACK.md](TECH_STACK.md). Implementation and acceptance evidence are separate from those decisions.
 - The project team prepares original demonstration lessons and diagnostic questions. Professor-role test accounts support functional testing. Actual faculty review is recorded separately.
@@ -262,16 +262,21 @@ Document processing **SHALL** extract usable text, apply OCR where needed, prese
 **Acceptance Criteria:**
 
 - GIVEN representative text-readable, scanned, and mixed-content PDFs, WHEN they are processed, THEN usable content and page references SHALL be available for review and extraction problems SHALL be identified.
-- GIVEN a course draft derived from an imported document, WHEN its professor reviews it, THEN the professor SHALL be able to inspect the original material and available source references and make corrections.
+- GIVEN an imported teaching file in a text-course draft, WHEN its professor opens **Upload and extract text**, THEN the professor SHALL be able to inspect the private original and review the extraction on one scrolling page grouped by source location. The professor SHALL be able to correct extracted text and supply missing text or figure explanations at their source locations in a partially readable file.
 
 #### FR-COURSE-05: AI-assisted course drafting
 
-The system **SHALL** validate structured source content, generate an editable text-course draft grounded in that content, and require professor review before assessment generation and publication.
+The system **SHALL** let the owning professor inspect and correct the worker's extraction before selecting **Generate draft**. That action opens a dialog where the professor explicitly confirms the material. The worker **SHALL** use the confirmed, validated material and source references to generate editable course details, text lessons and assessment questions together in one paid request, subject to the spending gate. The professor **SHALL** review lessons and assessment answer keys separately before explicit publication. [Approved Phase 4 scope](https://github.com/noelorph/eCSkwela/issues/8) · [Extraction review and confirmation](https://github.com/noelorph/eCSkwela/issues/14)
 
 **Acceptance Criteria:**
 
-- GIVEN successfully processed source content, WHEN course generation succeeds, THEN the validated result SHALL remain an editable draft available to its professor for review.
-- GIVEN invalid generated content or a generation failure, WHEN the result is handled, THEN it SHALL NOT be published and previously saved content SHALL remain available.
+- GIVEN a text-course draft with a saved lesson or assessment, WHEN its professor opens the extraction review, THEN **Generate draft** SHALL be disabled for the first release. The backend SHALL enforce the same restriction.
+- GIVEN usable extraction in a text-course draft without lessons or assessments, WHEN its professor selects **Generate draft**, THEN the dialog SHALL identify the source and any unresolved locations. **Cancel** SHALL return to the review with pending corrections intact. **Confirm and generate** SHALL save those corrections and confirm the resulting revision before generation can start.
+- GIVEN an extraction awaiting confirmation or a confirmation invalidated by a correction, WHEN a generation request reaches the backend without a current confirmation, THEN it SHALL be refused before a paid call.
+- GIVEN current confirmed source content, WHEN generation succeeds, THEN one paid request SHALL produce validated course details, lessons and assessment questions in the same editable draft for separate review.
+- GIVEN invalid or stale generated content or a generation failure, WHEN the result is handled, THEN the system SHALL preserve previously saved work and SHALL NOT publish the result.
+- GIVEN an owned text-course draft, WHEN the professor asks a free-text question or follow-up, THEN the assistant SHALL use that draft's authorised context. Reopening the draft SHALL restore its scoped conversation while the professor's access remains current.
+- GIVEN a targeted proposal for a lesson or question, WHEN the professor inspects it, THEN the assistant SHALL show the affected passage and proposed wording. **Dismiss** SHALL leave the draft unchanged. **Apply** SHALL update only the proposed target after the backend checks current access, ownership, draft revision and the proposed change. A stale proposal SHALL preserve newer work. Applied edits SHALL follow the review invalidation rules.
 
 #### FR-COURSE-06: Publication
 
@@ -306,12 +311,12 @@ Professors **SHALL** be able to manually author and edit assessments using multi
 
 #### FR-ASSESS-02: Text-course assessment generation
 
-The system **SHALL** allow assessment drafting from a reviewed text-course version. Generated questions **MUST** include answers, explanations, and lesson references for professor review before publication.
+The combined text-course generation in FR-COURSE-05 **SHALL** return editable assessment questions with answers, explanations, topic associations, and valid references to the draft lessons. The owning professor **SHALL** review the questions and answer keys separately from the lesson review before publication.
 
 **Acceptance Criteria:**
 
-- GIVEN a reviewed text-course version, WHEN assessment generation succeeds, THEN its professor SHALL be able to inspect and edit the draft questions, answers, explanations, and lesson references before confirming review.
-- GIVEN a text-course version awaiting lesson review, WHEN assessment generation is requested, THEN the request SHALL be refused until the professor reviews the lessons.
+- GIVEN a generated text-course draft, WHEN its professor opens the assessment review, THEN its professor SHALL be able to inspect and edit the draft questions, answers, explanations, topic associations, and lesson references before confirming that review.
+- GIVEN prior assessment review, WHEN the professor changes a relevant lesson or assessment field, THEN the affected assessment review SHALL be invalidated and SHALL be required again for publication.
 - GIVEN an unreviewed generated assessment, WHEN course publication is attempted, THEN that assessment SHALL NOT satisfy the publication condition.
 
 #### FR-ASSESS-03: Video-course assessments
@@ -396,6 +401,7 @@ After diagnostic completion, students **SHALL** be able to request a specialisat
 
 - GIVEN a completed diagnostic and available profile and course evidence, WHEN a recommendation is generated, THEN its explanation SHALL identify the relevant interests, distinguish claims from assessed results, and explain foundation or support courses.
 - GIVEN low results in a topic, WHEN an otherwise supported specialisation is considered, THEN those results SHALL guide readiness and support needs rather than automatically excluding that specialisation permanently.
+- GIVEN a displayed path revision, WHEN its student asks **Why this course?** or a free-text follow-up about that path, THEN the assistant SHALL ground its explanation in that revision and its authorised evidence. Reopening the owned path SHALL restore its scoped conversation for the student with current access. Student responses SHALL exclude protected assessment keys and other students' evidence. [Approved Phase 4 scope](https://github.com/noelorph/eCSkwela/issues/8)
 
 #### FR-PATH-02: Catalogue grounding
 
@@ -440,7 +446,8 @@ Students **SHALL** be able to request revised recommendations. Profile changes, 
 
 **Acceptance Criteria:**
 
-- GIVEN an accepted path and changed student evidence, WHEN a new recommendation is requested, THEN the earlier path SHALL remain unchanged until the student chooses and accepts a replacement.
+- GIVEN an accepted path and changed student evidence or a request for a different focus, WHEN a new recommendation is produced, THEN it SHALL remain a validated preview until the student explicitly accepts the replacement. The earlier path SHALL remain unchanged until acceptance.
+- GIVEN a conversation that surfaces a new preference, WHEN the student saves that preference or accepts a path preview, THEN each choice SHALL require its own explicit action.
 
 #### FR-PATH-07: Path deletion
 
@@ -595,6 +602,8 @@ The system **SHALL** target WCAG 2.2 Level AA across complete core workflows, in
 
 - GIVEN the implemented core workflows, WHEN they are checked against applicable Level A and AA criteria using automated and manual methods, THEN the checks SHALL pass; untested criteria SHALL remain identified as unverified.
 - GIVEN keyboard or screen-reader navigation, WHEN the student uses the path list, THEN they SHALL be able to identify courses, prerequisite status, and progress and open available course content without relying on the diagram or colour alone.
+- GIVEN an action result that can be shown temporarily, WHEN it appears, THEN the system SHALL announce it without moving focus, allow keyboard dismissal, and clear it after its display interval. The interval SHALL pause while the pointer or keyboard focus is inside the notification.
+- GIVEN a submission with invalid fields or a workflow that requires recovery, WHEN any temporary notification disappears, THEN field guidance and required recovery controls SHALL remain available in context.
 
 #### NFR-UX-02: Mobile use and task completion
 
@@ -605,6 +614,7 @@ Core screens **SHALL** support mobile layouts. In the planned usability evaluati
 **Acceptance Criteria:**
 
 - GIVEN the agreed mobile test layouts, WHEN core workflows are used, THEN required information and controls SHALL remain usable without hover-only interaction.
+- GIVEN an action result on a mobile screen or inside a modal, WHEN a temporary notification appears, THEN its message and dismiss button SHALL remain usable without shifting the underlying layout.
 - GIVEN ten actual usability participants and the defined tasks, WHEN outcomes are recorded, THEN at least eight participants SHALL complete the tasks without assistance. If participants or results are unavailable, the target SHALL remain unverified.
 
 ### Maintainability and code readability

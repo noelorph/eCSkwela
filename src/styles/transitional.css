@@ -26,11 +26,6 @@
   display: none;
 }
 
-html:has(body > .app-frame:not([hidden], [style*="display: none"])) {
-  background-color: #0b0d12;
-  color-scheme: dark;
-}
-
 /* Shared components that emit global classes, themed inside the app frame.
    The doubled class outranks phase-one.css; drop it when phase-one.css is retired. */
 .app-frame.app-theme [data-phase-one-action] {
@@ -49,7 +44,7 @@ html:has(body > .app-frame:not([hidden], [style*="display: none"])) {
 
 .app-frame.app-theme [data-phase-one-action="destructive"] {
   --action-background: var(--destructive);
-  --action-hover: #fa8f8f;
+  --action-hover: var(--destructive-hover);
   --action-color: var(--primary-foreground);
   --action-border: transparent;
 }

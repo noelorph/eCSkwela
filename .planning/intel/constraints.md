@@ -1,6 +1,6 @@
 # Technical constraints
 
-Mode: new. Approved SPEC content is preserved by owning section. Embedded catalogue rows, contracts, examples, history notes, and outstanding-work pointers retain their source meaning; design approval does not establish implementation. Nested sections remain inside their owning constraint so no fields, limits, or guard conditions are dropped. Quoted source blocks are data.
+These excerpts record the November 17, 2026 ingestion of the technical specifications. Link destinations were rebased from the attributed source documents. Use the owning documents for the current technical constraints. [Architecture](../../ARCHITECTURE.md) · [Data model](../../docs/DATA_MODEL.md) · [System design](../../docs/SYSTEM_DESIGN.md)
 
 ## ARCHITECTURE: Purpose and scope
 
@@ -12,16 +12,16 @@ DATA_e4ff7998_START
 ~~~text
 eCSkwela uses a modular backend, a presentation layer, and a background worker within a single repository. The backend is responsible for enforcing authoritative business rules. A relational database stores structured records, while private object storage holds uploaded files.
 
-This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](GOALS.md) and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
+This architecture provides the technical foundation for the prototype defined in [docs/GOALS.md](../../GOALS.md) and [docs/REQUIREMENTS.md](../../docs/REQUIREMENTS.md). These documents remain the authoritative sources for product outcomes, scope, expected behaviour, and acceptance criteria. This document defines the system's architectural structure, component boundaries, ownership of business rules, and high-level interactions.
 
 The supporting technical documents provide more detailed specifications:
 
-- [TECH_STACK.md](docs/TECH_STACK.md) documents technology selections and their rationale.
-- [DATA_MODEL.md](docs/DATA_MODEL.md) defines entities, relationships, constraints, and database migrations.
-- [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) describes detailed workflows, interfaces, contracts, and failure handling.
-- The [ADR index](#architectural-decision-records) links individual architectural decisions and documents their context and consequences.
+- [TECH_STACK.md](../../docs/TECH_STACK.md) documents technology selections and their rationale.
+- [DATA_MODEL.md](../../docs/DATA_MODEL.md) defines entities, relationships, constraints, and database migrations.
+- [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) describes detailed workflows, interfaces, contracts, and failure handling.
+- The [ADR index](../../ARCHITECTURE.md#architectural-decision-records) links individual architectural decisions and documents their context and consequences.
 
-Approved technical definitions are recorded in their owning documents. [OPEN_ITEMS.md](OPEN_ITEMS.md) is the single register for outstanding decisions, human inputs, implementation, verification, and deferred work; each entry identifies its affected milestone.
+Approved technical definitions are recorded in their owning documents. [OPEN_ITEMS.md](../../OPEN_ITEMS.md) is the single register for outstanding decisions, human inputs, implementation, verification, and deferred work; each entry identifies its affected milestone.
 
 These technical decisions clarify how the prototype will be implemented without changing the original product goals, requirements, or acceptance criteria.
 ~~~
@@ -61,8 +61,8 @@ flowchart TD
 
 The diagram shows logical responsibilities with the approved application and data products. The initial demonstration runs Next.js and the worker on the development machine, using hosted Supabase and live OpenAI access.
 
-- [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
-- Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+- [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) records the approved identity, current-session, private-file, and job-recovery interactions.
+- Remaining delivery dependencies and evidence are tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 
 Isolated database tests use the separate hosted `eCSkwela-test` project. Development and demonstration use `eCSkwela`; target references and observed versions are owned by TECH_STACK.md.
 
@@ -121,9 +121,9 @@ DATA_4d5fad06_END
 DATA_0654a781_START
 ~~~text
 The relational database stores accounts and application records, course and assessment versions, attempts and results, learning records, versioned path graphs, processing jobs, administrative audit records, and AI usage.
-Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](docs/DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
+Approved record definitions, constraints, and retention policies are recorded in [DATA_MODEL.md](../../docs/DATA_MODEL.md). Executable migrations and verification remain implementation work. Badges are read-only representations of verified completion records.
 
-Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
+Private Supabase Storage holds imported originals and other uploaded files. Structured records retain the ownership and source references needed to associate files with their authorised workflows. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) defines authenticated file delivery and the document/video boundaries; upload bookkeeping and transfer configuration require implementation and verification.
 
 Course progress and achievements belong to the student and course, independently of saved paths. Recommendations read that shared learning evidence. Enrollments remain attached to the course version the student started; new enrollments use the current published version.
 Course revisions preserve the versions associated with existing results; diagnostic retakes preserve prior attempts and use the latest completed result for new recommendations. Path revisions, deletion, and moderation preserve the history required by FR-COURSE-07, FR-DIAG-03, FR-LEARN-03–06, and FR-PATH-06–08.
@@ -140,9 +140,9 @@ DATA_788fe9d0_START
 ~~~text
 The backend persists application job records and delivers work through Supabase Queues so processing can continue independently of the requesting page. Application records own user-visible status and results; queue metadata governs delivery. The interface retrieves status through authorised backend operations. Results remain reviewable drafts or validated previews until the required professor or student action.
 
-Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
+Imports, OCR, and AI generation preserve saved drafts, accepted paths, and learning records through failure and recovery. The worker shares backend rule implementations. Separate recommendation and authoring lanes isolate CPU-heavy work; [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#worker-separation-and-cpu-limits) owns their concurrency, claiming, deadline, and recovery contracts.
 
-[REQUIREMENTS.md](docs/REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](docs/TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+[REQUIREMENTS.md](../../docs/REQUIREMENTS.md#performance-and-budget) owns performance acceptance criteria. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#openai-spending-and-test-arrangement) owns approved spending controls, while [TECH_STACK.md](../../docs/TECH_STACK.md#ai-pricing-and-verification-baseline) owns the selected model and historical pricing baseline. Delivery status and evidence are tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 ~~~
 DATA_788fe9d0_END
 
@@ -173,16 +173,16 @@ Use `ADR-[three-digit ID]-[lowercase-hyphenated-title].md`. Each record contains
 
 | ID  | Accepted decision                                                                                      |
 | --- | ------------------------------------------------------------------------------------------------------ |
-| 001 | [Use a Next.js modular monolith](docs/adr/ADR-001-nextjs-modular-monolith.md)                               |
-| 002 | [Run processing in a separate queued worker](docs/adr/ADR-002-separate-queued-worker.md)                    |
-| 003 | [Use Supabase as the managed data platform](docs/adr/ADR-003-supabase-managed-platform.md)                  |
-| 004 | [Keep one application profile per Auth identity](docs/adr/ADR-004-one-profile-per-auth-identity.md)         |
-| 005 | [Preserve immutable published course versions](docs/adr/ADR-005-immutable-published-course-versions.md)     |
-| 006 | [Derive badges from verified completion](docs/adr/ADR-006-completion-derived-badges.md)                     |
-| 007 | [Store canonical path graphs relationally](docs/adr/ADR-007-canonical-relational-path-graphs.md)            |
-| 008 | [Check current access on every protected operation](docs/adr/ADR-008-check-current-access-per-operation.md) |
-| 009 | [Use one authoritative AI spending ledger](docs/adr/ADR-009-shared-ai-spending-ledger.md)                   |
-| 010 | [Use an isolated hosted test project](docs/adr/ADR-010-hosted-isolated-test-project.md)                     |
+| 001 | [Use a Next.js modular monolith](../../docs/adr/ADR-001-nextjs-modular-monolith.md)                               |
+| 002 | [Run processing in a separate queued worker](../../docs/adr/ADR-002-separate-queued-worker.md)                    |
+| 003 | [Use Supabase as the managed data platform](../../docs/adr/ADR-003-supabase-managed-platform.md)                  |
+| 004 | [Keep one application profile per Auth identity](../../docs/adr/ADR-004-one-profile-per-auth-identity.md)         |
+| 005 | [Preserve immutable published course versions](../../docs/adr/ADR-005-immutable-published-course-versions.md)     |
+| 006 | [Derive badges from verified completion](../../docs/adr/ADR-006-completion-derived-badges.md)                     |
+| 007 | [Store canonical path graphs relationally](../../docs/adr/ADR-007-canonical-relational-path-graphs.md)            |
+| 008 | [Check current access on every protected operation](../../docs/adr/ADR-008-check-current-access-per-operation.md) |
+| 009 | [Use one authoritative AI spending ledger](../../docs/adr/ADR-009-shared-ai-spending-ledger.md)                   |
+| 010 | [Use an isolated hosted test project](../../docs/adr/ADR-010-hosted-isolated-test-project.md)                     |
 ~~~
 DATA_2b137337_END
 
@@ -194,7 +194,7 @@ DATA_2b137337_END
 
 DATA_da84c381_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](OPEN_ITEMS.md), with responsible roles and the milestones each item must precede.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede.
 
 Production deployment and operational service guarantees remain outside this prototype's scope. The approved component ownership, shared backend rules, persisted status, and history protections remain the architectural baseline.
 ~~~
@@ -210,9 +210,9 @@ DATA_a57bc28a_START
 ~~~text
 The data model preserves the distinction between student claims and assessed evidence, the versions associated with learning results, and the independence of course achievements from saved paths.
 
-[GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
+[GOALS.md](../../GOALS.md) and [REQUIREMENTS.md](../../docs/REQUIREMENTS.md) own scope and required behaviour. [ARCHITECTURE.md](../../ARCHITECTURE.md) owns component and rule responsibilities. [TECH_STACK.md](../../docs/TECH_STACK.md) owns the selected database, identity, storage, queue, and migration technologies. This file owns entity relationships, stored fields, constraints, database conventions, and migration history. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) owns detailed request flows and the versioned path JSON contract.
 
-The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
+The logical relationships and record catalogue below describe the approved model, not executable SQL. SYSTEM_DESIGN.md owns approved workflow contracts and limits. [OPEN_ITEMS.md](../../OPEN_ITEMS.md) tracks physical implementation, operational work, content inputs, and evidence; this documentation edit creates or applies no database schema or migrations.
 
 Entity diagrams show logical relationships. Derived badges and the evidence-snapshot component do not imply additional mutable award tables or a second graph store; the principal record catalogue defines their approved representation.
 ~~~
@@ -251,7 +251,7 @@ DATA_a40bfcd4_START
 
 An application profile has one identity and can have application-history records. A requested role is not an approved role. Administrator provisioning remains restricted to trusted setup or an authorised administrator, and role changes preserve historical learning records. See FR-AUTH-01–04 and FR-ROLE-01–04.
 
-A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+A unique identity reference prevents duplicate profiles. The provisioning and recovery workflow must also ensure a profile exists before protected application use; a foreign key alone does not guarantee that every Auth identity has a corresponding application profile. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) defines the approved email-verification, application-approval, recovery, administrator TOTP, and live-session boundaries. Provisioning and access-policy delivery is tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 
 ### Registration fields
 
@@ -410,7 +410,7 @@ erDiagram
 
 Progress and current course availability are read from their existing records rather than copied into the stored graph. Diagram and list views use the same serialised revision and shared learning records. Student path deletion hides the saved path and retains its records during the prototype. Path deletion and moderation preserve the learning history required by FR-PATH-07–08.
 
-The relational graph storage is approved. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved version-1 JSON contract, evidence selection, validation, stale-preview refusal, immutable accepted paths, and confirmation when a new enrollment's version differs from its recommendation.
+The relational graph storage is approved. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) defines the approved version-1 JSON contract, evidence selection, validation, stale-preview refusal, immutable accepted paths, and confirmation when a new enrollment's version differs from its recommendation.
 ~~~
 DATA_c3e7d171_END
 
@@ -433,7 +433,7 @@ DATA_f607e9c9_START
 
 Answer keys, access-control records, spending records, and audit history use protected server-only storage. Authorised backend operations provide access. Private data is not copied into ordinary logs; audit metadata and AI context contain only what the relevant task requires.
 
-The $5 allocation covers OpenAI testing and demonstration combined. Separate database environments do not each receive another $5 allocation. [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) defines the approved phase ceilings and the authoritative real-spending ledger in `eCSkwela`; routine AI tests in `eCSkwela-test` use mocks. Fixture budgets cannot be treated as additional real spending permission, and test resets must preserve the real ledger.
+The $5 allocation covers OpenAI testing and demonstration combined. Separate database environments do not each receive another $5 allocation. [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md) defines the approved phase ceilings and the authoritative real-spending ledger in `eCSkwela`; routine AI tests in `eCSkwela-test` use mocks. Fixture budgets cannot be treated as additional real spending permission, and test resets must preserve the real ledger.
 ~~~
 DATA_f607e9c9_END
 
@@ -447,7 +447,7 @@ DATA_d470031e_START
 ~~~text
 IDs and references are UUIDs unless a provider owns their representation. Event times use `timestamptz`; lifecycle states are constrained text. Integers represent orders, version numbers, and question counts. `?` below means a value may be absent until the applicable workflow supplies it. Mutable records include update tracking; historical content and events retain their applicable version and event time.
 
-The `private` schema below is server-only and excluded from direct Data API exposure. Protected operations require deliberately scoped backend access; placing a table in a private schema does not itself authorise a caller. Client-exposed application tables require explicit grants and RLS. Narrow database operations provide the needed access and atomic writes without exposing protected tables wholesale. Database grants, RLS, and function privileges follow this model; operation-level authorisation follows [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#protected-operation-boundary). Implementation is tracked in OPEN_ITEMS.md.
+The `private` schema below is server-only and excluded from direct Data API exposure. Protected operations require deliberately scoped backend access; placing a table in a private schema does not itself authorise a caller. Client-exposed application tables require explicit grants and RLS. Narrow database operations provide the needed access and atomic writes without exposing protected tables wholesale. Database grants, RLS, and function privileges follow this model; operation-level authorisation follows [SYSTEM_DESIGN.md](../../docs/SYSTEM_DESIGN.md#protected-operation-boundary). Implementation is tracked in OPEN_ITEMS.md.
 
 ### Identity and personalisation
 
@@ -539,7 +539,7 @@ DATA_b8d9111c_START
 - A previously verified prerequisite completion remains valid when a newer version of that prerequisite course is published.
 - Archive and unpublish actions follow the distinct availability rules above and retain their reasons and history.
 
-These are approved model constraints and preservation requirements. [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks their executable implementation and verification.
+These are approved model constraints and preservation requirements. [OPEN_ITEMS.md](../../OPEN_ITEMS.md) tracks their executable implementation and verification.
 ~~~
 DATA_b8d9111c_END
 
@@ -559,7 +559,7 @@ DATA_bef4f88c_START
 | Learning evidence | Preserve submitted attempts, answers, results, completion records, and badges. |
 | Unpublished draft versions | May be permanently deleted when unreferenced, without deleting a published version or related learning history. |
 
-There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](../OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
+There is no automatic purge during the prototype. Post-evaluation retention duration and permanent-erasure procedures are deferred in [OI-032](../../OPEN_ITEMS.md#oi-032); this does not reopen or change the approved prototype preservation policy. Retention does not grant access: deactivated accounts and unauthorised callers remain unable to use protected records or files.
 ~~~
 DATA_bef4f88c_END
 
@@ -581,7 +581,7 @@ DATA_2594b4e9_START
 | Core relationships | Relational records and foreign keys for identities, enrollments, versions, attempts, course references, and canonical path nodes and edges. Use uniqueness and other applicable constraints to enforce the approved record relationships. |
 | Flexible structured content | `jsonb` for flexible payloads and historical context snapshots. These payloads require their own validation and version identification; valid JSON alone does not establish a valid business record. |
 
-UUIDs identify records; role and ownership rules govern access. Indexes, executable constraints, and exact numeric precision are physical implementation under the approved conventions, tracked in [OI-014](../OPEN_ITEMS.md#oi-014). They are not automatically missing human decisions. SYSTEM_DESIGN.md owns the corresponding workflow contracts.
+UUIDs identify records; role and ownership rules govern access. Indexes, executable constraints, and exact numeric precision are physical implementation under the approved conventions, tracked in [OI-014](../../OPEN_ITEMS.md#oi-014). They are not automatically missing human decisions. SYSTEM_DESIGN.md owns the corresponding workflow contracts.
 ~~~
 DATA_2594b4e9_END
 
@@ -622,7 +622,7 @@ DATA_e0bee2ec_END
 
 DATA_b9a2c448_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. This model's approved definitions remain here. Supplying academic values and proving the implemented model are separate from defining storage; storage alone does not establish academic validation.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. This model's approved definitions remain here. Supplying academic values and proving the implemented model are separate from defining storage; storage alone does not establish academic validation.
 ~~~
 DATA_b9a2c448_END
 
@@ -634,9 +634,9 @@ DATA_b9a2c448_END
 
 DATA_da3968ac_START
 ~~~text
-This file owns detailed interactions, request and processing contracts, state transitions, concurrency, and recovery. [ARCHITECTURE.md](../ARCHITECTURE.md) owns component responsibilities, [DATA_MODEL.md](DATA_MODEL.md) owns records and constraints, and [TECH_STACK.md](TECH_STACK.md) owns technologies and environment targets. [GOALS.md](../GOALS.md) and [REQUIREMENTS.md](REQUIREMENTS.md) own scope and acceptance criteria.
+This file owns detailed interactions, request and processing contracts, state transitions, concurrency, and recovery. [ARCHITECTURE.md](../../ARCHITECTURE.md) owns component responsibilities, [DATA_MODEL.md](../../docs/DATA_MODEL.md) owns records and constraints, and [TECH_STACK.md](../../docs/TECH_STACK.md) owns technologies and environment targets. [GOALS.md](../../GOALS.md) and [REQUIREMENTS.md](../../docs/REQUIREMENTS.md) own scope and acceptance criteria.
 
-The sections below define the approved workflows and contracts. [OPEN_ITEMS.md](../OPEN_ITEMS.md) is the single delivery register and identifies decisions, human inputs, implementation, verification, responsibility, and affected milestones. Approval of these contracts does not establish implemented or verified behaviour.
+The sections below define the approved workflows and contracts. [OPEN_ITEMS.md](../../OPEN_ITEMS.md) is the single delivery register and identifies decisions, human inputs, implementation, verification, responsibility, and affected milestones. Approval of these contracts does not establish implemented or verified behaviour.
 ~~~
 DATA_da3968ac_END
 
@@ -668,7 +668,7 @@ Email confirmation and administrator approval remain separate checks. A confirme
 
 Password recovery uses Supabase Auth's validated recovery flow. The backend accepts a password change only under the applicable valid Auth authorisation. Invalid or expired recovery authorisations cannot change the password. Auth handles credential storage; application records and ordinary logs contain no password copy or recovery token. Confirmation and recovery callbacks must validate the received authorisation and permit only configured application destinations.
 
-The sender/provider choice for these approved flows is tracked in [OI-003](../OPEN_ITEMS.md#oi-003) and must be settled before the affected authentication workflows are complete. Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed.
+The sender/provider choice for these approved flows is tracked in [OI-003](../../OPEN_ITEMS.md#oi-003) and must be settled before the affected authentication workflows are complete. Supabase's [built-in sender restrictions](https://supabase.com/docs/guides/auth/auth-smtp) explain why delivery to arbitrary student or professor addresses cannot be assumed.
 ~~~
 DATA_372ebd9b_END
 
@@ -682,7 +682,7 @@ DATA_9e56744b_START
 ~~~text
 Administrators use Supabase Auth authenticator-app codes (TOTP). Administrative operations require verified MFA at `aal2` as well as the current administrator role, approval, and active status. A password-only session cannot approve applications, moderate content, change roles, or perform other administrator operations.
 
-An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support. Factor recovery/reset is tracked in [OI-004](../OPEN_ITEMS.md#oi-004) and must be settled before the affected authentication workflows are complete.
+An administrator who has not completed MFA can access only the identity setup or challenge flow needed to complete authentication, not administrative functions. UI routing, backend operations, and database permissions enforce the same boundary. Auth owns factors and their secrets; application profiles do not store TOTP secrets. The [Supabase MFA documentation](https://supabase.com/docs/guides/auth/auth-mfa) describes the factor and assurance-level support. Factor recovery/reset is tracked in [OI-004](../../OPEN_ITEMS.md#oi-004) and must be settled before the affected authentication workflows are complete.
 ~~~
 DATA_9e56744b_END
 
@@ -716,7 +716,7 @@ Private uploaded files are served through authenticated Next.js Route Handlers. 
 
 Storage remains private with matching grants and RLS. Direct Storage access must not bypass the current-session, role, or ownership rules. Privileged worker or backend file access remains restricted to its authorised processing purpose; it does not turn a browser-supplied file identifier into permission.
 
-The handler returns the file bytes through the authorised request rather than issuing a browser-held signed download URL that bypasses the next application access check. Protected file responses must not be publicly cached or reused to bypass that check. Access changes govern subsequent requests; bytes already delivered are not revocable. Document and video limits are defined below. Implementation and evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+The handler returns the file bytes through the authorised request rather than issuing a browser-held signed download URL that bypasses the next application access check. Protected file responses must not be publicly cached or reused to bypass that check. Access changes govern subsequent requests; bytes already delivered are not revocable. Document and video limits are defined below. Implementation and evidence are tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 ~~~
 DATA_710bef57_END
 
@@ -736,7 +736,7 @@ DATA_06fca5da_START
 
 Each entry point authenticates and authorises its caller, validates untrusted input, and invokes the same backend rule owners. Server Components do not need an HTTP call to the application's own Route Handlers to reuse those rules. The separate worker imports the shared implementations directly.
 
-An AI or OCR request returns after durable job creation; it does not keep a Server Action open until processing completes. File transfers follow the authenticated delivery boundary above and their own validation. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+An AI or OCR request returns after durable job creation; it does not keep a Server Action open until processing completes. File transfers follow the authenticated delivery boundary above and their own validation. Delivery status is tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 
 These choices follow the installed Next.js guides under `node_modules/next/dist/docs/`, particularly the fetching-data, Server Actions, Route Handlers, and data-security guides. The public [Server Actions documentation](https://nextjs.org/docs/app/getting-started/mutating-data) and [Route Handlers documentation](https://nextjs.org/docs/app/getting-started/route-handlers) provide supporting context; implementation must use the installed version's APIs and security rules.
 ~~~
@@ -761,7 +761,7 @@ Expected operation failures use a consistent application response containing a s
 | Budget | Explain that further paid work is unavailable under the current spending allowance; saved records remain accessible. |
 | Service | Explain the unavailable or failed operation and provide a safe next step without treating an uncertain outcome as success. |
 
-The request reference connects the visible failure to appropriately restricted diagnostic records. It is not an authorisation token. Recovery uses the saved job or operation identity where available; a lost response does not justify silently duplicating a write or paid request. Recovery follows the retry and deadline rules below; executable workflow delivery is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+The request reference connects the visible failure to appropriately restricted diagnostic records. It is not an authorisation token. Recovery uses the saved job or operation identity where available; a lost response does not justify silently duplicating a write or paid request. Recovery follows the retry and deadline rules below; executable workflow delivery is tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 ~~~
 DATA_42402f29_END
 
@@ -808,7 +808,7 @@ Related database state changes commit together. Shared backend rules prepare the
 
 Use existing record identities and uniqueness constraints for repeat safety. Introduce request keys where work creation lacks a natural stable operation identity. A conflicting reuse of an identity or request key must not apply different data to the original completed operation.
 
-Database commands check the relevant current record and version. They do not create an independent implementation of grading, completion, publication, or graph rules alongside the shared backend owners. Database operation definitions belong to DATA_MODEL.md; their executable implementation is tracked in [OI-014](../OPEN_ITEMS.md#oi-014).
+Database commands check the relevant current record and version. They do not create an independent implementation of grading, completion, publication, or graph rules alongside the shared backend owners. Database operation definitions belong to DATA_MODEL.md; their executable implementation is tracked in [OI-014](../../OPEN_ITEMS.md#oi-014).
 ~~~
 DATA_ef0a4fe2_END
 
@@ -871,7 +871,7 @@ DATA_464a74e3_START
 | Attempt rule | The professor supplies the permitted attempt limit or explicitly chooses unlimited attempts. No missing value silently means unlimited. |
 | Answer-feedback timing | The professor supplies the release rule before publication. The backend controls disclosure of answers and explanations under that published rule. |
 
-These settings are validated, versioned policy payloads and relationships owned by DATA_MODEL.md. They reference only lessons and assessments belonging to the applicable course version. Incomplete or inconsistent policies block publication rather than receiving guessed values. The course-specific inputs are tracked in [OI-011](../OPEN_ITEMS.md#oi-011) and must be supplied before the relevant publication and acceptance milestones.
+These settings are validated, versioned policy payloads and relationships owned by DATA_MODEL.md. They reference only lessons and assessments belonging to the applicable course version. Incomplete or inconsistent policies block publication rather than receiving guessed values. The course-specific inputs are tracked in [OI-011](../../OPEN_ITEMS.md#oi-011) and must be supplied before the relevant publication and acceptance milestones.
 
 The backend validates a lesson-confirmation request against the student, enrollment, lesson version, and published policy before recording it. This records a student acknowledgement. Assessment results supply the separately graded readiness evidence; the browser cannot declare an overall course complete or issue its badge.
 
@@ -911,7 +911,7 @@ Video lessons use private MP4 uploads capped at 25 MiB per video (26,214,400 byt
 
 Each lesson associates its video with captions, a descriptive transcript, and the necessary description of visual information. Native caption tracks use browser-supported caption files, with protected access; transcripts use the approved safe text-rendering rules. Review the content and keyboard/player behaviour against the [W3C media guidance](https://www.w3.org/WAI/media/av/). A player choice alone does not establish accessibility conformance.
 
-Private file metadata records the video and caption objects and their lesson associations. Access to a published lesson grants only its authorised media references, not unrelated original imports. Storage and transfer usage must fit available free allocations; [OI-006](../OPEN_ITEMS.md#oi-006) governs any additional paid service before cost is incurred. Video assessment authoring remains manual.
+Private file metadata records the video and caption objects and their lesson associations. Access to a published lesson grants only its authorised media references, not unrelated original imports. Storage and transfer usage must fit available free allocations; [OI-006](../../OPEN_ITEMS.md#oi-006) governs any additional paid service before cost is incurred. Video assessment authoring remains manual.
 ~~~
 DATA_a317a6e1_END
 
@@ -1112,7 +1112,7 @@ Use Standard text requests with the selected `gpt-6-luna` model and `low` reason
 
 Input counting includes instructions, source or evidence context, catalogue data, schemas, and request-structure overhead. Count the exact prepared request using a verified Responses-compatible method; [OpenAI documents input-token counting](https://developers.openai.com/api/docs/guides/token-counting) for this purpose. Do not substitute an unchecked character-to-token estimate or add hidden context after counting. The output cap includes visible output and non-visible generated tokens, including reasoning, as described in the [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
 
-Refuse an over-limit request with an explained input error before paid generation. Do not silently truncate a source, drop required prerequisite context, or split it into additional paid calls. If a response reaches its output limit or is otherwise incomplete, preserve saved work and report a failure; no automatic paid continuation or repair call is authorised. Quality and latency evidence is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+Refuse an over-limit request with an explained input error before paid generation. Do not silently truncate a source, drop required prerequisite context, or split it into additional paid calls. If a response reaches its output limit or is otherwise incomplete, preserve saved work and report a failure; no automatic paid continuation or repair call is authorised. Quality and latency evidence is tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 ~~~
 DATA_ecf36814_END
 
@@ -1142,7 +1142,7 @@ Before each paid attempt, atomically reserve its maximum estimated billable cost
 
 Before dispatch, bind the complete prepared request, token count, output cap, model/options, and current applicable pricing to its reservation. Use exact USD arithmetic and round reservations conservatively; the estimate covers the full counted input and maximum billed output at the applicable rates, including cache-write or other applicable pricing rather than assuming a cache discount. Do not send the paid request if its price basis or remaining allowance cannot be established. Release unused funds only after the actual charge is known. Reasoning tokens already included in billed output are not added a second time.
 
-Paid requests follow the one-attempt-per-job rule above; automatic paid retries are disabled. Record actual or unresolved usage separately from user-visible job success, including failed and timed-out calls that may have incurred cost. Existing saved records remain available after a budget refusal. Implementation and provider-usage evidence are tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md); the approved control design alone does not establish enforcement.
+Paid requests follow the one-attempt-per-job rule above; automatic paid retries are disabled. Record actual or unresolved usage separately from user-visible job success, including failed and timed-out calls that may have incurred cost. Existing saved records remain available after a budget refusal. Implementation and provider-usage evidence are tracked in [OPEN_ITEMS.md](../../OPEN_ITEMS.md); the approved control design alone does not establish enforcement.
 ~~~
 DATA_24e94f3a_END
 
@@ -1154,6 +1154,6 @@ DATA_24e94f3a_END
 
 DATA_67c94a65_START
 ~~~text
-Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The approved workflows and contracts above remain their technical definitions. This documentation edit does not establish runtime correctness, current live pricing, or acceptance success.
+Outstanding decisions, human inputs, implementation, verification, and deferred work are tracked only in [OPEN_ITEMS.md](../../OPEN_ITEMS.md), with responsible roles and the milestones each item must precede. The approved workflows and contracts above remain their technical definitions. This documentation edit does not establish runtime correctness, current live pricing, or acceptance success.
 ~~~
 DATA_67c94a65_END

@@ -14,14 +14,14 @@ export function LessonCompletion({ courseId, enrollmentId, lessonId, confirmed }
   const status = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (confirmed && submitted.current) status.current?.focus();
+    if (confirmed && submitted.current && document.activeElement === document.body) status.current?.focus();
   }, [confirmed]);
 
   return (
     <div onSubmit={() => { submitted.current = true; }}>
-      {!confirmed && <CourseActionForm action={confirmLesson} label="Mark lesson complete" pendingLabel="Recording completion…"
+      {!confirmed && <CourseActionForm action={confirmLesson} label="Mark lesson complete" pendingMessage="Recording completion"
         fields={{ course_id: courseId, enrollment_id: enrollmentId, lesson_id: lessonId }} />}
-      <p ref={status} role="status" tabIndex={-1} data-tone="success"
+      <p ref={status} role="status" aria-live="off" tabIndex={-1} data-tone="success"
         className={confirmed ? "phase-one-notice" : "sr-only"}>{confirmed ? "Lesson complete." : ""}</p>
     </div>
   );

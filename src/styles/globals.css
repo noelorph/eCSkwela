@@ -1,13 +1,7 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 /* Design tokens. Names follow shadcn/ui so its components can adopt them later.
-   Values are defined by theme scopes (see .app-theme below); unmigrated pages
-   only use --background and --foreground. Spec: design-system/ecskwela/MASTER.md. */
+   Palette values follow the selected document color scheme. Spec: design-system/ecskwela/MASTER.md. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -44,13 +38,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
@@ -58,10 +45,10 @@ body {
 }
 
 :root {
-  --account-card: #fff;
-  --account-text: #172033;
-  --account-border: #cbd5e1;
-  --account-accent: #1d4ed8;
+  --account-card: var(--card);
+  --account-text: var(--foreground);
+  --account-border: var(--border);
+  --account-accent: var(--primary);
 }
 
 .account-site-header {
@@ -96,6 +83,7 @@ body {
   background: var(--account-card);
   font: inherit;
 }
+.account-menu-panel:where([inert]) { display: none; }
 .account-menu-actions {
   position: absolute;
   inset-inline-end: 0;
@@ -116,50 +104,54 @@ body {
 }
 .account-menu-actions button { font: inherit; }
 
-/* App theme: dark only, used by every redesigned screen. Contrast ratios are against --background (#0B0D12). */
-.app-theme {
-  color-scheme: dark;
-
-  --background: #0b0d12;              /* page */
-  --foreground: #e8eaf0;              /* primary text, 16.2:1 */
-  --card: #12151c;                    /* panels, metrics strip */
-  --card-foreground: #e8eaf0;
-  --popover: #1a1e27;                 /* account menu popover */
-  --popover-foreground: #e8eaf0;
-  --primary: #a78bfa;                 /* violet: primary actions, links, progress, current nav. 7.1:1 */
-  --primary-foreground: #0b0d12;      /* text on violet, 7.1:1 */
-  --secondary: #1a1e27;               /* raised surfaces: hover rows, next-lesson box */
-  --secondary-foreground: #e8eaf0;
-  --muted: #1a1e27;
-  --muted-foreground: #a1a9b8;        /* secondary text, 8.2:1 */
-  --accent: #1a1e27;                  /* shadcn meaning: subtle hover background, not the brand colour */
-  --accent-foreground: #e8eaf0;
-  --destructive: #f87171;             /* errors, 7.0:1 */
-  --border: #262b36;                  /* decorative dividers only */
-  --input: #646d7f;                   /* control outlines, 3.5:1 on card */
-  --ring: #a78bfa;                    /* focus ring */
+:root {
+  color-scheme: light;
+  --background: light-dark(#faf9fc, #0b0d12);
+  --foreground: light-dark(#211d2a, #e8eaf0);
+  --card: light-dark(#ffffff, #12151c);
+  --card-foreground: var(--foreground);
+  --popover: var(--secondary);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#6137b7, #a78bfa);
+  --primary-foreground: light-dark(#ffffff, #0b0d12);
+  --secondary: light-dark(#f0edf5, #1a1e27);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: light-dark(#534c61, #a1a9b8);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(#a52736, #f87171);
+  --border: light-dark(#dad6e1, #262b36);
+  --input: light-dark(#726b7e, #646d7f);
+  --ring: var(--primary);
   --radius: 0.75rem;
 
-  --sidebar: #12151c;
-  --sidebar-foreground: #a1a9b8;
-  --sidebar-primary: #a78bfa;
-  --sidebar-primary-foreground: #0b0d12;
-  --sidebar-accent: #1a1e27;
-  --sidebar-accent-foreground: #e8eaf0;
-  --sidebar-border: #262b36;
-  --sidebar-ring: #a78bfa;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 
-  --border-strong: #343a47;           /* panel outlines */
-  --subtle-foreground: #8a92a3;       /* labels and meta, 6.2:1 (5.3:1 on secondary) */
-  --primary-hover: #b9a3fb;
+  --border-strong: light-dark(#c9c3d2, #343a47);
+  --subtle-foreground: light-dark(#5e566a, #8a92a3);
+  --primary-hover: light-dark(#50299f, #b9a3fb);
   --primary-soft: rgb(167 139 250 / 12%);
-  --success: #4ade80;                 /* completed, passed. 11.2:1 */
+  --success: light-dark(#176433, #4ade80);
   --success-soft: rgb(74 222 128 / 10%);
-  --warning: #fbbf24;                 /* study paused. 11.6:1 */
+  --warning: light-dark(#805100, #fbbf24);
   --warning-soft: rgb(251 191 36 / 10%);
   --destructive-soft: rgb(248 113 113 / 10%);
-  --skeleton-highlight: #222733;
+  --skeleton-highlight: light-dark(#e4dfec, #222733);
 
+  --destructive-hover: light-dark(#881d2b, #fa8f8f);
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.app-theme {
   --text-label: 500 0.75rem/1rem var(--font-geist-mono), ui-monospace, monospace;
   --text-meta: 400 0.875rem/1.25rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --text-body: 400 1rem/1.5rem var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -220,4 +212,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .action-spinner { animation-duration: 1.6s; }
+  .action-spinner-static { animation: none; }
 }

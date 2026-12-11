@@ -1,9 +1,9 @@
 import { PATHS } from "@/src/config/paths";
 import { RetryButton } from "@/src/components/ui/retry-button";
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/src/components/ui/empty-state";
-import { Notice } from "@/src/components/ui/notice";
+import { ActionToast } from "@/src/components/ui/toast";
 import panel from "@/src/components/ui/panel.module.css";
 import { StatusChip } from "@/src/components/ui/status-chip";
 import table from "@/src/components/ui/data-table.module.css";
@@ -31,7 +31,7 @@ export function ApplicationsLoading() {
   const rows = Array.from({ length: 5 }, (_, index) => index);
   return (
     <div className={styles.stack}>
-      <p role="status" className={styles.muted}>Loading applications…</p>
+      <p className="sr-only" role="status">Loading applications</p>
       <ApplicationTable loading>
         {rows.map((row) => (
           <tr key={row}>
@@ -61,14 +61,12 @@ export function ApplicationsLoading() {
 export function ApplicationQueue({ applications, currentPage, decision }: {
   applications: ReadonlyArray<ReviewApplication>;
   currentPage: number;
-  decision?: "pending" | "approved" | "rejected";
+  decision?: { id: string; status: "approved" | "rejected" };
 }) {
   const visibleApplications = applications.slice(0, PAGE_SIZE);
   return (
     <>
-      {(decision === "approved" || decision === "rejected") && (
-        <Notice tone="success" role="status">Application {decision}.</Notice>
-      )}
+      {decision && <ActionToast result={decision.id} message={`Application ${decision.status}.`} tone="success" />}
       {visibleApplications.length === 0 ? (
         <section aria-label="Application queue" className={panel.panel}>
           <div className={panel.panelBody}>

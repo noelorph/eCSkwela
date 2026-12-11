@@ -5,6 +5,7 @@ import { requireCurrentAccess } from "@/src/features/accounts/access/queries/rea
 import { readProfile } from "@/src/features/accounts/profile/queries/read-profile.server";
 import { AccountIdentity, type ShellAccount } from "./app-shell";
 import { initials } from "./initials";
+import type { AppRole } from "./navigation";
 
 // The name is optional: if the profile cannot be read, the sidebar shows the email only.
 async function readSidebarAccount(): Promise<ShellAccount> {
@@ -21,13 +22,13 @@ async function readSidebarAccount(): Promise<ShellAccount> {
   }
 }
 
-async function LoadedIdentity() {
+async function LoadedIdentity({ role }: { role: AppRole }) {
   // Session reads are request-time data; without this, prerendering hits the Supabase client's clock.
   await connection();
-  return <AccountIdentity account={await readSidebarAccount()} />;
+  return <AccountIdentity account={await readSidebarAccount()} role={role} />;
 }
 
 /** Streams the signed-in name and email into the sidebar; any role layout can pass this as `identity`. */
-export function SidebarIdentity() {
-  return <Suspense fallback={<AccountIdentity account="loading" />}><LoadedIdentity /></Suspense>;
+export function SidebarIdentity({ role }: { role: AppRole }) {
+  return <Suspense fallback={<AccountIdentity account="loading" />}><LoadedIdentity role={role} /></Suspense>;
 }

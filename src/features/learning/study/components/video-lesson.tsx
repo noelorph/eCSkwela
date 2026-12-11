@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { API_PATHS } from "@/src/config/api-paths";
 import { LessonMarkdown } from "@/src/features/courses/shared/components/lesson-markdown";
 import { buttonClass } from "@/src/components/ui/button";
 
@@ -17,9 +18,6 @@ export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, 
   const player = useRef<HTMLVideoElement>(null);
   const captionMode = useRef<TextTrackMode>(undefined);
   const hasTranscript = Boolean(transcript?.trim());
-  const scope = new URLSearchParams({ lessonId });
-  if (enrollmentId) scope.set("enrollmentId", enrollmentId);
-  const mediaUrl = (id: string) => `/api/files/${id}/media?${scope}`;
 
   const attachVideo = useCallback((element: HTMLVideoElement | null) => {
     player.current = element;
@@ -50,13 +48,13 @@ export function VideoLesson({ lessonId, videoFileId, captionFileId, transcript, 
     <div className="grid min-w-0 gap-4">
       {videoFileId ? <video ref={attachVideo} aria-label={label} controls playsInline preload="metadata" tabIndex={0}
         className="aspect-video w-full rounded-lg bg-black object-contain"
-        src={mediaUrl(videoFileId)}
+        src={API_PATHS.FILES.MEDIA(videoFileId, lessonId, enrollmentId)}
         onError={(event) => {
           if (event.target === event.currentTarget) setError("video");
         }}>
         {captionFileId && (
           <track key={captionAttempt} ref={watchCaptions} kind="captions" label="Captions"
-            src={mediaUrl(captionFileId)} default />
+            src={API_PATHS.FILES.MEDIA(captionFileId, lessonId, enrollmentId)} default />
         )}
         Your browser could not show this video.
       </video> : <p role="status">This lesson’s video is unavailable. Reopen the lesson to try again.</p>}

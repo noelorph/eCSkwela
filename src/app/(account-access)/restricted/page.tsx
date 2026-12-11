@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { SignOutForm } from "@/src/features/accounts/authentication/sessions/components/sign-out-form";
 import { AuthPanel } from "@/src/features/accounts/authentication/components/auth-panel";

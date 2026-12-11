@@ -3,17 +3,32 @@ import { pageHeaderClass } from "./page-header";
 import { Skeleton } from "./skeleton";
 import panel from "./panel.module.css";
 
-/** Suspense fallback for a content page: one status line and skeletons in the header and panel shapes. */
-export function PageFallback({ status, children }: { status: string; children?: ReactNode }) {
+export function PageHeaderSkeleton({ actionWidth, description = true }: {
+  actionWidth?: string;
+  description?: boolean;
+}) {
+  return (
+    <div className={pageHeaderClass} aria-hidden="true">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
+        <Skeleton width="16rem" height="2.25rem" />
+        {description && <Skeleton width="24rem" height="1.5rem" />}
+      </div>
+      {actionWidth && <Skeleton width={actionWidth} height="var(--target)" />}
+    </div>
+  );
+}
+
+/** Suspense fallback for a content page with a heading and panel. */
+export function PageFallback({ status, children, actionWidth, description }: {
+  status: string;
+  children?: ReactNode;
+  actionWidth?: string;
+  description?: boolean;
+}) {
   return (
     <>
       <p className="sr-only" role="status">{status}</p>
-      <div className={pageHeaderClass} aria-hidden="true">
-        <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "minmax(0, 1fr)", minInlineSize: 0 }}>
-          <Skeleton width="16rem" height="2rem" />
-          <Skeleton width="24rem" height="1rem" />
-        </div>
-      </div>
+      <PageHeaderSkeleton actionWidth={actionWidth} description={description} />
       <div className={panel.panel} aria-hidden="true">
         <div className={panel.panelBody}>
           {children ?? (

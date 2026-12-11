@@ -8,7 +8,27 @@ type FixtureClient = SupabaseClient<Database>;
 const draftSchema = z.object({ id: z.uuid(), draft_revision: z.number().int() });
 const courseSchema = draftSchema.extend({ course_id: z.uuid(), title: z.string(), summary: z.string() });
 
+type FixtureQuestion = {
+  id: string;
+  type: string;
+  position: number;
+  prompt: string;
+  options: { id: string; position: number; text: string }[];
+  topic_ids: string[];
+  correct_option_id: string;
+  explanation: string;
+};
+
 type FixtureAssessment = {
+  content?: {
+    summary: string;
+    lessonIds: Record<string, string>;
+    questionKeys: string[];
+    lessons: { id: string; title: string; position: number; body_markdown: string; required_for_completion: boolean }[];
+    questions: (FixtureQuestion & { lesson_ids: string[] })[];
+  };
+  specialisationId?: string;
+  topicIds?: string[];
   policy?: z.infer<typeof courseAssessmentPolicy>;
   topicId?: string;
   questionCount?: number;
@@ -35,12 +55,12 @@ async function publishFixtureCourse(client: FixtureClient, course: z.infer<typeo
 export async function publishStudentCourse(
   client: FixtureClient, title: string, prerequisiteIds: string[] = [], fixture: FixtureAssessment = {},
 ) {
-  const lessons = [
+  const lessons = fixture.content?.lessons ?? [
     { id: randomUUID(), title: "Learning foundations", position: 1, body_markdown: "Start with **fundamentals**.", required_for_completion: true },
     { id: randomUUID(), title: "Guided practice", position: 2, body_markdown: "Practise the first example.", required_for_completion: true },
     { id: randomUUID(), title: "Further reading", position: 3, body_markdown: "Explore other examples.", required_for_completion: false },
   ];
-  const questions = Array.from({ length: fixture.questionCount ?? 1 }, (_, index) => ({
+  const questions = fixture.content?.questions ?? Array.from({ length: fixture.questionCount ?? 1 }, (_, index) => ({
     id: randomUUID(),
     type: "true_false",
     position: index + 1,
@@ -57,7 +77,9 @@ export async function publishStudentCourse(
   const draft = fixtureRow(await client.rpc("create_course_draft", { p_title: title }), draftSchema);
   const course = fixtureRow(await client.rpc("save_course_draft", {
     ...draftArgs(draft), p_changes: {
-      summary: "Build confidence with short lessons and guided practice.",
+      summary: fixture.content?.summary ?? "Build confidence with short lessons and guided practice.",
+      specialisation_ids: fixture.specialisationId ? [fixture.specialisationId] : [],
+      topic_ids: fixture.topicIds ?? [],
       lessons, prerequisite_course_ids: prerequisiteIds,
       completion_policy: { version: 1, lesson_confirmation: "student" },
     },
@@ -68,7 +90,7 @@ export async function publishStudentCourse(
   }), draftSchema);
   const assessment = fixtureRow(await client.rpc("save_assessment_draft", {
     ...draftArgs(assessmentDraft), p_changes: {
-      title: "Understanding the foundations", required_for_completion: fixture.required ?? false,
+      title: fixture.content ? "Course assessment" : "Understanding the foundations", required_for_completion: fixture.required ?? false,
       policy: fixture.policy ?? { version: 1, passing_percentage: 100, attempt_limit: 2, feedback: "immediate" },
       questions,
     },
@@ -76,13 +98,16 @@ export async function publishStudentCourse(
   const published = await publishFixtureCourse(client, course, assessment);
   return {
     ...published, lessons, questions, assessmentId: assessment.id,
+    lessonIds: fixture.content?.lessonIds, questionKeys: fixture.content?.questionKeys,
     questionId: questions[0].id, correctOptionId: questions[0].correct_option_id,
   };
 }
 
-export async function publishDiagnosticFixture(client: FixtureClient, title: string, topicId: string) {
+export async function publishDiagnosticFixture(
+  client: FixtureClient, title: string, topicId: string, content?: FixtureQuestion[], feedback: "never" | "immediate" = "never",
+) {
   const draft = fixtureRow(await client.rpc("create_diagnostic_draft"), draftSchema);
-  const questions = Array.from({ length: 3 }, (_, index) => ({
+  const questions = content ?? Array.from({ length: 3 }, (_, index) => ({
     id: randomUUID(),
     type: "true_false",
     position: index + 1,
@@ -96,7 +121,7 @@ export async function publishDiagnosticFixture(client: FixtureClient, title: str
     ...question, correct_option_id: question.options[0].id, explanation: `Diagnostic fixture explanation ${question.position}`,
   }));
   const saved = fixtureRow(await client.rpc("save_assessment_draft", {
-    ...draftArgs(draft), p_changes: { title, questions, policy: { version: 1, feedback: "never" } },
+    ...draftArgs(draft), p_changes: { title, questions, policy: { version: 1, feedback } },
   }), draftSchema);
   fixtureRow(await client.rpc("review_assessment_draft", draftArgs(saved)), draftSchema);
   const published = fixtureRow(await client.rpc("publish_diagnostic", draftArgs(saved)), draftSchema);

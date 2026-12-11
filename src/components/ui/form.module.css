@@ -28,6 +28,27 @@
 :global(.app-theme) :is(.field input, .field textarea, .input):read-only { border-style: dashed; color: var(--muted-foreground); }
 :global(.app-theme) textarea:is(.input, .field textarea) { min-block-size: 6.5rem; resize: vertical; }
 
+:global(.app-theme) .passwordControl { position: relative; }
+:global(.app-theme) .field .passwordControl input { padding-inline-end: var(--target); }
+:global(.app-theme) .passwordControl input::-ms-reveal { display: none; }
+
+:global(.app-theme) .passwordToggle {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--target) - 1px);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+:global(.app-theme) .passwordToggle:hover:not(:disabled) { color: var(--foreground); }
+:global(.app-theme) .passwordToggle:focus-visible { outline-offset: -2px; }
+
 /* Radio choices (registration role, decision type) */
 :global(.app-theme) .choices { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 :global(.app-theme) .choiceGrid { display: grid; gap: var(--space-2); }

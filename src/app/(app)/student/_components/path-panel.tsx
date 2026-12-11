@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import { Icon } from "@/src/components/ui/icon";
 import panel from "@/src/components/ui/panel.module.css";
@@ -9,6 +9,7 @@ import type { HomeDiagnostic } from "./home-metrics";
 import { diagnosticNextAction } from "@/src/features/assessments/presentation/diagnostic-next-action";
 import { ProgressBar } from "@/src/components/ui/progress-bar";
 import { StatusChip } from "@/src/components/ui/status-chip";
+import { PERSONALISATION_SECTION_ID } from "@/src/features/accounts/profile/personalisation-section-id";
 import styles from "./student-home.module.css";
 
 // Home links to the diagnostic page instead of starting an attempt here: Next keeps Home mounted
@@ -26,11 +27,6 @@ function DiagnosticStatus({ diagnostic }: { diagnostic: HomeDiagnostic }) {
   if (diagnostic.version) return <StatusChip tone="progress">Start here</StatusChip>;
   return <StatusChip>Unavailable</StatusChip>;
 }
-
-const upcomingSteps = [
-  { title: "Interests & skills", text: "Tell eCSkwela what you want to explore and the skills you already have." },
-  { title: "Recommended path", text: "An explained course sequence with prerequisites that you can review and adopt." },
-];
 
 export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
   const [latest] = diagnostic.completed;
@@ -77,23 +73,33 @@ export function PathPanel({ diagnostic }: { diagnostic: HomeDiagnostic }) {
               )}
             </div>
           </li>
-          {upcomingSteps.map((step, index) => (
-            <li key={step.title} className={styles.step} data-state="upcoming">
-              <span className={styles.stepMarker} aria-hidden="true">{index + 2}</span>
-              <div className={styles.stepBody}>
-                <div className={styles.stepHead}>
-                  <h3>{step.title}</h3>
-                  <StatusChip tone="upcoming">Upcoming</StatusChip>
-                </div>
-                <p className={styles.stepText}>{step.text}</p>
+          <li className={styles.step}>
+            <span className={styles.stepMarker} aria-hidden="true">2</span>
+            <div className={styles.stepBody}>
+              <div className={styles.stepHead}>
+                <h3>
+                  <Link href={`${PATHS.STUDENT.PROFILE}#${PERSONALISATION_SECTION_ID}`} className={text.textLink}>
+                    Interests &amp; skills<Icon name="arrow" size={16} />
+                  </Link>
+                </h3>
               </div>
-            </li>
-          ))}
+              <p className={styles.stepText}>Tell eCSkwela what you want to explore and the skills you already have.</p>
+            </div>
+          </li>
+          <li className={styles.step}>
+            <span className={styles.stepMarker} aria-hidden="true">3</span>
+            <div className={styles.stepBody}>
+              <div className={styles.stepHead}>
+                <h3>
+                  <Link href={PATHS.STUDENT.RECOMMENDATIONS} className={text.textLink}>
+                    Recommended path<Icon name="arrow" size={16} />
+                  </Link>
+                </h3>
+              </div>
+              <p className={styles.stepText}>An explained course sequence with prerequisites that you can review and adopt.</p>
+            </div>
+          </li>
         </ol>
-        <p className={styles.pathNote}>
-          <Icon name="info" size={16} />
-          <span>Personalised paths arrive in a later release. Your diagnostic results will carry over.</span>
-        </p>
       </div>
     </section>
   );

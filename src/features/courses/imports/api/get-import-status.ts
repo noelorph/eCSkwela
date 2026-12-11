@@ -1,3 +1,4 @@
+import { API_PATHS } from "@/src/config/api-paths";
 import type { CourseImport } from "@/src/infrastructure/processing/import-contract";
 import { importStatusResponseSchema } from "../schemas/import-api-response.schema";
 import { readImportRequestError, type ImportRequestError } from "./read-import-request-error";
@@ -13,7 +14,7 @@ export async function getImportStatus(
 ): Promise<ImportStatusResult> {
   const fallback = { message: "Import status is temporarily unavailable." };
   try {
-    const path = jobId ? `/api/authoring/jobs/${jobId}` : `/api/authoring/jobs?draftId=${draftId}`;
+    const path = jobId ? API_PATHS.AUTHORING.JOB(jobId) : API_PATHS.AUTHORING.LATEST_JOB(draftId);
     const response = await fetch(path, { cache: "no-store", signal });
     if (!response.ok) {
       const trouble = readImportRequestError(await response.json().catch(() => null), fallback);

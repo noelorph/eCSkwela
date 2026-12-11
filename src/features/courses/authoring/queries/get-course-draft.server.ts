@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { readCourseAccess } from "@/src/features/accounts/access/queries/read-course-access.server";
+import { readCourseAccess, type CourseClient } from "@/src/features/accounts/access/queries/read-course-access.server";
 import { readAuthorQuestions } from "@/src/features/assessments/queries/get-assessment-questions.server";
 import { readDraftAssessmentPolicy } from "@/src/features/assessments/schemas/assessment-policy.schema";
 import { readAllCourseData, readCourseData } from "../../shared/queries/course-reads.server";
@@ -9,6 +9,31 @@ import { completionPolicySchema, ownedLessonSourcesSchema } from "../schemas/cou
 import { COURSE_SUMMARY_FIELDS } from "./course-summary-fields";
 
 const LESSON_FIELDS = "id, position, title, body_markdown, required_for_completion, video_file_id, caption_file_id, transcript_markdown";
+
+async function readDraftChoices(client: CourseClient, currentCourseId?: string) {
+  const [topicChoices, specialisationChoices, catalogue] = await Promise.all([
+    readAllCourseData((first, last) => client.from("topics").select("id, name", { count: "exact" })
+      .order("name").order("id").range(first, last)),
+    readAllCourseData((first, last) => client.from("specialisations").select("id, name", { count: "exact" })
+      .order("name").order("id").range(first, last)),
+    readAllCourseData((first, last) => client.rpc("published_course_catalogue", undefined, { count: "exact" })
+      .order("course_id").range(first, last)),
+  ]);
+  return {
+    topicChoices,
+    specialisationChoices,
+    prerequisiteChoices: catalogue
+      .filter((choice) => choice.course_id !== currentCourseId)
+      .map(({ course_id: id, title }) => ({ id, title }))
+      .sort((first, second) => first.title.localeCompare(second.title)),
+  };
+}
+
+export async function readCourseDraftChoices() {
+  const access = await readCourseAccess("professor");
+  if (!access) return null;
+  return { professorId: access.userId, ...await readDraftChoices(access.client) };
+}
 
 export async function readCourseDraft(versionId: string) {
   const access = await readCourseAccess("professor");
@@ -27,7 +52,7 @@ export async function readCourseDraft(versionId: string) {
   const course = { ...version, completion_policy: parsedCompletionPolicy.data ?? null };
 
   const [
-    lessons, assessmentRows, topics, specialisations, catalogue,
+    lessons, assessmentRows, choices,
     courseTopics, courseSpecialisations, prerequisites, sources,
   ] = await Promise.all([
     readAllCourseData((first, last) => client.from("lessons").select(LESSON_FIELDS, { count: "exact" })
@@ -35,12 +60,7 @@ export async function readCourseDraft(versionId: string) {
     readAllCourseData((first, last) => client.from("assessment_versions")
       .select("id, title, draft_revision, reviewed_revision, required_for_completion, policy, passing_percentage_text:policy->>passing_percentage", { count: "exact" })
       .eq("course_version_id", versionId).order("created_at").order("id").range(first, last)),
-    readAllCourseData((first, last) => client.from("topics").select("id, name", { count: "exact" })
-      .order("name").order("id").range(first, last)),
-    readAllCourseData((first, last) => client.from("specialisations").select("id, name", { count: "exact" })
-      .order("name").order("id").range(first, last)),
-    readAllCourseData((first, last) => client.rpc("published_course_catalogue", undefined, { count: "exact" })
-      .order("course_id").range(first, last)),
+    readDraftChoices(client, course.course_id),
     readAllCourseData((first, last) => client.from("course_version_topics").select("topic_id", { count: "exact" })
       .eq("course_version_id", versionId).order("topic_id").range(first, last)),
     course.published_at === null
@@ -67,18 +87,14 @@ export async function readCourseDraft(versionId: string) {
   })));
 
   return {
+    professorId: access.userId,
     course,
     publishedVersion,
     availability: ownerCourse.availability,
     lessons,
     lessonSources: { ...Object.groupBy(sources, (source) => source.lesson_id) },
     assessments,
-    topicChoices: topics,
-    specialisationChoices: specialisations,
-    prerequisiteChoices: catalogue
-      .filter((choice) => choice.course_id !== course.course_id)
-      .map(({ course_id: id, title }) => ({ id, title }))
-      .sort((first, second) => first.title.localeCompare(second.title)),
+    ...choices,
     topicIds: courseTopics.map((mapping) => mapping.topic_id),
     specialisationIds: courseSpecialisations.map((mapping) => mapping.specialisation_id),
     prerequisiteIds: prerequisites.map((mapping) => mapping.prerequisite_course_id),

@@ -124,7 +124,7 @@ test("FR-AUTH-06 retries an unconfirmed sign-out, clears stale cookies, and keep
     const main = page.getByRole("main");
     await withProviderCondition("sign-out-verification", async () => {
       await main.getByRole("button", { name: "Sign out", exact: true }).click();
-      await expect(main.getByRole("alert")).toHaveText("We could not confirm sign-out. Try again.");
+      await expect(page.getByRole("alert").filter({ hasText: /^We could not confirm sign-out\. Try again\.$/ })).toBeVisible();
       await expect(page).toHaveURL(/\/restricted$/);
       expect(await hasSessionCookie()).toBe(true);
     });

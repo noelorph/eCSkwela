@@ -16,7 +16,7 @@ The review focused on the changes since the November 19 verification, including 
 
 ### WR-01 — The approved redesign differs from the original palette
 
-The shared stylesheet uses `#E8EDF3` for the canvas and `#171C23` for primary buttons. The original design contract specifies `#F8FAFC` and `#1D4ED8` for those roles. Blue remains the focus and link accent. The owner approved the reviewed Phase 1 interface on November 21. [Stylesheet](../../../src/styles/phase-one.css) · [Original design contract](01-UI-SPEC.md#color) · [Owner review](01-12-UI-EVIDENCE.md#human-review)
+The stylesheet reviewed at `897a734` uses `#E8EDF3` for the canvas and `#171C23` for primary buttons. The original design contract specifies `#F8FAFC` and `#1D4ED8` for those roles. Blue remains the focus and link accent. The owner approved the reviewed Phase 1 interface on November 21. [Reviewed stylesheet](https://github.com/noelorph/eCSkwela/blob/897a7344b02c20e39e1117675cc4f6aae4b9ce52/src/styles/phase-one.css) · [Original design contract](01-UI-SPEC.md#color) · [Owner review](01-12-UI-EVIDENCE.md#human-review)
 
 ### WR-02 — The resend countdown measures the application cooldown
 

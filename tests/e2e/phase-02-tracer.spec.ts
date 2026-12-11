@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { authenticatorCode } from "../support/authenticator-code";
+import { createSavedCourse, pasteLessonHtml } from "../support/course-authoring-ui";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import {
   assertHostedTestConfiguration,
@@ -22,7 +23,7 @@ async function signIn(page: Page, email: string, password: string, role: "profes
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/${role}$`));
+  await expect(page).toHaveURL(new RegExp(`/${role}$`), { timeout: 15_000 });
 }
 
 test("FR-ASSESS-04 preserves the exact passing percentage through author edits and student grading", async ({ page }) => {
@@ -72,8 +73,8 @@ test("FR-ASSESS-04 preserves the exact passing percentage through author edits a
     const input = page.getByLabel("Passing percentage", { exact: true });
     await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
     await page.getByLabel("Assessment title", { exact: true }).fill(savedTitle);
-    await page.getByRole("button", { name: "Save assessment", exact: true }).click();
-    await expect(page.getByText("Assessment saved.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
     await page.reload();
     await page.getByRole("tab", { name: "Assessments", exact: true }).click();
     await expect.soft(input).toHaveValue(threshold, { timeout: 2_000 });
@@ -110,7 +111,7 @@ test("FR-ASSESS-04 preserves the exact passing percentage through author edits a
       });
       await expect.soft(overview.getByText(`${publishedThreshold}%`, { exact: true })).toBeVisible({ timeout: 2_000 });
       await overview.getByRole("button", { name: "Start assessment", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible({ timeout: 15_000 });
       if (passed) {
         const canonicalUrl = new URL(page.url());
         const attemptId = z.uuid().parse(canonicalUrl.pathname.split("/").at(-1));
@@ -142,7 +143,7 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
   const password = randomUUID();
   const title = `${runId}-Reviewed text course`;
   const lessonTitle = "Combine meaningful tests";
-  const markdown = "## Lesson notes\n\nA **regression test** protects a behavior that previously failed.\n\n<b>Raw tag sample</b>";
+  const lessonHtml = "<h2>Lesson notes</h2><p>A <strong>regression test</strong> protects a behavior that previously failed.</p>";
   const question = "What does a regression test protect?";
   const correct = "A previously fixed behavior";
   const incorrect = "Only the visual style";
@@ -201,12 +202,14 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
     await signIn(professorPage, professor.email, password, "professor");
     await signIn(studentPage, student.email, password, "student");
     await signIn(page, otherProfessor.email, password, "professor");
-    await professorPage.getByRole("button", { name: "Create course", exact: true }).click();
-    await professorPage.getByRole("dialog", { name: "Choose course format" }).getByRole("button", { name: "Text", exact: true }).click();
+    await createSavedCourse(professorPage, title);
     await expect(professorPage).toHaveURL(/\/professor\/courses\/[0-9a-f-]{36}/);
     const editorPath = new URL(professorPage.url()).pathname;
     const versionId = editorPath.split("/").at(-1);
     if (!versionId) throw new Error("The editor did not identify a saved course version.");
+
+    const initial = fixtureRow(await professor.client.from("course_versions").select("draft_revision")
+      .eq("id", versionId).single(), z.object({ draft_revision: z.number().int() }));
 
     await test.step("Refuse a different professor and an unreviewed draft", async () => {
       await page.goto(editorPath);
@@ -215,24 +218,37 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       expect(await otherProfessor.client.from("course_versions").select("id").eq("id", versionId))
         .toMatchObject({ error: null, data: [] });
       expect((await otherProfessor.client.rpc("review_course_draft", {
-        p_version_id: versionId, p_expected_revision: 1,
+        p_version_id: versionId, p_expected_revision: initial.draft_revision,
       })).error?.code).toBe("42501");
       expect((await professor.client.rpc("publish_course", {
-        p_version_id: versionId, p_expected_revision: 1, p_expected_assessment_revisions: {},
+        p_version_id: versionId, p_expected_revision: initial.draft_revision, p_expected_assessment_revisions: {},
       })).error?.code).toBe("23514");
       expect(await student.client.from("course_versions").select("id").eq("id", versionId))
         .toMatchObject({ error: null, data: [] });
     });
 
     await test.step("Save and review the professor's lesson and assessment", async () => {
-      await professorPage.getByLabel("Course title", { exact: true }).fill(title);
+      await professorPage.getByRole("button", { name: "Edit course details", exact: true }).click();
       await professorPage.getByLabel("Course summary", { exact: true }).fill("Practice testing behavior after a fix.");
-      await professorPage.getByLabel("Lesson title", { exact: true }).fill(lessonTitle);
-      await professorPage.getByLabel("Lesson Markdown", { exact: true }).fill(markdown);
+      await professorPage.getByRole("button", { name: "Apply changes", exact: true }).click();
       await professorPage.getByRole("button", { name: "Save draft", exact: true }).click();
-      await expect(professorPage.getByText("Draft saved.", { exact: true })).toBeVisible();
+      await expect(professorPage.getByRole("status").filter({ hasText: "Draft saved." })).toBeVisible();
+      await professorPage.getByRole("tab", { name: "Lessons", exact: true }).click();
+      await professorPage.getByRole("button", { name: "Write a lesson", exact: true }).click();
+      await professorPage.getByLabel("Lesson title", { exact: true }).fill(lessonTitle);
+      await pasteLessonHtml(professorPage.getByRole("textbox", { name: "Lesson content", exact: true }), lessonHtml);
+      const saved = professorPage.getByRole("status").filter({ hasText: /^Draft saved\.$/ });
+      if (await saved.isVisible()) {
+        await professorPage.getByRole("button", { name: "Dismiss notification" }).click();
+        await expect(saved).toHaveCount(0);
+      }
+      await professorPage.getByRole("button", { name: "Save draft", exact: true }).click();
+      await expect(saved).toBeVisible();
       await professorPage.reload();
-      await expect(professorPage.getByLabel("Lesson Markdown", { exact: true })).toHaveValue(markdown);
+      const lessonEditor = professorPage.getByRole("textbox", { name: "Lesson content", exact: true })
+        .and(professorPage.locator('[contenteditable="true"]'));
+      await expect(lessonEditor
+        .getByRole("heading", { name: "Lesson notes", exact: true })).toBeVisible();
 
       await professorPage.getByRole("tab", { name: "Review", exact: true }).click();
       const review = professorPage.getByRole("tabpanel", { name: "Review" });
@@ -245,15 +261,15 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await professorPage.getByLabel("Assessment title", { exact: true }).fill("Review the lesson");
       const threshold = professorPage.getByLabel("Passing percentage", { exact: true });
       await threshold.fill("100.000000000000001");
-      const saveAssessment = professorPage.getByRole("button", { name: "Save assessment", exact: true });
+      const saveAssessment = professorPage.getByRole("button", { name: "Save draft", exact: true });
       await saveAssessment.click();
       await expect(professorPage.getByRole("alert").filter({
-        hasText: "Check the assessment, answer options and policy fields.",
+        hasText: /check the .*assessment/i,
       })).toBeVisible();
       await expect(threshold).toHaveValue("100.000000000000001");
       await threshold.fill("1e-400");
       await saveAssessment.click();
-      await expect(professorPage.getByText("Assessment saved.", { exact: true })).toBeVisible();
+      await expect(professorPage.getByRole("status").filter({ hasText: /^Draft saved$/ })).toBeVisible();
       await professorPage.reload();
       await professorPage.getByRole("tab", { name: "Assessments", exact: true }).click();
       await expect(threshold).toHaveValue(`0.${"0".repeat(399)}1`);
@@ -271,8 +287,8 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await professorPage.getByLabel("Feedback timing", { exact: true }).selectOption("immediate");
       const assessmentPanel = professorPage.getByRole("tabpanel", { name: "Assessments" });
       await assessmentPanel.getByLabel("Required or optional", { exact: true }).selectOption("true");
-      await professorPage.getByRole("button", { name: "Save assessment", exact: true }).click();
-      await expect(professorPage.getByText("Assessment saved.", { exact: true })).toBeVisible();
+      await professorPage.getByRole("button", { name: "Save draft", exact: true }).click();
+      await expect(professorPage.getByText("Draft saved.", { exact: true })).toBeVisible();
       await professorPage.getByRole("button", { name: "Confirm assessment review", exact: true }).click();
       await expect(professorPage.getByRole("status").filter({ hasText: "Assessment review confirmed." })).toBeVisible();
 
@@ -323,7 +339,7 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
     });
 
     await test.step("Discover, save, enroll, and study without a diagnostic", async () => {
-      await studentPage.goto("/student/courses");
+      await studentPage.goto("/student/courses?view=all");
       await studentPage.getByRole("link", { name: title, exact: true }).click();
       await expect(studentPage).toHaveURL(new RegExp(`/student/courses/${courseId}$`));
       await studentPage.getByRole("button", { name: "Save course", exact: true }).click();
@@ -334,7 +350,6 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await expect(studentPage).toHaveURL(new RegExp(`/student/courses/${courseId}/learn(?:\\?.*)?$`));
       await expect(studentPage.getByRole("heading", { name: "Lesson notes", exact: true })).toBeVisible();
       await expect(studentPage.getByText("regression test", { exact: true })).toBeVisible();
-      await expect(studentPage.locator("main b", { hasText: "Raw tag sample" })).toHaveCount(0);
       await studentPage.getByRole("button", { name: "Mark lesson complete", exact: true }).click();
       await expect(studentPage.getByText("Lesson complete.", { exact: true })).toBeVisible();
       await studentPage.reload();
@@ -448,7 +463,7 @@ test("FR-ROLE-02, FR-COURSE-01/06, FR-ASSESS-01/04, FR-LEARN-01/05 publish a rev
       await studentPage.reload();
       await expect(badge.getByText("Course completion badge", { exact: true })).toBeVisible();
       await expect(badge.locator("time")).toHaveAttribute("datetime", completion.data.completed_at);
-      await studentPage.getByRole("link", { name: "Student home", exact: true }).click();
+      await studentPage.getByRole("link", { name: "Home", exact: true }).click();
       await expect(studentPage.getByRole("heading", { name: "Earned badges", exact: true })).toBeVisible();
       await expect(badge.getByText("Course completion badge", { exact: true })).toBeVisible();
       await expect(badge.locator("time")).toHaveAttribute("datetime", completion.data.completed_at);

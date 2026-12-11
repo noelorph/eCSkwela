@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:test": "node scripts/start-dev.mjs test",
+    "dev:demo": "node scripts/start-dev.mjs demo",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -16,11 +18,14 @@
     "worker:authoring": "node worker/authoring.ts"
   },
   "dependencies": {
+    "@dagrejs/dagre": "3.1.4",
+    "@milkdown/kit": "7.23.1",
     "@supabase/server": "1.9.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@xmldom/xmldom": "0.9.12",
+    "@xyflow/react": "13.0.3",
     "fflate": "0.8.3",
     "next": "16.4.6",
     "officeparser": "8.9.0",

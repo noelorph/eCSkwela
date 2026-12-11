@@ -1,0 +1,130 @@
+.workspace {
+  --card-gap: 12px;
+  --outline-height: 10.5rem;
+  --answer-height: 13rem;
+  --policy-height: 11rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--card-gap);
+}
+
+.companion {
+  display: grid;
+  grid-template-rows: var(--outline-height) var(--answer-height) var(--policy-height);
+  min-inline-size: 0;
+  gap: var(--card-gap);
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.cardHeading {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: -16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: -16px -16px 0;
+  padding: 10px 16px;
+  background: var(--card);
+  border-block-end: 1px solid var(--border);
+}
+
+.workspace > .card {
+  block-size: calc(var(--outline-height) + var(--answer-height) + var(--policy-height) + 2 * var(--card-gap));
+}
+
+.optionRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.optionLetter {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  font: 600 0.75rem / 1 var(--font-mono, monospace);
+}
+
+@media (max-width: 800px) {
+  .workspace {
+    --outline-height: 16rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace > .card { block-size: 30rem; }
+}
+
+@media (max-width: 420px) {
+  .optionRow { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .optionRow button { grid-column: 2; }
+}
+
+.card {
+  scroll-padding-block-start: 4.5rem;
+  scroll-padding-block-end: 12px;
+}
+
+.position, .outlineActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.outlineActions { padding-block-end: 8px; }
+
+.outlineStatus {
+  margin-inline-start: 1.5rem;
+  margin-block-end: 8px;
+}
+
+.options, .policyFields {
+  display: grid;
+  min-inline-size: 0;
+  gap: 8px;
+}
+
+.options h3 { font: var(--text-label); }
+
+.optionRow label.optionLabel {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.warning, .complete {
+  display: block;
+  font: var(--text-meta);
+}
+
+.warning { color: var(--warning); }
+.complete { color: var(--success); }
+
+@media (min-width: 421px) {
+  .policyFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

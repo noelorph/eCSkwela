@@ -64,5 +64,5 @@
   },
   "uncommitted_files": [],
   "next_action": "Wait for the owner to resume. Continue Phase 03 issue 1 planning with the selected queue limits.",
-  "context_notes": "Phase 03 feature code was already in the baseline. No fixes from the Phase 03 issue list were implemented before this pause. Phase 05 covers existing release and test infrastructure. The human-readable handoff contains per-fix before-and-after evidence and source links."
+  "context_notes": "The branch and commit fields record the original pause. Resume from the active checkout containing that repair branch. The documentation audit used refactor/centralize-app-env at 17f8908. Phase 03 feature code was already in the baseline. No fixes from the Phase 03 issue list were implemented before this pause. Phase 05 covers existing release and test infrastructure. The human-readable handoff contains per-fix before-and-after evidence and source links."
 }

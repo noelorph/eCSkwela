@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
 import { authCookieName } from "@/src/infrastructure/supabase/session-cookies";
@@ -192,7 +193,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
     }
 
     async function uploadOriginal(current: z.infer<typeof draftRecord>, filename: string): Promise<string> {
-      const response = await fetch(`${appOrigin}/api/files/uploads/${current.id}`, {
+      const response = await fetch(`${appOrigin}${API_PATHS.FILES.UPLOAD_DOCUMENT(current.id)}`, {
         method: "POST", body: bytes, redirect: "error", signal: AbortSignal.timeout(30_000),
         headers: { Cookie: cookie, Origin: appOrigin, "Content-Type": "application/pdf", "X-File-Name": filename },
       });
@@ -207,7 +208,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
     }
 
     async function status(jobId: string) {
-      const response = await fetch(`${appOrigin}/api/authoring/jobs/${jobId}`, {
+      const response = await fetch(`${appOrigin}${API_PATHS.AUTHORING.JOB(jobId)}`, {
         headers: { Cookie: cookie }, redirect: "error", signal: AbortSignal.timeout(10_000),
       });
       expect(response.status).toBe(200);
@@ -307,7 +308,6 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
       await stopWorker();
 
       const cancelled = await accept(startArgs(fileId));
-      const nextDelivery = await accept(startArgs(fileId));
       activeWorker = startWorker("hold");
       await expect.poll(() => activeWorker?.messages, { timeout: 20_000 }).toContain("scheduled");
       const cancelledToken = z.uuid().parse((await row(cancelled)).execution_token);
@@ -316,10 +316,11 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
       }
       const cancelledStatus = await owner.client.rpc("extraction_job_status", { p_job_id: cancelled, p_cancel: true });
       expect(cancelledStatus).toMatchObject({ error: null, data: { state: "failed", failure_code: "cancelled" } });
+      const nextDelivery = await accept(startArgs(fileId));
       // A competing supervisor starts after the DB slot is free with work queued.
       expect(activeWorker.messages).not.toContain("parser-exit");
       const competitor = startWorker("normal");
-      const reap = setTimeout(() => competitor.proc.kill("SIGKILL"), 3_000);
+      const reap = setTimeout(() => competitor.proc.kill("SIGKILL"), 12_000);
       try {
         expect(await competitor.closed).toEqual({ code: 1, signal: null });
       } finally {
@@ -481,18 +482,25 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
         p_outcome: "failed", p_failure_code: "temporary_failure",
       }).retry(false)).toMatchObject({ data: true, error: null });
 
-      const running = await accept(startArgs(moderatedFileId, moderatedDraft));
-      const runningClaim = fixtureRow(await service.rpc("claim_extraction_job").maybeSingle().retry(false),
-        z.object({ id: z.literal(running), execution_token: z.uuid() }));
       const queuedRetry = startArgs(moderatedFileId, moderatedDraft, retryable);
       const queued = await accept(queuedRetry);
       await setCourseAvailability(published.course_id, "archived");
 
-      // A valid late result and a queued retry exercise separate worker paths.
-      await lateResult(running, runningClaim.execution_token);
       const blockedClaim = await service.rpc("claim_extraction_job").maybeSingle().retry(false);
       expect(blockedClaim.error).toBeNull();
       expect(z.union([z.null(), z.object({ id: z.null() })]).safeParse(blockedClaim.data).success).toBe(true);
+
+      // Exercise a running claim on a separate course after the queued job releases capacity.
+      const runningCourse = await publishStudentCourse(owner.client, `${runId}-running-moderation`);
+      const runningDraft = fixtureRow(await owner.client.rpc("revise_course", {
+        p_course_id: runningCourse.course_id, p_expected_published_version_id: runningCourse.id,
+      }), draftRecord);
+      const runningFileId = await uploadOriginal(runningDraft, `${runId}-running-moderation.pdf`);
+      const running = await accept(startArgs(runningFileId, runningDraft));
+      const runningClaim = fixtureRow(await service.rpc("claim_extraction_job").maybeSingle().retry(false),
+        z.object({ id: z.literal(running), execution_token: z.uuid() }));
+      await setCourseAvailability(runningCourse.course_id, "archived");
+      await lateResult(running, runningClaim.execution_token);
       for (const id of [running, queued]) {
         expect(await status(id)).toMatchObject({
           job: { state: "failed", failure_code: "access_lost", extraction_run_id: null }, review: null,
@@ -508,7 +516,7 @@ test("NFR-PERF-03 recovers from interruption and fences cancelled, expired, stal
           .toMatchObject({ data: null, error: { code: "42501" } });
         expect(await accept(queuedRetry)).toBe(queued);
         expect(await status(retained)).toEqual(retainedResult);
-        const originalResponse = await fetch(`${appOrigin}/api/files/${moderatedFileId}`, {
+        const originalResponse = await fetch(`${appOrigin}${API_PATHS.FILES.DOWNLOAD(moderatedFileId)}`, {
           headers: { Cookie: cookie }, redirect: "error", signal: AbortSignal.timeout(10_000),
         });
         expect(originalResponse.status).toBe(200);

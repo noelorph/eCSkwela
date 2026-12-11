@@ -103,10 +103,8 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
     await target.goto("/forgot-password");
     await target.getByLabel("Email address", { exact: true }).fill(mailbox);
     await target.getByRole("button", { name: "Send reset link" }).click();
-    const status = target.getByRole("main").getByRole("status");
-    await expect(status).toHaveText(
-      "Check your inbox and spam folder for a password reset link. If it does not arrive, try again later.",
-    );
+    const message = "Check your inbox and spam folder for a password reset link. If it does not arrive, try again later.";
+    await expect(target.getByRole("status").filter({ hasText: message })).toHaveText(message);
   }
 
   await new Promise<void>((resolve, reject) => {
@@ -138,9 +136,8 @@ test("FR-AUTH-01 and FR-AUTH-05 deliver usable confirmation, resend and recovery
     expect(messages.size).toBe(1);
     await resendEmail.fill(recipient);
     await resend.click();
-    await expect(page.getByRole("main").getByRole("status")).toHaveText(
-      "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.",
-    );
+    const message = "Check your inbox and spam folder for a confirmation email. If it does not arrive, try again when resend is available.";
+    await expect(page.getByRole("status").filter({ hasText: message })).toHaveText(message);
     console.info("Waiting for the requested confirmation resend");
     await expect.poll(() => messages.size, { timeout: 90_000 }).toBe(2);
 

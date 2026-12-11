@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getAppOrigin } from "@/src/config/env.server";
 import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
 import { isAuthProviderUnavailable } from "@/src/infrastructure/supabase/provider-errors";
 import { readBoundedBody } from "@/src/infrastructure/files/bounded-body";
@@ -10,7 +11,7 @@ import { storeCourseFile } from "@/src/infrastructure/files/storage";
 const sessionClaims = z.object({ sub: z.uuid(), session_id: z.uuid() });
 
 export async function POST(request: Request, context: RouteContext<"/api/files/uploads/[draftId]/media">): Promise<Response> {
-  if (!isSameOrigin(request, process.env.APP_ORIGIN)) {
+  if (!isSameOrigin(request, getAppOrigin())) {
     return fileError(403, "PERMISSION_DENIED", "Submit the file from the course editor.");
   }
 

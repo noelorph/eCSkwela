@@ -58,6 +58,8 @@ test("NFR-UX-01 a global error lets the user retry the current page", async ({ p
   });
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { name: "This page couldn’t load", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Theme: Light" }).click();
+  await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
   const retry = page.getByRole("button", { name: "Try again", exact: true });
   await expect(retry).toBeVisible();
   await expectAccessiblePage(page);

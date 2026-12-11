@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { courseVersionChanged } from "@/src/features/recommendations/paths/path-presentation";
 import { PATHS } from "@/src/config/paths";
 import { enrollInCourse } from "@/src/features/learning/enrollment/actions/enroll-in-course";
 import { setCourseBookmark } from "@/src/features/learning/enrollment/actions/set-course-bookmark";
@@ -13,6 +13,7 @@ import { AssessmentHistory } from "@/src/features/assessments/components/assessm
 import { CourseAvailabilityNotice } from "@/src/features/courses/catalogue/components/course-availability-notice";
 import { Checklist, ChecklistItem } from "@/src/features/learning/progress/components/checklist";
 import { ButtonLink } from "@/src/components/ui/button";
+import { Notice } from "@/src/components/ui/notice";
 import { Icon } from "@/src/components/ui/icon";
 import { PageFallback } from "@/src/components/ui/page-fallback";
 import { PageHeader } from "@/src/components/ui/page-header";
@@ -24,20 +25,29 @@ import styles from "../../student-pages.module.css";
 
 export const metadata = { title: "Course details" };
 
-export default function Page({ params }: PageProps<"/student/courses/[courseId]">) {
+const unavailableMessage = "This course is currently unavailable for enrollment.";
+
+export default function Page({ params, searchParams }: PageProps<"/student/courses/[courseId]">) {
   return (
-    <Suspense fallback={<PageFallback status="Checking account access…" />}>
-      <CourseDetails params={params} />
+    <Suspense fallback={<PageFallback status="Loading course details" />}>
+      <CourseDetails params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[courseId]">, "params">) {
+async function CourseDetails({ params, searchParams }: PageProps<"/student/courses/[courseId]">) {
   if (!await canRenderCoursePage("student")) return <AccessUnavailable />;
   const { courseId } = await params;
+  const { recommendedVersion } = await searchParams;
+  const pathVersion = typeof recommendedVersion === "string" ? recommendedVersion : undefined;
   const course = await readStudentCourse(courseId);
-  if (!course) notFound();
+  if (!course) {
+    if (!pathVersion) notFound();
+    return <PageHeader title="Course unavailable" description={unavailableMessage}
+      actions={<ButtonLink href={PATHS.STUDENT.PATHS}>Learning path</ButtonLink>} />;
+  }
   const canEnroll = course.availability === "published" && !course.enrollment;
+  const versionChanged = canEnroll && courseVersionChanged(pathVersion, course.version_id, Boolean(course.enrollment));
   const canStudy = course.enrollment && course.availability !== "unpublished";
   const pastResults = course.enrollment && course.availability === "unpublished"
     ? await listStudentCourseAttemptResults(course.id)
@@ -45,9 +55,6 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
 
   return (
     <>
-      <Link href={PATHS.STUDENT.COURSES} className={`${text.textLink} ${styles.back}`}>
-        <Icon name="arrow-left" size={16} />Browse courses
-      </Link>
       <PageHeader title={course.title ?? "Course"} description={course.summary} />
       <div className={styles.meta}>
         {course.enrollment ? (
@@ -58,6 +65,10 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
         ) : <p className={text.label}>Version {course.version_number}</p>}
       </div>
       {course.enrollment && <CourseAvailabilityNotice availability={course.availability} />}
+      {pathVersion && !course.enrollment && !canEnroll && <Notice tone="warning">{unavailableMessage}</Notice>}
+      {versionChanged && (
+        <Notice tone="warning">The course version in your path has changed. Confirm enrollment in version {course.version_number} to continue.</Notice>
+      )}
       <div className={actions.actions}>
         {canStudy && (
           <ButtonLink href={`${PATHS.STUDENT.COURSE_LEARN(course.id)}?lesson=resume`} variant="primary">
@@ -68,13 +79,13 @@ async function CourseDetails({ params }: Pick<PageProps<"/student/courses/[cours
           <ButtonLink href={PATHS.STUDENT.COURSE_PROGRESS(course.id)}>Course progress</ButtonLink>
         )}
         {canEnroll && (
-          <CourseActionForm action={enrollInCourse} label="Enroll" pendingLabel="Enrolling…" showSpinner
+          <CourseActionForm action={enrollInCourse} label={versionChanged ? "Confirm enrollment" : "Enroll"} pendingMessage="Enrolling"
             fields={{ course_id: course.id, version_id: course.version_id }} />
         )}
         {(course.availability === "published" || course.saved) && (
           <CourseActionForm action={setCourseBookmark} fields={{ course_id: course.id, saved: String(!course.saved) }}
-            label={course.saved ? "Remove from saved courses" : "Save course"} showSpinner
-            pendingLabel={course.saved ? "Removing bookmark…" : "Saving course…"} variant="secondary" />
+            label={course.saved ? "Remove from saved courses" : "Save course"}
+            pendingMessage={course.saved ? "Removing bookmark" : "Saving course"} variant="secondary" />
         )}
       </div>
       <div className={styles.columns}>

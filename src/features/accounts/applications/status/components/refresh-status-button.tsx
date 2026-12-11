@@ -1,13 +1,5 @@
-"use client";
-
-import { useFormStatus } from "react-dom";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 
 export function RefreshStatusButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <button type="submit" disabled={pending}>
-      {pending ? "Refreshing status…" : "Refresh status"}
-    </button>
-  );
+  return <SubmitButton unstyled pendingMessage="Refreshing status">Refresh status</SubmitButton>;
 }

@@ -41,3 +41,8 @@ test.each([
 ] as const)("NFR-MAINT-02 %s preserves ID case and encodes it as one segment", (_name, build, path) => {
   expect(build("Ref/One?# 50%")).toBe(path);
 });
+
+test("FR-PATH-01 learning paths use the student workspace and an encoded path ID", () => {
+  expect(PATHS.STUDENT.PATHS).toBe("/student/paths");
+  expect(PATHS.STUDENT.PATH("a/b")).toBe("/student/paths/a%2Fb");
+});

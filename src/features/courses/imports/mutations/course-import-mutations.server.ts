@@ -35,3 +35,29 @@ export async function saveImportReview(
   if (result.error) return importFailure(result.error.code);
   return { status: "saved", review: ExtractionReview.parse(result.data) };
 }
+
+type ReviewEdits = Functions["confirm_extraction_for_generation"]["Args"];
+
+export async function saveReviewedSource(
+  client: Client, args: ReviewEdits, operation: "save" | "generate",
+): Promise<SavedImportReview> {
+  const saved = await client.rpc("review_extraction", { p_run_id: args.p_run_id });
+  if (saved.error) return importFailure(saved.error.code);
+  const review = ExtractionReview.parse(saved.data);
+  if (review.review_revision !== args.p_expected_review_revision) return importFailure("PT409");
+  if (!ExtractionReview.safeParse({
+    ...review,
+    corrected_text: args.p_corrected_text ?? review.corrected_text,
+    additions: args.p_additions ?? review.additions,
+  }).success) return importFailure("22023");
+
+  const result = operation === "generate"
+    ? await client.rpc("confirm_extraction_for_generation", args)
+    : await client.rpc("save_extraction_review", {
+      ...args,
+      p_corrected_text: args.p_corrected_text ?? review.corrected_text,
+      p_additions: args.p_additions ?? review.additions,
+    });
+  if (result.error) return importFailure(result.error.code);
+  return { status: "saved", review: ExtractionReview.parse(result.data) };
+}

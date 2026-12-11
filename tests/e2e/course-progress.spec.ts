@@ -97,7 +97,7 @@ test("FR-ROLE-02 / FR-LEARN-04/05 show stored progress and award one badge after
       const badgeTime = badge(page).locator("time");
       await expect(badgeTime).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}T/);
       const completionDate = await badgeTime.getAttribute("datetime");
-      await link("Student home").click();
+      await link("Home").click();
       await expect(badge(page)).toHaveCount(1);
       expect(await badge(page).locator("time").getAttribute("datetime")).toBe(completionDate);
 

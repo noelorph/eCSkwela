@@ -58,10 +58,15 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expect(page.getByLabel("Authenticator code")).toBeVisible();
 
       await withProviderCondition("access-loading", async () => {
-        await page.goto("/mfa/lost", { waitUntil: "commit" });
-        await expect(page.getByRole("status")).toHaveText("Checking administrator access…");
+        await page.goto("/mfa/challenge", { waitUntil: "commit" });
+        await expect(page.getByRole("status").filter({ hasText: /^Checking administrator access$/ })).toBeVisible();
+        await expect(page.getByRole("main").locator(".action-spinner")).toBeVisible();
+        await expect(page.getByRole("main").locator(".action-spinner")).toHaveCSS("animation-name", "none");
+        await expect(page.getByRole("heading", { name: "Administrator verification" })).toHaveCount(0);
         await expect(page.getByLabel("Authenticator code")).toHaveCount(0);
       });
+      await expect(page.getByLabel("Authenticator code")).toBeVisible();
+      await page.goto("/mfa/lost");
       await expect(page.getByRole("heading", { name: "Authenticator recovery" })).toBeFocused();
       const back = page.getByRole("link", { name: "Back to verification" });
       await expectControlAtDoubleZoom(page, back);
@@ -100,13 +105,25 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await withProviderCondition("mfa-verify", async () => {
         await codeField.fill(authenticatorCode(secret));
         await page.getByRole("button", { name: "Verify code", exact: true }).click();
-        await expect(challenge.getByRole("alert")).toHaveText("Verification is temporarily unavailable. Try again in a moment.");
+        await expect(page.getByRole("alert").filter({ hasText: /^Verification is temporarily unavailable\. Try again in a moment\.$/ })).toBeVisible();
         await expect(codeField).not.toHaveAttribute("aria-invalid", "true");
       });
       await page.getByLabel("Authenticator code").fill(authenticatorCode(secret));
-      await submitAndCheckPending(page, page.getByRole("button", { name: "Verify code", exact: true }), "Verifying code…");
+      await submitAndCheckPending(page, page.getByRole("button", { name: "Verify code", exact: true }), "Verifying code");
       await expect(page).toHaveURL(/\/admin$/);
     });
+
+    await withProviderCondition("access-loading", async () => {
+      await page.goto("/admin", { waitUntil: "commit" });
+      const main = page.getByRole("main");
+      const spinner = main.locator(".action-spinner");
+      await expect(spinner).toBeVisible();
+      const [workspace, indicator] = await Promise.all([main.boundingBox(), spinner.boundingBox()]);
+      if (!workspace || !indicator) throw new Error("Overview loading layout is missing");
+      expect(indicator.x + indicator.width / 2).toBeCloseTo(workspace.x + workspace.width / 2);
+      expect(indicator.y + indicator.height / 2).toBeCloseTo(workspace.y + workspace.height / 2);
+    });
+    await expect(page.getByRole("heading", { name: "Administrator home" })).toBeVisible();
 
     let detailPath = "";
     await test.step("E17 empty page and populated desktop table and narrow card", async () => {
@@ -129,7 +146,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
         await withProviderCondition("review-loading", async () => {
           await page.goto("/admin/applications?page=9999999", { waitUntil: "commit" });
           const main = page.getByRole("main");
-          await expect(main.getByRole("status")).toHaveText("Loading applications…");
+          await expect(main.getByRole("status")).toHaveText("Loading applications");
           const skeletonCards = main.locator('ul[aria-hidden="true"] li');
           await expect(skeletonCards).toHaveCount(5);
           await expect(skeletonCards.getByText("Requested role", { exact: true })).toHaveCount(5);
@@ -215,7 +232,7 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expectAccessiblePage(page);
       await withProviderCondition("review-loading", async () => {
         await page.goto(detailPath, { waitUntil: "commit" });
-        await expect(page.getByRole("main").getByRole("status")).toHaveText("Loading application…");
+        await expect(page.getByRole("main").getByRole("status")).toHaveText("Loading application");
         await expect(page.getByRole("button", { name: "Approve application" })).toHaveCount(0);
       });
 
@@ -237,11 +254,16 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
       await expect(reason).toBeFocused();
       await reason.fill("Evidence for this disposable applicant.");
       await withProviderCondition("review-decision", async () => {
-        await submitAndCheckPending(page, confirm, "Approving application…", async () => {
+        await submitAndCheckPending(page, confirm, "Approving application", async () => {
           await page.keyboard.press("Escape");
           await expect(dialog).toBeVisible();
         });
-        await expect(dialog.getByRole("alert")).toHaveText("The decision could not be confirmed. Refresh this application to check its status before trying again.");
+        const message = "The decision could not be confirmed. Refresh this application to check its status before trying again.";
+        const alert = dialog.getByRole("alert").filter({ hasText: message });
+        await expect(alert).toHaveText(message);
+        await dialog.getByRole("button", { name: "Dismiss notification" }).click();
+        await expect(alert).toHaveCount(0);
+        await expect(dialog.getByRole("button", { name: "Refresh application status" })).toBeVisible();
         await expect(reason).toHaveValue("Evidence for this disposable applicant.");
         await expect(confirm).toBeEnabled();
       });
@@ -273,13 +295,13 @@ test("NFR-UX-01 E15–E20 administrator verification and review states", async (
 
       await reason.fill("   ");
       await confirm.click();
-      await expect(dialog.getByRole("alert")).toBeFocused();
+      await expect(dialog.getByRole("alert").filter({ hasText: "Review the highlighted fields." })).toBeFocused();
       await expect(reason).toHaveAccessibleDescription(/Enter a review reason of 1 to 500 characters\./);
       await expect(reason).toHaveValue("   ");
       const rejectionReason = `Run-owned rejection review <strong>${"literal-text".repeat(30)}</strong>`;
       await reason.fill(rejectionReason);
       await expectControlAtDoubleZoom(page, confirm);
-      await submitAndCheckPending(page, confirm, "Rejecting application…");
+      await submitAndCheckPending(page, confirm, "Rejecting application");
       await expect(page.getByRole("status").filter({ hasText: "Application rejected." })).toBeVisible();
       await expect(page.getByRole("link", { name: `Open application for ${applicantName}` })).toHaveCount(0);
       if (process.env.ECSKWELA_TEST_FAILURE_DIR) {

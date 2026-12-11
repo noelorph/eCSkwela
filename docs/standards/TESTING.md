@@ -14,7 +14,7 @@ npm run build
 ```
 
 - `npm run typecheck` runs `next typegen` before `tsc --noEmit`. The application uses generated layout and route types. Type generation loads the Next.js configuration and writes ignored files.
-- Run lint and unit tests separately from build. Use the hosted suites for behaviour that depends on the database, Auth, or the browser.
+- Run lint and unit tests separately from build. Use the hosted suites for workflows that depend on the database or Auth, and the local smoke suite for its anonymous browser checks.
 - Clean builds fetch Geist fonts through `next/font/google`; allow outbound Google Fonts requests as well as npm downloads.
 
 <a id="proposed-test-setup"></a>
@@ -26,11 +26,25 @@ npm run build
 | Unit tests | `npm run test:unit` |
 | Hosted and local integration tests | `npm run test:integration` |
 | Local document extraction only | `npm exec --no -- vitest run --project document-integration` |
-| Chromium browser workflows | `npm run test:e2e` |
+| Hosted Chromium browser workflows | `npm run test:e2e` |
+| Local Chromium smoke tests | `npm run test:e2e:smoke` |
 
 - Vitest separates `unit`, `integration`, and `document-integration`. The hosted `integration` project includes bounded spikes and checks the isolated target before running. The `document-integration` project runs the parser and OCR locally with fixtures and needs no hosted credentials. See [vitest.config.mts](../../vitest.config.mts).
+- The worker lane unit tests and local document extraction tests need permission to listen on and connect to `127.0.0.1` over TCP. If a sandbox reports `listen EPERM`, rerun the affected suite in an environment that permits loopback sockets. See the [worker lane tests](../../worker/__test__/authoring-lane.test.ts) and [document extraction tests](../../tests/integration/document-extraction.test.ts).
 - Install the pinned Chromium assets with `npm exec --no -- playwright install chromium`. Playwright builds and starts the application against the hosted test project and includes axe checks. Set `ECSKWELA_TEST_BUILD=webpack` if the execution environment cannot start the default Turbopack build, and record the build variant. See [playwright.config.ts](../../playwright.config.ts) and the [accessibility helper](../../tests/support/accessibility.ts).
 - Agree reference browsers, hardware, and network conditions before acceptance measurements. Pin new tooling through the lockfile and follow the installed Next.js testing guides.
+
+### Chromium smoke tests
+
+The smoke suite exercises anonymous routes and pending feedback using placeholder Supabase settings. It starts a production server at `http://127.0.0.1:3102` from the existing build. Run these commands from the repository root. See the [smoke configuration](../../playwright.smoke.config.ts) and [smoke specs](../../tests/e2e/smoke).
+
+```sh
+npm exec --no -- playwright install --only-shell chromium
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:1 \
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_smoke_placeholder \
+  npm run build
+npm run test:e2e:smoke
+```
 
 ## Test structure and conventions
 
@@ -78,9 +92,9 @@ Cover affected rules with valid, invalid, and concurrent cases under NFR-MAINT-0
 
 - Record the commit, commands, target, fixtures, runtime and browser versions, requirement IDs, and pass/fail/unverified outcomes. Include failures and timeouts in performance evidence; use REQUIREMENTS.md's thresholds.
 - Each AI workflow needs controlled live integration evidence. Faculty review and usability findings require the activities and participants specified in the requirements.
-- The `Checks` job runs on pull requests and pushes to `main`. It uses Ubuntu, pinned Node.js/npm versions, and `npm ci`, then runs lint, Next.js type generation, TypeScript, unit tests, and build. New commits cancel superseded runs on the same ref. See the [CI workflow](../../.github/workflows/ci.yml).
+- The `Checks` job runs on pull requests and pushes to `main`. It uses Ubuntu, pinned Node.js/npm versions, and `npm ci`, then runs lint, Next.js type generation, TypeScript, unit tests, and the production build with placeholder Supabase settings. It installs Chromium and runs `npm run test:e2e:smoke` against that build. New commits cancel superseded runs on the same ref. See the [CI workflow](../../.github/workflows/ci.yml).
 - The project owner can require `Checks` through the `main` ruleset or branch protection. Keep hosted credentials in trusted runs and paid AI outside routine CI.
-- The demo release workflow uses the `demo-auth-release` environment and runs on manual dispatch from `main`. It checks both hosted Auth configurations and the demo callback templates, runs focused callback and hosted integration checks, and verifies the demo migration history and required schema. The workflow can apply pending demo migrations using the separate migration credential. It then archives the verified source commit. Use the full recorded SHA when promoting a staged demo build. See the [demo release workflow](../../.github/workflows/demo-release.yml) and [release gate](../../scripts/check-release-auth.mjs).
+- The demo release workflow uses the `demo-auth-release` environment and runs on manual dispatch from `main`. It checks both hosted Auth configurations and exact migration histories against the release commit, checks the demo callback templates, and runs focused callback and hosted Auth integration tests. It inspects selected Auth and password-recovery schema on the demo target. The workflow can apply pending demo migrations using the separate migration credential. It then archives the source commit. Record separate evidence for the application build, deployment, app and worker runtime checks, and full schema and access verification. Use the full recorded SHA when promoting a staged demo build. See the [demo release workflow](../../.github/workflows/demo-release.yml), [release gate](../../scripts/check-release-auth.mjs), and [demo schema checks](../../scripts/check-demo-schema.sql).
 - Record the release-gate result, actual email delivery, and browser or manual evidence under their applicable open items. Each check supports its own acceptance criteria. See [OPEN_ITEMS.md](../../OPEN_ITEMS.md).
 
 ## References

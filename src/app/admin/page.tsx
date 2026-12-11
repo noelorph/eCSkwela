@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -6,7 +6,7 @@ import { PATHS, ROLE_HOME } from "@/src/config/paths";
 import { AccessUnavailable } from "@/src/features/accounts/access/components/access-unavailable";
 import { EmptyState } from "@/src/components/ui/empty-state";
 import { Icon } from "@/src/components/ui/icon";
-import { Notice } from "@/src/components/ui/notice";
+import { LoadingSpinner } from "@/src/components/ui/loading-spinner";
 import { PageHeader } from "@/src/components/ui/page-header";
 import panel from "@/src/components/ui/panel.module.css";
 import { readCurrentAccess } from "@/src/features/accounts/access/queries/read-current-access.server";
@@ -15,7 +15,7 @@ export const metadata = { title: "Administrator home" };
 
 export default function AdminHomePage() {
   return (
-    <Suspense fallback={<Notice role="status">Checking account access…</Notice>}>
+    <Suspense fallback={<LoadingSpinner status="Checking account access" fill />}>
       <AdminHome />
     </Suspense>
   );

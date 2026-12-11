@@ -32,7 +32,7 @@
   "next": {
     "command": "$gsd-resume-work",
     "label": "Resume paused Phase 3 work",
-    "reason": "Phase 3 review awaits the extraction admission decision. Plans 02-07 and 03-07 await human verification."
+    "reason": "Resume from the active checkout containing the historical repair branch. The documentation audit used refactor/centralize-app-env at 17f8908. Phase 2 implementation has owner approval. Phase 3 implementation is present and its review awaits the extraction admission decision. Plans 02-07 and 03-07 await human verification."
   },
-  "updated_at": "2026-11-26T06:00:17.000Z"
+  "updated_at": "2026-12-06T01:54:00.000Z"
 }

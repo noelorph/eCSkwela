@@ -41,16 +41,20 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-test.each(flows)("FR-AUTH-01/05 allows only the embedded prompt stylesheet for $type links", async ({ path, type, route }) => {
+test.each(flows)("FR-AUTH-01/05 allows only the embedded prompt styles and theme script for $type links", async ({ path, type, route }) => {
   const response = route.GET(new Request(`${origin}${path}?type=${type}&token_hash=${token}`));
   const html = await response.text();
   const styles = [...html.matchAll(/<style>([\s\S]+?)<\/style>/g)];
   expect(styles).toHaveLength(1);
+  const scripts = [...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
+  expect(scripts).toHaveLength(1);
+  const scriptDigest = createHash("sha256").update(scripts[0][1]).digest("base64");
   const digest = createHash("sha256").update(styles[0][1]).digest("base64");
   expect(response.headers.get("content-security-policy")?.split("; ").sort()).toEqual([
+    `script-src 'sha256-${scriptDigest}'`,
     "default-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", `style-src 'sha256-${digest}'`,
   ].sort());
-  expect(html).not.toMatch(/<(?:script|link|img)\b/i);
+  expect(html).not.toMatch(/<(?:script\s+src|link|img)\b/i);
 });
 
 test.each(flows)("FR-AUTH-01/05 GET displays a private form and HEAD is inert for $type links", async ({ path, type, invalid, button, route }) => {

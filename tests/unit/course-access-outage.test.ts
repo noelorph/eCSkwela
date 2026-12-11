@@ -2,6 +2,7 @@ import {
   AuthApiError, AuthInvalidJwtError, AuthRetryableFetchError, AuthSessionMissingError, AuthUnknownError,
 } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { API_PATHS } from "@/src/config/api-paths";
 import { saveCourseDraft } from "@/src/features/courses/authoring/actions/save-course-draft";
 import { cancelCourseImport } from "@/src/features/courses/imports/actions/cancel-course-import";
 import { confirmCourseImport } from "@/src/features/courses/imports/actions/confirm-course-import";
@@ -77,10 +78,10 @@ test.each([
     confirmReview: confirmCourseImport(reviewInput),
   };
   const routes = {
-    job: readJob(new Request(`${origin}/api/authoring/jobs/${jobId}`), { params: Promise.resolve({ jobId }) }),
-    latestJob: readLatestJob(new Request(`${origin}/api/authoring/jobs?draftId=${draftId}`)),
-    original: downloadOriginal(new Request(`${origin}/api/files/${fileId}`), { params: Promise.resolve({ fileId }) }),
-    upload: uploadOriginal(new Request(`${origin}/api/files/uploads/${draftId}`, {
+    job: readJob(new Request(`${origin}${API_PATHS.AUTHORING.JOB(jobId)}`), { params: Promise.resolve({ jobId }) }),
+    latestJob: readLatestJob(new Request(`${origin}${API_PATHS.AUTHORING.LATEST_JOB(draftId)}`)),
+    original: downloadOriginal(new Request(`${origin}${API_PATHS.FILES.DOWNLOAD(fileId)}`), { params: Promise.resolve({ fileId }) }),
+    upload: uploadOriginal(new Request(`${origin}${API_PATHS.FILES.UPLOAD_DOCUMENT(draftId)}`, {
       method: "POST",
       headers: { origin, "content-type": "application/pdf", "x-file-name": "session-test.pdf" },
       body: "fixture bytes",
@@ -111,9 +112,9 @@ test.each([
 });
 
 describe.each([
-  { name: "document upload", route: uploadOriginal, path: "", filename: "session-test.pdf", mediaType: "application/pdf" },
-  { name: "lesson media upload", route: uploadMedia, path: "/media", filename: "session-test.vtt", mediaType: "text/vtt" },
-])("$name", ({ route, path, filename, mediaType }) => {
+  { name: "document upload", route: uploadOriginal, buildPath: API_PATHS.FILES.UPLOAD_DOCUMENT, filename: "session-test.pdf", mediaType: "application/pdf" },
+  { name: "lesson media upload", route: uploadMedia, buildPath: API_PATHS.FILES.UPLOAD_MEDIA, filename: "session-test.vtt", mediaType: "text/vtt" },
+])("$name", ({ route, buildPath, filename, mediaType }) => {
   test.each([
     { name: "a claims transport failure", error: new AuthRetryableFetchError(providerDetail, 0), status: 503, code: "UNAVAILABLE" },
     { name: "a claims rate limit", error: new AuthApiError(providerDetail, 429, "over_request_rate_limit"), status: 503, code: "UNAVAILABLE" },
@@ -134,7 +135,7 @@ describe.each([
     from.mockReturnValue(draftQuery);
     getClaims.mockResolvedValue({ data: claims ? { claims } : null, error: error ?? null });
 
-    const request = new Request(`${origin}/api/files/uploads/${draftId}${path}`, {
+    const request = new Request(`${origin}${buildPath(draftId)}`, {
       method: "POST",
       headers: { origin, "content-type": mediaType, "x-file-name": filename },
       body: "fixture bytes",

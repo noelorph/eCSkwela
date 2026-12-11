@@ -11,6 +11,7 @@ import {
   createFixtureRunId,
   createFixtureUser,
   deleteFixtureUser,
+  getHostedTestOperatorToken,
 } from "../support/hosted-project";
 
 const execute = promisify(execFile);
@@ -59,9 +60,9 @@ test("FR-AUTH-03 requires supervised verification before owner assignment", asyn
     const confirmed = [...args, "--confirm", `ASSIGN ADMIN ${ref} ${email}`];
     await expect(runCommand(confirmed)).rejects.toMatchObject({ code: 1 });
     vi.stubEnv("SUPABASE_URL", origin);
-    const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
+    const operatorToken = await getHostedTestOperatorToken();
     const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!operatorToken || !secretKey) throw new Error("Hosted provisioning checks require test operator and service credentials");
+    if (!secretKey) throw new Error("Hosted provisioning checks require test operator and service credentials");
     vi.stubEnv("SUPABASE_PROVISIONING_OPERATOR_TOKEN", undefined);
     const noOperator = vi.fn(async () => "123456");
     expect(await provisionTrustedAdministrator(confirmed, noOperator)).toEqual({ status: "denied" });
@@ -112,15 +113,14 @@ test("FR-AUTH-03 requires supervised verification before owner assignment", asyn
 
 test("FR-AUTH-03 rejects a non-string administrator name and keeps the setup ticket usable", async () => {
   const { origin, publishableKey } = assertHostedTestConfiguration();
-  const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
   const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!operatorToken || !secretKey) throw new Error("Hosted provisioning checks require test operator and service credentials");
+  if (!secretKey) throw new Error("Hosted provisioning checks require test operator and service credentials");
   const run = createFixtureRunId();
   const email = `${run}-admin-name@example.com`;
   const password = randomUUID();
   const userId = await createFixtureUser(run, email, password);
   const user = createClient(origin, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const operator = createClient(origin, publishableKey, { accessToken: async () => operatorToken });
+  const operator = createClient(origin, publishableKey, { accessToken: getHostedTestOperatorToken });
   const service = createClient(origin, secretKey, { auth: { persistSession: false } });
 
   try {
@@ -174,8 +174,7 @@ test("FR-AUTH-03 refuses an unverified identity and an existing applicant withou
 
   try {
     vi.stubEnv("SUPABASE_URL", origin);
-    const operatorToken = process.env.ECSKWELA_TEST_PROVISIONING_OPERATOR_TOKEN;
-    if (!operatorToken) throw new Error("Hosted provisioning checks require a test operator session");
+    const operatorToken = await getHostedTestOperatorToken();
     vi.stubEnv("SUPABASE_PROVISIONING_OPERATOR_TOKEN", operatorToken);
     const readCode = vi.fn(async () => "123456");
     expect(await provisionTrustedAdministrator(args, readCode)).toEqual({ status: "denied" });

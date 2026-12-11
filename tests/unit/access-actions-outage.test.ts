@@ -16,7 +16,7 @@ const { createClient, hasAuthSessionCookie, redirect } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/infrastructure/supabase/server", () => ({ createClient, hasAuthSessionCookie }));
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 
 const getUser = vi.fn();
 const rpc = vi.fn();
@@ -80,9 +80,9 @@ test("FR-AUTH-04 sign-in differentiates provider outages from invalid credential
   signInWithPassword.mockResolvedValue({ data: { session: { user }, user }, error: null });
   rpc.mockResolvedValue({ status: 503, data: null, error: { message: "Private provider details" } });
 
-  await expect(signIn("", credentials)).resolves.toMatch(/temporarily unavailable.*try again/i);
-  await expect(signIn("", credentials)).resolves.toBe("Sign-in failed. Check your email and password.");
-  await expect(signIn("", credentials)).resolves.toMatch(/temporarily unavailable.*try again/i);
+  await expect(signIn({ message: "" }, credentials)).resolves.toMatchObject({ message: expect.stringMatching(/temporarily unavailable.*try again/i) });
+  await expect(signIn({ message: "" }, credentials)).resolves.toEqual({ message: "Sign-in failed. Check your email and password." });
+  await expect(signIn({ message: "" }, credentials)).resolves.toMatchObject({ message: expect.stringMatching(/temporarily unavailable.*try again/i) });
   expect(commitCookies).not.toHaveBeenCalled();
   expect(redirect).not.toHaveBeenCalled();
 });

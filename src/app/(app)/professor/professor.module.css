@@ -1,7 +1,5 @@
 /* Layout helpers for the professor course and progress pages. */
 
-.back { justify-self: start; min-block-size: auto; }
-
 .header { display: grid; gap: var(--space-3); }
 .header h1 { font: var(--text-page); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }

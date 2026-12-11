@@ -12,10 +12,10 @@ type CourseCreationResult =
 
 export async function createCourseDraft(form: FormData): Promise<CourseCreationResult> {
   const result = await runCourseMutation("professor", createCourseForm, form,
-    "Choose a valid course format.",
-    "The previous creation request is no longer available. Choose a format to start a new draft.",
+    "Enter a working title and choose a course format.",
+    "The previous creation request is no longer available. Select Create draft to start a new draft.",
     (client, input) => client.rpc("create_course_draft", {
-      p_title: input.title ?? "",
+      p_title: input.title,
       p_format: input.format,
       p_request_key: input.request_key,
     }));

@@ -30,7 +30,7 @@ The detailed user stories, functional requirements, quality requirements, and pa
 | Usable role workflows | Administrators, professors, and students can complete their authorised journeys, while unauthorised actions fail. |
 | Quality targets | Acceptance results cover all four quality areas in REQUIREMENTS.md and identify unmet or unverified targets. |
 | Honest evaluation | Faculty findings identify the examples actually reviewed. Student usability findings identify actual participants and tasks. Missing activities are reported as incomplete. |
-| Delivery constraints | A reproducible prototype is prepared for the November 27, 2026 demonstration, with total OpenAI testing and demonstration spend within $5. |
+| Delivery constraints | A reproducible prototype is prepared for demonstration, with total OpenAI testing and demonstration spend within $5. The original target was November 27, 2026. |
 
 ### Meaning of completion
 
@@ -79,7 +79,7 @@ The project team prepares original demonstration lessons and questions. Course a
 
 ## Technical and operational constraints
 
-- The demonstration target is November 27, 2026.
+- The original demonstration target was November 27, 2026.
 - OpenAI testing and demonstration usage has a $5 total allocation, including a portion reserved for the demonstration.
 - OpenAI is the agreed AI provider. The prototype architecture, stack, initial model, extraction/OCR and diagram tools, and local-application/worker with hosted-services arrangement are approved in [ARCHITECTURE.md](ARCHITECTURE.md) and [TECH_STACK.md](docs/TECH_STACK.md).
 - Approved workflow contracts and limits belong in [SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md); records, archived-course access, and prototype retention belong in [DATA_MODEL.md](docs/DATA_MODEL.md). Their approved status does not establish implementation or verification.

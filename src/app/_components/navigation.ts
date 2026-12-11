@@ -13,6 +13,8 @@ export const NAVIGATION = {
       { section: "home", href: PATHS.STUDENT.HOME, label: "Home", icon: "home" },
       { section: "courses", href: PATHS.STUDENT.COURSES, label: "Courses", icon: "courses" },
       { section: "diagnostic", href: PATHS.STUDENT.DIAGNOSTIC, label: "Diagnostic", icon: "diagnostic" },
+      { section: "recommendations", href: PATHS.STUDENT.RECOMMENDATIONS, label: "AI recommendations", icon: "path" },
+      { section: "paths", href: PATHS.STUDENT.PATHS, label: "Learning paths", icon: "layers" },
       { section: "saved", href: `${PATHS.STUDENT.COURSES}?view=saved`, label: "Saved", icon: "saved" },
     ],
   },

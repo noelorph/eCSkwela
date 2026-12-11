@@ -1,9 +1,13 @@
+import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Field } from "@/src/components/ui/field";
 import type { DraftQuestionInput } from "../schemas/assessment-draft.schema";
 import type { readCourseDraft } from "@/src/features/courses/authoring/queries/get-course-draft.server";
 import { EditorChoices, EditorSelect, moveItem } from "@/src/features/courses/authoring/components/editor-fields";
 import { buttonClass } from "@/src/components/ui/button";
 import text from "@/src/components/ui/text.module.css";
+import layout from "@/src/features/courses/authoring/components/editor-layout.module.css";
+import styles from "./assessment-editor.module.css";
 import { formClasses } from "@/src/components/ui/field";
 
 export interface AssessmentFields {
@@ -76,20 +80,27 @@ const blankQuestion: DraftQuestionInput = {
   correct_option_id: null, explanation: "", topic_ids: [], lesson_ids: [],
 };
 
+function optionLetter(index: number): string {
+  return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+}
+
 function optionValue(index: number) {
   return [firstOption, secondOption][index] ?? `option-${index + 1}`;
 }
 
 export function AssessmentEditor({
-  fields, selectedQuestionId, onSelect, onChange, topicalChoices, lessonChoices, errors,
+  fields, selectedQuestionId, onSelect, onChange, onReorder, topicalChoices, lessonChoices, errors, questionTools, disabled = false,
 }: {
   fields: AssessmentFields;
   selectedQuestionId?: string;
   onSelect: (id: string) => void;
+  onReorder?: (id: string) => void;
+  disabled?: boolean;
   onChange: (changes: Partial<AssessmentFields>) => void;
   topicalChoices: ReadonlyArray<{ id: string; name: string }>;
   lessonChoices: ReadonlyArray<{ id: string; name: string }>;
   errors?: Record<string, string>;
+  questionTools?: (questionId: string) => ReactNode;
 }) {
   const { questions } = fields;
   const selectedIndex = Math.max(0, questions.findIndex(({ id }) => id === selectedQuestionId));
@@ -115,126 +126,173 @@ export function AssessmentEditor({
   }
 
   return (
-    <>
-      <Field id="assessment-title" label="Assessment title" value={fields.title} error={errors?.title}
-        onChange={(event) => onChange({ title: event.target.value })} />
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
-        <section aria-labelledby="question-outline-heading" className="grid min-w-0 gap-2">
-          <h2 id="question-outline-heading" className="text-xl font-semibold">Question outline</h2>
-          <ol className="divide-y divide-border rounded-xl border border-border-strong">
-            {(questions.length ? questions : [blankQuestion]).map((item, index) => {
-              const incomplete = questionMissingFields(item).length > 0;
-              return (
-                <li key={item.id} className="grid min-w-0 gap-1 p-3">
-                  <button type="button" aria-current={index === selectedIndex ? "true" : undefined}
-                    className={`${text.textLink} justify-self-start text-start [overflow-wrap:anywhere]`}
-                    onClick={() => onSelect(item.id)}>{questionLabel(item, index)}</button>
-                  <span className={incomplete ? "text-sm text-warning" : "text-sm text-success"}>
-                    {incomplete ? "Missing fields" : "Complete"}
-                  </span>
-                  {questions.length > 1 && (
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" className={buttonClass} data-variant="secondary" aria-label={`Move up: Question ${index + 1}`}
-                        disabled={index === 0} onClick={() => {
-                          onChange({ questions: moveItem(questions, index, -1) });
-                          onSelect(item.id);
-                        }}>Move up</button>
-                      <button type="button" className={buttonClass} data-variant="secondary" aria-label={`Move down: Question ${index + 1}`}
-                        disabled={index === questions.length - 1} onClick={() => {
-                          onChange({ questions: moveItem(questions, index, 1) });
-                          onSelect(item.id);
-                        }}>Move down</button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <button type="button" className={`${buttonClass} justify-self-start`} data-variant="secondary" onClick={() => {
-            const added = newQuestion();
-            onChange({ questions: [...questions, added] });
-            onSelect(added.id);
-          }}>Add question</button>
-        </section>
-        <section aria-labelledby="question-editor-heading" className="grid min-w-0 gap-3 rounded-xl border border-border-strong p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="question-editor-heading" tabIndex={-1} className="text-xl font-semibold">Question {selectedIndex + 1}</h2>
-            {question.id && <button type="button" className={buttonClass} data-variant="secondary" onClick={removeQuestion}>Remove question</button>}
+    <div className={styles.workspace}>
+      <section aria-labelledby="question-authoring-heading" className={styles.card} tabIndex={0}>
+        <div className={styles.cardHeading}>
+          <h2 id="question-authoring-heading" className={layout.heading}>Question authoring</h2>
+          <div className={`${styles.position} ${layout.summary}`}>
+            <h3 id="question-editor-heading" tabIndex={-1}>Question {selectedIndex + 1}</h3>
+            <span aria-hidden="true">/ {Math.max(1, questions.length)}</span>
           </div>
-          {missing.length > 0 && <p className="text-sm text-warning">Missing fields: {missing.join(", ")}.</p>}
-          <EditorSelect id="question-type" label="Question type" value={question.type ?? ""}
-            options={{ multiple_choice: "Multiple choice", true_false: "True/false" }} onChange={(value) => {
-              const type = value === "multiple_choice" || value === "true_false" ? value : null;
-              editQuestion((current) => type === current.type ? current : {
-                ...current, type, options: answerOptions(type), correct_option_id: null,
-              });
-            }} />
-          <Field id="question-prompt" label="Question prompt" value={question.prompt ?? ""}
+        </div>
+        {question.id && questionTools?.(question.id)}
+        <Field id="assessment-title" label="Assessment title" value={fields.title} error={errors?.title}
+          onChange={(event) => onChange({ title: event.target.value })} />
+        {errors?.questions && <p className={styles.warning}>{errors.questions}</p>}
+        {missing.length > 0 && <p className={styles.warning}>Missing fields: {missing.join(", ")}.</p>}
+        <EditorSelect id="question-type" label="Question type" value={question.type ?? ""}
+          options={{ multiple_choice: "Multiple choice", true_false: "True/false" }} onChange={(value) => {
+            const type = value === "multiple_choice" || value === "true_false" ? value : null;
+            editQuestion((current) => type === current.type ? current : {
+              ...current, type, options: answerOptions(type), correct_option_id: null,
+            });
+          }} />
+        <div className={formClasses.field}>
+          <label htmlFor="question-prompt">Question prompt</label>
+          <textarea id="question-prompt" rows={3} value={question.prompt ?? ""}
             onChange={(event) => editQuestion((current) => ({ ...current, prompt: event.target.value }))} />
-          {!isTrueFalse && (
-            <>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                {options.map((option, index) => (
-                  <div key={index} className="grid min-w-0 content-start gap-1">
-                    <Field id={`question-option-${index + 1}`} label={`Option ${index + 1}`} value={option.text}
+        </div>
+        {!isTrueFalse && (
+          <>
+            <div className={styles.options}>
+              <h3>Answer options</h3>
+              {options.map((option, index) => (
+                <div key={index} className={styles.optionRow}>
+                  <span className={styles.optionLetter} aria-hidden="true">{optionLetter(index)}</span>
+                  <div className={formClasses.field}>
+                    <label className={styles.optionLabel} htmlFor={`question-option-${index + 1}`}>Option {index + 1}</label>
+                    <input id={`question-option-${index + 1}`} value={option.text}
                       onChange={(event) => editQuestion((current) => ({
                         ...current, options: current.options.map((item, itemIndex) =>
                           index === itemIndex ? { ...item, text: event.target.value } : item),
                       }))} />
-                    {options.length > 2 && (
-                      <button type="button" className={`${text.textLink} justify-self-start`}
-                        onClick={() => editQuestion((current) => ({
-                          ...current, options: current.options.filter(({ id }) => id !== option.id),
-                          correct_option_id: current.correct_option_id === option.id ? null : current.correct_option_id,
-                        }))}>Remove option {index + 1}</button>
-                    )}
                   </div>
-                ))}
-              </div>
-              <button type="button" className={`${text.textLink} justify-self-start`} onClick={() => editQuestion((current) => ({
-                ...current, options: [...current.options, { id: crypto.randomUUID(), text: "" }],
-              }))}>Add option</button>
-            </>
-          )}
-          <fieldset className="grid min-w-0 gap-3">
-            <legend className="font-semibold">Answer key and feedback</legend>
-            <EditorSelect id="correct-option" label="Correct option" value={correctIndex < 0 ? "" : optionValue(correctIndex)}
-              onChange={(value) => editQuestion((current) => ({
-                ...current, correct_option_id: current.options.find((_, index) => optionValue(index) === value)?.id ?? null,
-              }))}
-              options={Object.fromEntries(options.map(({ text }, index) => [
-                optionValue(index), isTrueFalse ? text : `Option ${index + 1}`,
-              ]))} />
-            <div className={formClasses.field}>
-              <label htmlFor="question-explanation">Explanation</label>
-              <textarea id="question-explanation" rows={3} value={question.explanation ?? ""}
-                onChange={(event) => editQuestion((current) => ({ ...current, explanation: event.target.value }))} />
+                  {options.length > 2 && (
+                    <button type="button" className={`${text.textLink} justify-self-start`}
+                      onClick={() => editQuestion((current) => ({
+                        ...current, options: current.options.filter(({ id }) => id !== option.id),
+                        correct_option_id: current.correct_option_id === option.id ? null : current.correct_option_id,
+                      }))}>Remove option {index + 1}</button>
+                  )}
+                </div>
+              ))}
             </div>
-          </fieldset>
-          <EditorChoices label="Topics" choices={topicalChoices} selected={question.topic_ids}
-            empty="No topics are available." onChange={(topic_ids) => editQuestion((current) => ({ ...current, topic_ids }))} />
-          <EditorChoices label="Lesson references" choices={lessonChoices} selected={question.lesson_ids}
-            empty="Save a lesson to reference it in a question."
-            onChange={(lesson_ids) => editQuestion((current) => ({ ...current, lesson_ids }))} />
+            <button type="button" className={`${text.textLink} justify-self-start`} onClick={() => editQuestion((current) => ({
+              ...current, options: [...current.options, { id: crypto.randomUUID(), text: "" }],
+            }))}>Add option</button>
+          </>
+        )}
+        <EditorChoices label="Topics" choices={topicalChoices} selected={question.topic_ids}
+          empty="No topics are available." onChange={(topic_ids) => editQuestion((current) => ({ ...current, topic_ids }))} />
+        <EditorChoices label="Lesson references" choices={lessonChoices} selected={question.lesson_ids}
+          empty="Add a lesson to reference it in a question."
+          onChange={(lesson_ids) => editQuestion((current) => ({ ...current, lesson_ids }))} />
+        {question.id && <button type="button" className={`${text.textLink} justify-self-start`} onClick={removeQuestion}>Remove question</button>}
+      </section>
+      <div className={styles.companion}>
+        <section id="question-outline" aria-labelledby="question-outline-heading" className={styles.card} tabIndex={0}>
+          <div className={styles.cardHeading}>
+            <h2 id="question-outline-heading" className={layout.heading}>Question outline</h2>
+            <button type="button" className={buttonClass} data-variant="secondary" disabled={disabled} onClick={() => {
+              const added = newQuestion();
+              onChange({ questions: [...questions, added] });
+              onSelect(added.id);
+            }}>Add question</button>
+          </div>
+          <QuestionOutline questions={questions} selectedQuestionId={selectedQuestionId}
+            disabled={disabled} onSelect={onSelect}
+            onReorder={(id, ordered) => {
+              onReorder?.(id);
+              onChange({ questions: ordered });
+            }} />
         </section>
-      </div>
-      <fieldset className="grid min-w-0 gap-3">
-        <legend id="assessment-policies" tabIndex={-1} className="mb-2 text-xl font-semibold">Assessment policies</legend>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <section aria-labelledby="answer-key-heading" className={styles.card} tabIndex={0}>
+          <h2 id="answer-key-heading" className={`${styles.cardHeading} ${layout.heading}`}>Answer key and feedback</h2>
+          <EditorSelect id="correct-option" label="Correct option" value={correctIndex < 0 ? "" : optionValue(correctIndex)}
+            onChange={(value) => editQuestion((current) => ({
+              ...current, correct_option_id: current.options.find((_, index) => optionValue(index) === value)?.id ?? null,
+            }))}
+            options={Object.fromEntries(options.map(({ text }, index) => [
+              optionValue(index), isTrueFalse ? text : text.trim() ? `${optionLetter(index)}. ${text}` : `Option ${index + 1}`,
+            ]))} />
+          <div className={formClasses.field}>
+            <label htmlFor="question-explanation">Explanation</label>
+            <textarea id="question-explanation" rows={3} value={question.explanation ?? ""}
+              onChange={(event) => editQuestion((current) => ({ ...current, explanation: event.target.value }))} />
+          </div>
+        </section>
+        <section aria-labelledby="assessment-policies" className={styles.card} tabIndex={0}>
+          <h2 id="assessment-policies" tabIndex={-1} className={`${styles.cardHeading} ${layout.heading}`}>Assessment policies</h2>
+        <div className={styles.policyFields}>
           <Field id="passing-percentage" label="Passing percentage" inputMode="decimal"
             error={errors?.passing_percentage} value={fields.passing_percentage}
             onChange={(event) => onChange({ passing_percentage: event.target.value })} />
           <Field id="attempt-limit" label="Attempt limit" value={fields.attempt_limit} error={errors?.attempt_limit}
             hint="Enter a whole number or unlimited." onChange={(event) => onChange({ attempt_limit: event.target.value })} />
-          <EditorSelect id="feedback-timing" label="Feedback timing" value={fields.feedback}
+          <EditorSelect id="feedback-timing" label="Feedback timing" value={fields.feedback} error={errors?.feedback}
             onChange={(feedback) => onChange({ feedback })}
             hint={fields.attempt_limit === "unlimited" && fields.feedback === "after_attempt_limit"
               ? "Choose a different feedback rule for unlimited attempts." : undefined}
             options={{ immediate: "Immediately after submission", after_attempt_limit: "After the attempt limit", never: "Do not release answers" }} />
-          <EditorSelect id="assessment-required" label="Required or optional" value={fields.assessment_required}
+          <EditorSelect id="assessment-required" label="Required or optional" value={fields.assessment_required} error={errors?.assessment_required}
             onChange={(assessment_required) => onChange({ assessment_required })} options={requiredOptions} />
         </div>
-      </fieldset>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function QuestionOutline({ questions, selectedQuestionId, onSelect, onReorder, disabled }: {
+  questions: readonly DraftQuestionInput[];
+  selectedQuestionId?: string;
+  onSelect: (id: string) => void;
+  onReorder: (id: string, questions: DraftQuestionInput[]) => void;
+  disabled: boolean;
+}) {
+  const selectedIndex = Math.max(0, questions.findIndex(({ id }) => id === selectedQuestionId));
+
+  function move(questionId: string, index: number, direction: -1 | 1) {
+    const target = index + direction;
+    flushSync(() => onReorder(questionId, moveItem(questions, index, direction)));
+    const nextDirection = target === 0 ? 1 : target === questions.length - 1 ? -1 : direction;
+    document.getElementById(`question-move-${questionId}-${nextDirection}`)?.focus();
+  }
+
+  return (
+    <>
+      {questions.length === 0 ? <p className={layout.summary}>No questions yet.</p> : (
+        <ol className={layout.rows}>
+          {questions.map((item, index) => {
+            const selected = index === selectedIndex;
+            const incomplete = questionMissingFields(item).length > 0;
+            return (
+              <li key={item.id} className={`${layout.row} ${selected ? layout.selected : ""}`}>
+                <button type="button" aria-current={selected ? "true" : undefined}
+                  aria-describedby={`question-status-${item.id}`}
+                  className={layout.rowControl} disabled={disabled} onClick={() => onSelect(item.id)}>
+                  <span className={layout.position}>{index + 1}.</span>
+                  <span>{item.prompt?.trim() || `Question ${index + 1}`}</span>
+                </button>
+                <span id={`question-status-${item.id}`}
+                  className={`${styles.outlineStatus} ${incomplete ? styles.warning : styles.complete}`}>
+                  {incomplete ? "Missing fields" : "Complete"}
+                </span>
+                {selected && questions.length > 1 && (
+                  <div className={styles.outlineActions}>
+                    <button id={`question-move-${item.id}--1`} type="button" className={buttonClass} data-variant="secondary"
+                      aria-label={`Move up: Question ${index + 1}`} disabled={disabled || index === 0}
+                      onClick={() => move(item.id, index, -1)}>Move up</button>
+                    <button id={`question-move-${item.id}-1`} type="button" className={buttonClass} data-variant="secondary"
+                      aria-label={`Move down: Question ${index + 1}`} disabled={disabled || index === questions.length - 1}
+                      onClick={() => move(item.id, index, 1)}>Move down</button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </>
   );
 }

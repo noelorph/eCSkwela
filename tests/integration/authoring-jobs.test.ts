@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import { DOCUMENT_MEDIA_TYPES } from "@/src/infrastructure/files/document-format";
 import type { Database } from "@/src/infrastructure/supabase/database.types";
@@ -111,7 +112,7 @@ test("FR-COURSE-03/04 a verified PDF uses one durable delivery and a separate au
       // Claim has global lane scope. Run this isolated tracer with no other consumer or queued fixtures.
       expect(await queueCount("")).toBe(0);
       const uploadDocument = async (body: Buffer, mediaType: string, name: string) => {
-        const response = await fetch(`${app.origin}/api/files/uploads/${draft.id}`, {
+        const response = await fetch(`${app.origin}${API_PATHS.FILES.UPLOAD_DOCUMENT(draft.id)}`, {
           method: "POST",
           body: Uint8Array.from(body),
           headers: { Cookie: ownerCookie, Origin: app.origin, "Content-Type": mediaType, "X-File-Name": name },
@@ -145,7 +146,7 @@ test("FR-COURSE-03/04 a verified PDF uses one durable delivery and a separate au
       expect(await queueCount(`where message = jsonb_build_object('job_id', '${jobId}'::uuid)`)).toBe(1);
 
       function status(session?: string, id = jobId) {
-        return fetch(`${app?.origin}/api/authoring/jobs/${id}`, {
+        return fetch(`${app?.origin}${API_PATHS.AUTHORING.JOB(id)}`, {
           headers: session ? { Cookie: session } : {},
           signal: AbortSignal.timeout(15_000),
           redirect: "error",
@@ -266,7 +267,7 @@ test("FR-COURSE-03/04 a verified PDF uses one durable delivery and a separate au
         await expect.poll(async () => (await statusForOwner(documentJob)).job.state,
           { timeout: 30_000, interval: 1_000, message: `${document.format} should finish through the real worker` }).toBe("succeeded");
         expect((await statusForOwner(documentJob)).review).toMatchObject({ source_file_id: sourceId, segments: document.segments });
-        const original = await fetch(`${app.origin}/api/files/${sourceId}`, {
+        const original = await fetch(`${app.origin}${API_PATHS.FILES.DOWNLOAD(sourceId)}`, {
           headers: { Cookie: ownerCookie }, signal: AbortSignal.timeout(15_000), redirect: "error",
         });
         expect(original.status).toBe(200);

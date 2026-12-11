@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/components/ui/navigation-link";
 import { PATHS } from "@/src/config/paths";
 import type { readStudentCourseProgress } from "@/src/features/learning/progress/queries/get-student-course-progress.server";
 import { Icon } from "@/src/components/ui/icon";
@@ -155,7 +155,7 @@ export function ResumePanel({ featured, progress, others }: {
       </div>
       {hasCourses && (
         <div className={panel.panelFooter}>
-          <Link href={PATHS.STUDENT.COURSES} className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
+          <Link href={`${PATHS.STUDENT.COURSES}?view=all`} className={text.textLink}>View all courses<Icon name="arrow" size={16} /></Link>
         </div>
       )}
     </section>

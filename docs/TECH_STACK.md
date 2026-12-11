@@ -2,7 +2,7 @@
 
 **Status:** Approved technology baseline. Delivery status is tracked in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
 
-**Last updated:** 2026-11-21
+**Last updated:** 2026-12-08
 
 ## Purpose and scope
 
@@ -33,7 +33,7 @@ The [ADR index](../ARCHITECTURE.md#architectural-decision-records) preserves arc
 | Authentication email delivery | Resend free plan through Supabase Auth custom SMTP | Sends confirmation and password-recovery emails from a verified domain controlled by the project. OI-003 records observed delivery and remaining verification for the approved no-cost arrangement. |
 | Uploaded files | Supabase Storage with private access | Holds imported originals and other uploaded files under the approved role and ownership boundaries. SYSTEM_DESIGN.md defines authenticated Next.js file delivery, matching Storage access policies, and document/video limits; delivery status is tracked in OPEN_ITEMS.md. |
 | Cookie sessions | `@supabase/ssr` | Owns cookie-based session management and refresh-token rotation in the Next.js integration. |
-| Verified server contexts | `@supabase/server` | Approved for credential verification and scoped server contexts. The Phase 1 composition is described under the package baseline. Current account, ownership, and MFA checks apply independently of credential verification. |
+| Verified server contexts | `@supabase/server` | Approved for credential verification and scoped server contexts. See the [current client composition](#existing-package-baseline). |
 | Data queries | `@supabase/supabase-js` | Provides the selected data-access client. Backend operations and database access restrictions continue to enforce the approved business boundaries. |
 | Schema migration tooling | Supabase CLI with version-controlled SQL migrations | Tracks database changes using the selected database platform's tooling. Entity definitions and migration conventions belong in `DATA_MODEL.md`. |
 | Text-lesson authoring | Markdown editor with preview | Keeps imported and manually authored lessons editable, including headings, code blocks, and tables. Original files and source references remain separate preserved records. |
@@ -71,25 +71,11 @@ Structured outputs constrain the response shape. The application still handles r
 
 ## Existing package baseline
 
-The Phase 1 inventory reflects the declarations at commit `4c4e2bc` on 2026-11-21. The exact dependency resolution is recorded in the lockfile. See [package.json](../package.json) and [package-lock.json](../package-lock.json).
+The manifest declares the dependencies and the lockfile records the exact resolutions. See [package.json](../package.json) and [package-lock.json](../package-lock.json).
 
-| Packages | Declared version |
-| --- | --- |
-| `next` | `16.4.6` |
-| `react`, `react-dom` | `19.3.0` |
-| `typescript` | `^5` |
-| `tailwindcss`, `@tailwindcss/turbopack` | `4.3.3` |
-| `@supabase/supabase-js` | `2.119.0` |
-| `@supabase/ssr` | `0.12.7` |
-| `@supabase/server` | `1.9.2` |
-| `zod` | `4.6.7` |
-| `vitest` | `4.1.12` |
-| `@playwright/test` | `1.65.0` |
-| `@axe-core/playwright` | `4.14.0` |
-| `eslint` | `^9` |
-| `eslint-config-next` | `16.4.6` |
+The application uses `@supabase/ssr` for cookie-aware clients and refreshes sessions in the Next.js proxy. The access module verifies the user with `getUser()` and then checks current access in the database. See the [server client](../src/infrastructure/supabase/server.ts), [proxy](../src/proxy.ts), and [current access module](../src/features/accounts/access/queries/read-current-access.server.ts).
 
-Phase 1 uses `@supabase/ssr` for cookie-aware clients and session refresh. The access module verifies the user through `@supabase/supabase-js` `getUser()` and reads current access through the database. `@supabase/server` is declared for the approved composition. The implementation status of that composition is tracked in OI-015. See the [server client](../src/infrastructure/supabase/server.ts), [current access module](../src/features/accounts/access/queries/read-current-access.server.ts), and [OI-015](../OPEN_ITEMS.md#oi-015).
+Privileged access in the application and authoring worker uses `createAdminClient` from `@supabase/server/core`. The approved user-session composition remains pending. See the [privileged client](../src/infrastructure/supabase/privileged.ts), [authoring worker](../worker/authoring.ts), and [OI-015](../OPEN_ITEMS.md#oi-015).
 
 The CI and demo release workflows pin Node.js `24.22.1` and npm `11.19.1`. The demo release workflow also pins Supabase CLI `3.2.0`, the version recorded in the Phase 1 tooling evidence. Record the exact runtime, browser, and measurement environment used for verification. See [CI](../.github/workflows/ci.yml), the [demo release workflow](../.github/workflows/demo-release.yml), and [testing standards](standards/TESTING.md).
 

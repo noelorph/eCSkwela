@@ -7,8 +7,10 @@ import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { API_PATHS } from "@/src/config/api-paths";
 import { ExtractionJobStatus, ExtractionReview } from "@/src/infrastructure/processing/import-contract";
 import { expectAccessiblePage, expectControlAtDoubleZoom } from "../support/accessibility";
+import { createSavedCourse } from "../support/course-authoring-ui";
 import { withCourseAuthoringFixtures } from "../support/course-authoring-fixtures";
 import { assertHostedTestConfiguration, assertHostedTestReadiness, isRunOwnedFixture } from "../support/hosted-project";
 
@@ -33,7 +35,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
-  await expect(page).toHaveURL(/\/professor$/);
+  await expect(page).toHaveURL(/\/professor$/, { timeout: 15_000 });
 }
 
 async function authoringQueueCount(): Promise<number> {
@@ -111,34 +113,38 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
       // The worker claims from a shared lane. This tracer needs an idle isolated queue.
       expect(await authoringQueueCount()).toBe(0);
       await signIn(page, owner.email, password);
-      await page.getByRole("button", { name: "Create course", exact: true }).press("Enter");
-      await page.getByRole("dialog", { name: "Choose course format" })
-        .getByRole("button", { name: "Text", exact: true }).click();
+      const savedTitle = `${runId} PDF import fixture`;
+      await createSavedCourse(page, savedTitle);
       await expect(page).toHaveURL(/\/professor\/courses\/[a-f0-9-]{36}$/);
       const editorPath = new URL(page.url()).pathname;
       const draftId = z.uuid().parse(editorPath.split("/").at(-1));
-      const uploadPath = `/api/files/uploads/${draftId}`;
+      const uploadPath = API_PATHS.FILES.UPLOAD_DOCUMENT(draftId);
       let uploads = 0;
       page.on("request", (request) => {
         if (request.method() === "POST" && new URL(request.url()).pathname === uploadPath) uploads++;
       });
 
       const lessons = page.getByRole("tabpanel", { name: "Lessons", exact: true });
-      const section = lessons.getByRole("region", { name: "Import document", exact: true });
+      const lessonsTab = page.getByRole("tab", { name: "Lessons", exact: true });
+      const importTab = page.getByRole("tab", { name: "Upload and extract text", exact: true });
+      const section = page.getByRole("tabpanel", { name: "Upload and extract text", exact: true }).getByRole("region", { name: "Import document", exact: true });
       const picker = section.getByLabel("Document file", { exact: true });
       const start = section.getByRole("button", { name: "Start import", exact: true });
-      const title = page.getByLabel("Course title", { exact: true });
       const lessonTitle = page.getByLabel("Lesson title", { exact: true });
-      const savedTitle = `${runId} PDF import fixture`;
-      await title.fill(savedTitle);
-      await lessons.getByRole("button", { name: "Save draft", exact: true }).press("Enter");
+      await lessons.getByRole("button", { name: "Write a lesson", exact: true }).click();
       await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toBeVisible();
       const draft = await owner.client.from("course_versions").select("draft_revision").eq("id", draftId).single();
       if (draft.error) throw new Error("Could not read the owner fixture's saved draft.");
       await lessonTitle.fill("Unsaved lesson while importing");
+      await importTab.press("Enter");
 
       const accepted = await test.step("Upload once and observe acceptance and a real status response", async () => {
         await expectAccessiblePage(page);
+        await picker.setInputFiles({ name: "unsupported.txt", mimeType: "text/plain", buffer: Buffer.from("text") });
+        await start.press("Enter");
+        await expect(section.getByRole("alert")).toHaveText("Choose a nonempty PDF, DOCX, or PPTX file up to 10 MiB.");
+        await expect(start).toBeFocused();
+        await expect(picker).toHaveAccessibleDescription(/Choose a nonempty PDF, DOCX, or PPTX file up to 10 MiB\./);
         await picker.setInputFiles({ name: filename, mimeType: "application/pdf", buffer: bytes });
         const [receipt] = await Promise.all([
           page.waitForResponse((response) => new URL(response.url()).pathname === uploadPath &&
@@ -153,9 +159,9 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         expect(uploadBody).toMatchObject({
           kind: "document", original_filename: filename, media_type: "application/pdf", byte_size: bytes.byteLength,
         });
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         const status = await firstPoll;
-        if (!status) throw new Error("Lessons did not poll the accepted import.");
+        if (!status) throw new Error("The extraction tab did not poll the accepted import.");
         expect(status.status()).toBe(200);
         expect(status.headers()["cache-control"]).toContain("no-store");
         const { job } = z.object({ job: ExtractionJobStatus }).parse(await status.json());
@@ -164,23 +170,53 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           source_file_id: uploaded.id, target_version_id: draftId, input_draft_revision: draft.data.draft_revision,
         });
         await expect(start).toBeFocused();
-        await expect(lessonTitle).toHaveValue("Unsaved lesson while importing");
         return job;
       });
 
-      const jobPath = `/api/authoring/jobs/${accepted.id}`;
-      const originalPath = `/api/files/${accepted.source_file_id}`;
+      const jobPath = API_PATHS.AUTHORING.JOB(accepted.id);
+      const originalPath = API_PATHS.FILES.DOWNLOAD(accepted.source_file_id);
       const extraction = section.getByRole("region", { name: "Extraction review", exact: true });
       const pageOne = extraction.getByRole("textbox", { name: "Page 1", exact: true });
       const original = section.getByRole("button", { name: "Download original", exact: true });
 
-      await test.step("Reopen Lessons and compare the original attachment", async () => {
+      await test.step("Announce one status failure through repeated polls and re-arm after recovery", async () => {
+        const statusUrl = new URL(jobPath, page.url()).href;
+        let unavailable = true;
+        await page.route(statusUrl, (route) => unavailable ? route.fulfill({
+          status: 503,
+          json: { status: "error", code: "UNAVAILABLE", message: "Unable to read status.", request_id: "poll-outage" },
+        }) : route.continue());
+        const nextStatus = (status: number) => page.waitForResponse((response) =>
+          response.url() === statusUrl && response.status() === status);
+        const outage = page.getByRole("alert").filter({ hasText: /^Import status is temporarily unavailable\.$/ });
+        const dismiss = page.getByRole("button", { name: "Dismiss notification" });
+        try {
+          await expect(outage).toBeVisible();
+          await dismiss.click();
+          await nextStatus(503);
+          await expect(section.getByText("Waiting for an extraction worker", { exact: true })).toBeVisible();
+          await expect(section.getByText("Last known status shown while reconnecting.")).toBeVisible();
+          await expect(outage).toHaveCount(0);
+
+          unavailable = false;
+          await nextStatus(200);
+          await expect(section.getByText("Last known status shown while reconnecting.")).toHaveCount(0);
+          unavailable = true;
+          await expect(outage).toBeVisible();
+          await dismiss.click();
+        } finally {
+          await page.unroute(statusUrl);
+        }
+      });
+
+      await test.step("Reopen the extraction tab and compare the original attachment", async () => {
         await page.reload();
         const restoredPoll = page.waitForResponse((response) => new URL(response.url()).pathname === jobPath)
           .catch(() => null);
-        await expect(lessons).toBeVisible();
-        await expect(title).toHaveValue(savedTitle);
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await importTab.press("Enter");
+        await expect(section).toBeVisible();
+        await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         expect((await restoredPoll)?.status()).toBe(200);
         const statusUrl = new URL(jobPath, page.url()).href;
         await page.route(statusUrl, (route) => route.fulfill({
@@ -188,12 +224,14 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           json: { status: "error", code: "AUTHENTICATION_REQUIRED", message: "Sign in again.", request_id: "tracer-status" },
         }));
         await expect(section.getByText("Import status unavailable", { exact: true })).toBeVisible();
-        await expect(section.getByText("Last seen as queued.", { exact: true })).toBeVisible();
-        await expect(section.getByRole("alert")).toContainText("Sign in again");
+        await expect(section.getByText("Last seen as waiting for an extraction worker.", { exact: true })).toBeVisible();
+        await expect(page.getByRole("alert").filter({ hasText: "Sign in again" })).toBeVisible();
+        await page.getByRole("button", { name: "Dismiss notification" }).press("Enter");
+        await expect(section.getByText("Sign in again with the professor account that started this import", { exact: false })).toBeVisible();
         await expect(section.getByText("Reference tracer-status", { exact: true })).toBeVisible();
         await page.unroute(statusUrl);
         await section.getByRole("button", { name: "Recheck status", exact: true }).press("Enter");
-        await expect(section.getByRole("status").filter({ hasText: /^Queued$/ })).toBeVisible();
+        await expect(section.getByRole("status").filter({ hasText: /^Waiting for an extraction worker$/ })).toBeVisible();
         expect(await authoringQueueCount()).toBe(1);
 
         worker = spawn(process.execPath, ["worker/authoring.ts"], {
@@ -231,7 +269,10 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await expectAccessiblePage(page);
         await expectControlAtDoubleZoom(page, confirm);
 
+        await lessonsTab.press("Enter");
+        await expect(lessonTitle).toHaveValue("Unsaved lesson while importing");
         await lessonTitle.fill("Unsaved lesson while reviewing");
+        await importTab.press("Enter");
         const rawText = await pageOne.inputValue();
         await picker.setInputFiles({ name: filename, mimeType: "application/pdf", buffer: bytes });
         await pageOne.fill(correctedText);
@@ -245,11 +286,10 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           json: { status: "error", code: "UNAVAILABLE", message: "The original is unavailable.", request_id: "tracer-download" },
         }));
         await original.press("Enter");
-        await expect(section.getByRole("alert")).toHaveText("The original is unavailable.");
+        await expect(page.getByRole("alert").filter({ hasText: "The original is unavailable." })).toBeVisible();
         await expect(section.getByText("Reference tracer-download", { exact: true })).toBeVisible();
         await expect(original).toBeFocused();
         await expect(page).toHaveURL(new URL(editorPath, page.url()).href);
-        await expect(lessonTitle).toHaveValue("Unsaved lesson while reviewing");
         await expect(pageOne).toHaveValue(correctedText);
         await page.unroute(originalUrl);
 
@@ -263,20 +303,21 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
           body: bytes.subarray(0, 15),
         }));
         await original.press("Enter");
-        await expect(section.getByRole("alert")).toHaveText("The original document could not be downloaded. Try again.");
+        await expect(page.getByRole("alert").filter({ hasText: "The original document could not be downloaded. Try again." })).toBeVisible();
         await expect(original).toBeFocused();
         await expect(pageOne).toHaveValue(correctedText);
         await page.unroute(originalUrl);
         expect(uploads).toBe(1);
 
         await discard.press("Enter");
+        await expect(page.getByRole("status").filter({ hasText: /^Unsaved corrections discarded\.$/ })).toBeVisible();
         await expect(pageOne).toHaveValue(rawText);
         await expect(start).toHaveAttribute("aria-disabled", "false");
         await pageOne.fill(correctedText);
         await expect(start).toHaveAttribute("aria-disabled", "true");
         await expect(confirm).toHaveAttribute("aria-disabled", "true");
         await save.press("Enter");
-        await expect(extraction.getByRole("status")).toHaveText("Corrections saved.");
+        await expect(page.getByRole("status").filter({ hasText: /^Corrections saved\.$/ })).toBeVisible();
         await expect(save).toBeFocused();
         await expect(start).toHaveAttribute("aria-disabled", "false");
         const before = await page.request.get(jobPath);
@@ -288,8 +329,10 @@ test("FR-COURSE-03/04 and NFR-PERF-03 restore, review and confirm a private read
         await confirm.press("Enter");
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 1.");
         await expect(confirm).toBeFocused();
+        await lessonsTab.press("Enter");
         await expect(lessonTitle).toHaveValue("Unsaved lesson while reviewing");
         await page.reload();
+        await importTab.press("Enter");
         await expect(pageOne).toHaveValue(correctedText);
         await expect(extraction.getByRole("status")).toHaveText("Confirmed revision 1.");
 

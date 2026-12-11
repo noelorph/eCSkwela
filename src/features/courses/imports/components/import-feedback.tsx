@@ -33,10 +33,12 @@ export function ImportWarnings({ warnings, id }: { warnings: string[]; id?: stri
   );
 }
 
-export function ImportTrouble({ trouble }: { trouble: ImportRequestError }) {
+export function ImportRecovery({ trouble, guidance = trouble.code === "STALE_REVISION" || trouble.code === "UNAVAILABLE"
+  ? trouble.message : undefined }: { trouble: ImportRequestError; guidance?: string }) {
+  if (!trouble.request_id && !guidance) return null;
   return (
-    <div className="phase-one-error-summary">
-      <p role="alert">{trouble.message}</p>
+    <div className="text-sm [overflow-wrap:anywhere]">
+      {guidance && <p>{guidance}</p>}
       {trouble.request_id && <CourseFailureReference reference={trouble.request_id} />}
     </div>
   );
